@@ -1007,16 +1007,10 @@ service cloud.firestore {
     // contactGroups membership. Parents keep the last message ID, sender and time.
     // Messages are append-only. Each member's read timestamps are stored separately.
     function connectUid(uid) {
-      return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128} { allow read, write: if false; }
-  }
-}
-);
+      return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128}$');
     }
     function connectMessageId(id) {
-      return id is string && id.matches('^[A-Za-z0-9]{20} { allow read, write: if false; }
-  }
-}
-);
+      return id is string && id.matches('^[A-Za-z0-9]{20}$');
     }
     function connectMember() {
       return approvedMember();
@@ -1100,10 +1094,7 @@ service cloud.firestore {
     match /users/{uid}/connectReads/{threadKey} {
       allow read: if connectMember() && request.auth.uid == uid;
       allow create: if connectMember() && request.auth.uid == uid
-        && threadKey.matches('^(direct-[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}|group-[A-Za-z0-9_-]{1,160}) { allow read, write: if false; }
-  }
-}
-)
+        && threadKey.matches('^(direct-[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}|group-[A-Za-z0-9_-]{1,160})$')
         && connectReadReceipt(request.resource.data);
       allow update: if connectMember() && request.auth.uid == uid
         && connectReadReceipt(request.resource.data) && request.resource.data.readAt >= resource.data.readAt;
