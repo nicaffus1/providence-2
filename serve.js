@@ -1,8 +1,8 @@
-import {mountResponsibilities} from "./church-schedule.js?v=134";
+import {mountResponsibilities} from "./church-schedule.js?v=p2schedule142";
 let stopResponsibilities=()=>{};
 import { mountSundayRoster } from "./sunday-roster.js?v=131";
 import { mountNursery } from "./nursery.js?v=131";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=130";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=142";
 let stopSundayRoster=()=>{},stopNursery=()=>{}, helpMounted=false;
 // PMBC Serve — ministry positions and member opt-in, backed by Firestore.
 import { db } from "./firebase.js";
@@ -748,7 +748,7 @@ export function mountServe(container,user,userProfile){
    return;
  }
  root.innerHTML=`<h1>Serve</h1>
- <a class="card workflow-row my-responsibilities-link" href="#serve?section=mine"><strong>My Responsibilities</strong><span aria-hidden="true">›</span></a><div class="serve-section-tabs" role="group" aria-label="Serve section"><button type="button" data-serve-section="needs" aria-pressed="true">Church Needs</button><button type="button" data-serve-section="worship" aria-pressed="false">Worship Services</button><button type="button" data-serve-section="nursery" aria-pressed="false">Nursery &amp; CC</button></div>
+ <div class="serve-section-tabs" role="group" aria-label="Serve section"><button type="button" data-serve-section="needs" aria-pressed="true">Church Needs</button><button type="button" data-serve-section="worship" aria-pressed="false">Worship Services</button><button type="button" data-serve-section="nursery" aria-pressed="false">Nursery &amp; CC</button></div>
  <div id="serveSection"></div>`;
  const panel=root.querySelector("#serveSection");
  const selectSection=section=>{
@@ -756,7 +756,7 @@ export function mountServe(container,user,userProfile){
   if(helpMounted){unmountHelpBoard();helpMounted=false;}
   for(const b of root.querySelectorAll("[data-serve-section]"))b.setAttribute("aria-pressed",String(b.dataset.serveSection===section));
   panel.replaceChildren();
-  if(section==="mine")stopResponsibilities=mountResponsibilities(panel,account,profile);
+  if(section==="mine"){location.hash="account";return;}
   else if(section==="needs"){helpMounted=true;mountHelpBoard(panel,account,profile,{embedded:true});}
   else if(section==="nursery")stopNursery=mountNursery(panel,account,profile);
   else stopSundayRoster=mountSundayRoster(panel,account,profile);

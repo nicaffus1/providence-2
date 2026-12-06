@@ -626,8 +626,11 @@ service cloud.firestore {
     // Member help board; offers are only visible to the requester, admins, or the volunteer.
     match /helpRequests/{requestId} {
       function validHelp(data) {
-        return data.keys().hasOnly(['title','details','category','authorId','authorName','status','createdAt','updatedAt'])
+        return data.keys().hasOnly(['title','details','category','authorId','authorName','status','createdAt','updatedAt','needDate','needTime'])
           && data.keys().hasAll(['title','details','category','authorId','authorName','status','createdAt','updatedAt'])
+          && data.get('needDate','') is string && data.get('needTime','') is string
+          && (data.get('needDate','') == '' || data.needDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'))
+          && (data.get('needTime','') == '' || (data.get('needDate','') != '' && data.needTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
           && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
           && data.details is string && data.details.size() >= 5 && data.details.size() <= 800
           && data.category in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']

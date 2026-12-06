@@ -1,6 +1,7 @@
 // A practical, members-only help board with private volunteer responses.
 import {db} from "./firebase.js";
 import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {validDate} from "./church-workflows.js";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let root=null,user=null,profile=null,stops=[],requests=new Map(),responseStops=new Map(),responses=new Map(),seen=new Set(),message="",embedded=false;
 const approved=()=>!!user&&profile?.status==="approved";
@@ -20,6 +21,7 @@ function draw(){
  '<label>What is needed?<input class="field" name="title" required minlength="3" maxlength="120" placeholder="A meal, a ride, help moving…"></label>'+
  '<label>Category<select class="field" name="category"><option>Meals</option><option>Groceries &amp; Essentials</option><option>Transportation</option><option>Errands &amp; Shopping</option><option>Home or yard</option><option>Home Repairs</option><option>Cleaning &amp; Organizing</option><option>Moving &amp; Heavy Lifting</option><option>Vehicle Help</option><option>Childcare</option><option>Elderly &amp; Homebound Support</option><option>Hospital &amp; Recovery Support</option><option>Bereavement Support</option><option>Clothing &amp; Household Items</option><option>Church Projects &amp; Maintenance</option><option>Event Setup &amp; Cleanup</option><option>Technology Help</option><option>Other</option></select></label>'+
  '<label>Details<textarea class="field" name="details" required minlength="5" maxlength="800" rows="4"></textarea></label>'+
+ '<label>Date (optional)<input class="field" name="needDate" type="date"></label><label>Time (optional)<input class="field" name="needTime" type="time"></label><p class="section-note">Add a date to show this need on the members’ church calendar. Leave time blank for an all-day need.</p>'+ 
  '<p class="section-note">Please avoid posting sensitive personal details.</p><button class="button" type="submit">Post need</button></form></details>'+
  (message?'<p class="notice" role="status">'+esc(message)+'</p>':"")+
  ('<section class="card help-list"><div class="help-list-heading"><h2>Open needs</h2><span class="muted">'+items.filter(([,r])=>r.status==="open").length+'</span></div>'+(items.filter(([,r])=>r.status==="open").map(([id,r])=>card(id,r)).join("")||'<p class="muted help-empty">There are no open needs right now.</p>')+'</section>'+(items.some(([,r])=>r.status!=="open")?'<details class="card help-completed" '+(completedOpen?"open":"")+'><summary>Completed needs</summary>'+items.filter(([,r])=>r.status!=="open").map(([id,r])=>card(id,r)).join("")+'</details>':"")));
@@ -30,9 +32,11 @@ function draw(){
  root.querySelectorAll("[data-help-close]").forEach(b=>b.addEventListener("click",()=>closeNeed(b.dataset.helpClose)));
  syncOffers(items);
 }
+function formatTime(t){const [h,m]=String(t).split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM");}
 function card(id,r){
  const own=r.authorId===user.uid,offer=responses.get(id)||[],mine=offer.some(x=>x.memberId===user.uid);
  return '<details class="help-item help-row" data-need="'+esc(id)+'"><summary><span><strong>'+esc(r.title)+'</strong><small class="muted">'+esc(r.category)+' · '+esc(r.authorName)+'</small>'+(mine&&r.status==="open"?'<span class="personal-serve-indicator"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 10-4.5m2 3.5 2 2 4-5"/></svg>You’re helping</span>':"")+'</span><span class="help-row-end"><span class="help-status '+(r.status==="open"?"is-open":"is-completed")+'">'+(r.status==="open"?"Open":"Completed")+'</span><span class="help-chevron" aria-hidden="true">⌄</span></span></summary><div class="help-expanded">'+
+ (r.needDate?'<p class="section-note">'+esc(r.needDate)+(r.needTime?' · '+esc(formatTime(r.needTime)):' · All day')+'</p>':"")+
  '<p>'+esc(r.details).replace(/\n/g,"<br>")+'</p>'+
  '<p class="section-note">Posted by '+esc(r.authorName)+' · '+(r.status==="open"?"Open":"Completed")+'</p>'+
  (r.status==="open"&&!own?'<button type="button" class="button outline" data-help-offer="'+esc(id)+'">'+(mine?"Withdraw offer":"I can help")+'</button>':"")+
@@ -56,8 +60,10 @@ async function createNeed(e){
  e.preventDefault();if(!approved())return;
  const f=e.currentTarget;
  const title=String(f.elements.namedItem("title").value).trim(),details=String(f.elements.namedItem("details").value).trim(),category=f.elements.namedItem("category").value;
+ const needDate=f.elements.needDate.value,needTime=f.elements.needTime.value;
  if(title.length<3||details.length<5)return;
- try{await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();}
+ if((needDate&&!validDate(needDate))||(needTime&&(!needDate||!/^([01]\d|2[0-3]):[0-5]\d$/.test(needTime)))){message="Choose a valid date before adding a time.";draw();return;}
+ try{await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",...(needDate?{needDate,needTime}:{}),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();}
  catch(err){message="Could not post: "+(err.code||"check access");draw();}
 }
 async function toggleOffer(id){
