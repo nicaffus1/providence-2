@@ -5,13 +5,12 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDoK2hluWdGQFT8XQ5dpZaSs_RfR3c9CTI",
-  authDomain: "pmbc-d6d17.firebaseapp.com",
-  projectId: "pmbc-d6d17",
-  storageBucket: "pmbc-d6d17.firebasestorage.app",
-  messagingSenderId: "479677254461",
-  appId: "1:479677254461:web:0607cd2298a323682f5354",
-  measurementId: "G-775N47Y3XV"
+  apiKey: "AIzaSyDdetjPouoWJRQJc3E81S49DQTGgXY-d3s",
+  authDomain: "providence-2.firebaseapp.com",
+  projectId: "providence-2",
+  storageBucket: "providence-2.firebasestorage.app",
+  messagingSenderId: "830986368993",
+  appId: "1:830986368993:web:9806c092abd7f6cd6d84a0"
 };
 
 export const firebaseApp = initializeApp(firebaseConfig);

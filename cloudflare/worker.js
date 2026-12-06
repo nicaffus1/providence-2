@@ -5,7 +5,7 @@ import {scheduledAutomations} from "./automations.js";
 import {settings} from "../automation-config.js";
 import {createRemoteJWKSet,jwtVerify,importPKCS8,SignJWT} from "jose";
 
-const PROJECT="pmbc-d6d17";
+const PROJECT="providence-2";
 const ORIGIN="https://nicaffus1.github.io";
 const DATABASE="https://firestore.googleapis.com/v1/projects/"+PROJECT+"/databases/(default)/documents";
 const JWT_KEYS=createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
