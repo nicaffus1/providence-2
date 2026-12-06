@@ -1003,6 +1003,112 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /automationOutbox/{id} { allow read: if isAdmin(); allow write: if false; }
+    // Connect conversations use two immutable DM participants or the current
+    // contactGroups membership. Parents keep the last message ID, sender and time.
+    // Messages are append-only. Each member's read timestamps are stored separately.
+    function connectUid(uid) {
+      return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128} { allow read, write: if false; }
+  }
+}
+);
+    }
+    function connectMessageId(id) {
+      return id is string && id.matches('^[A-Za-z0-9]{20} { allow read, write: if false; }
+  }
+}
+);
+    }
+    function connectMember() {
+      return approvedMember();
+    }
+    function connectGroupMember(groupId) {
+      let group = /databases/$(database)/documents/contactGroups/$(groupId);
+      return connectMember() && exists(group) && request.auth.uid in get(group).data.memberIds;
+    }
+    function connectMessage(data) {
+      return data.keys().hasAll(['sender','text','sentAt'])
+        && data.keys().hasOnly(['sender','text','sentAt','kind'])
+        && data.get('kind','conversation') in ['conversation','announcement']
+        && data.sender == request.auth.uid
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+        && data.text.matches('(?s).*[^[:space:]].*')
+        && data.sentAt == request.time;
+    }
+    function connectLatest(data, path) {
+      return connectMessageId(data.lastMessageId)
+        && data.lastSender == request.auth.uid && data.lastAt == request.time
+        && getAfter(path).data.sender == request.auth.uid
+        && getAfter(path).data.sentAt == request.time;
+    }
+    function connectMessageMatchesParent(data, messageId) {
+      return data.lastMessageId == messageId
+        && data.lastSender == request.auth.uid && data.lastAt == request.time;
+    }
+    function connectReadReceipt(data) {
+      return data.keys().hasAll(['readAt']) && data.keys().hasOnly(['readAt'])
+        && data.readAt is timestamp && data.readAt <= request.time;
+    }
+
+    match /connectDirect/{threadId} {
+      function directPath() {
+        return /databases/$(database)/documents/connectDirect/$(threadId);
+      }
+      function directMeta(data) {
+        let members = data.members;
+        return data.keys().hasAll(['members','lastMessageId','lastAt','lastSender'])
+          && data.keys().hasOnly(['members','lastMessageId','lastAt','lastSender'])
+          && members is list && members.size() == 2
+          && connectUid(members[0]) && connectUid(members[1])
+          && members[0] < members[1] && threadId == members[0] + '~' + members[1]
+          && request.auth.uid in members
+          && get(userPath(members[0])).data.status == 'approved'
+          && get(userPath(members[1])).data.status == 'approved'
+          && connectLatest(data, /databases/$(database)/documents/connectDirect/$(threadId)/messages/$(data.lastMessageId));
+      }
+      allow read: if connectMember() && request.auth.uid in resource.data.members;
+      allow create: if connectMember() && directMeta(request.resource.data);
+      allow update: if connectMember() && directMeta(request.resource.data)
+        && request.resource.data.members == resource.data.members;
+
+      match /messages/{messageId} {
+        allow read: if connectMember() && request.auth.uid in get(directPath()).data.members;
+        allow create: if connectMember() && connectMessageId(messageId)
+          && connectMessage(request.resource.data)
+          && request.auth.uid in getAfter(directPath()).data.members
+          && connectMessageMatchesParent(getAfter(directPath()).data, messageId);
+      }
+    }
+
+    match /connectGroups/{groupId} {
+      function groupMeta(data) {
+        return data.keys().hasAll(['lastMessageId','lastAt','lastSender'])
+          && data.keys().hasOnly(['lastMessageId','lastAt','lastSender'])
+          && connectLatest(data, /databases/$(database)/documents/connectGroups/$(groupId)/messages/$(data.lastMessageId));
+      }
+      allow get: if connectGroupMember(groupId);
+      allow create, update: if connectGroupMember(groupId) && groupMeta(request.resource.data);
+
+      match /messages/{messageId} {
+        allow read: if connectGroupMember(groupId);
+        allow create: if connectGroupMember(groupId) && connectMessageId(messageId)
+          && connectMessage(request.resource.data)
+          && request.resource.data.get('kind','conversation') == 'conversation'
+          && connectMessageMatchesParent(getAfter(/databases/$(database)/documents/connectGroups/$(groupId)).data, messageId);
+      }
+    }
+
+    match /users/{uid}/connectReads/{threadKey} {
+      allow read: if connectMember() && request.auth.uid == uid;
+      allow create: if connectMember() && request.auth.uid == uid
+        && threadKey.matches('^(direct-[A-Za-z0-9_-]{1,128}~[A-Za-z0-9_-]{1,128}|group-[A-Za-z0-9_-]{1,160}) { allow read, write: if false; }
+  }
+}
+)
+        && connectReadReceipt(request.resource.data);
+      allow update: if connectMember() && request.auth.uid == uid
+        && connectReadReceipt(request.resource.data) && request.resource.data.readAt >= resource.data.readAt;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

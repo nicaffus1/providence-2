@@ -1,7 +1,8 @@
 import {full,permittedScopes,canAccessGroup,canChangeGroup,legacyId} from "../group-access.js";
 import {scopes,allowed,scopedRecipientIds} from "../ministry-permissions.js";
 import {noticeRoute,rosterRoute,nurseryRoute,validDate,weekday,roleId} from "../church-workflows.js";
-import {scheduledAutomations} from "./automations.js";
+import {scheduledAutomations,dispatchQueuedNotice,commitFirestore} from "./automations.js";
+import {saveConnectMessage} from "./connect-notices.js";
 import {settings} from "../automation-config.js";
 import {createRemoteJWKSet,jwtVerify,importPKCS8,SignJWT} from "jose";
 
@@ -258,7 +259,7 @@ async function sendOne(access,token,notice,id){
    data:{
     title:["targeted","prayer-review"].includes(field(notice,"audience"))&&field(notice,"kind")!=="serve"?"Providence message":String(field(notice,"title")).slice(0,100),
     body:["targeted","prayer-review"].includes(field(notice,"audience"))&&field(notice,"kind")!=="serve"?"Open Providence to read your message.":String(field(notice,"body")).slice(0,500),
-    url:ORIGIN+"/pmbc/#"+tab,notificationId:id
+    url:ORIGIN+"/providence-2/#"+tab,notificationId:id
    },
    webpush:{headers:{Urgency:"normal"}}
   }
@@ -396,7 +397,7 @@ async function facebookPostsResponse(env,origin){
 
 export default{
  async scheduled(controller,env){await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
- async fetch(request,env){
+ async fetch(request,env,context){
   const origin=request.headers.get("Origin")||"";
   if(request.method==="OPTIONS"){
    return cors(new Response(null,{status:204,headers:{
@@ -410,7 +411,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/groups-save","/groups-import"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -420,8 +421,26 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
+   if(path==="/connect-message"){
+    const result=await saveConnectMessage(access,uid,input,{DATABASE,optionalDoc,commit:commitFirestore});
+    if(result.noticeId){
+     context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId)
+      .then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne}))
+      .catch(()=>console.warn("Connect phone delivery deferred",result.noticeId)));
+    }
+    return cors(json({saved:true}),origin);
+   }
    if(path==="/ministry-members"){if(!workerAllowed(profile,input.scope))return cors(fail(403,"Ministry permission required."),origin);return cors(json({members:await approvedRoster(access)}),origin);}
-   if(path==="/my-groups"){const docs=await queryDocs(access,{from:[{collectionId:"contactGroups"}],where:{fieldFilter:{field:{fieldPath:"memberIds"},op:"ARRAY_CONTAINS",value:{stringValue:uid}}}});return cors(json({groups:docs.map(d=>({name:String(field(d,"name")||"Unnamed group")})).sort((a,b)=>a.name.localeCompare(b.name))}),origin);}
+   if(path==="/my-groups"||path==="/connect-roster"){
+    const myGroups=queryDocs(access,{
+     from:[{collectionId:"contactGroups"}],
+     where:{fieldFilter:{field:{fieldPath:"memberIds"},op:"ARRAY_CONTAINS",value:{stringValue:uid}}}
+    });
+    const [docs,members]=await Promise.all([myGroups,path==="/connect-roster"?approvedRoster(access):null]);
+    const groups=docs.map(d=>({id:d.name.split("/").at(-1),name:String(field(d,"name")||"Unnamed group")}))
+     .sort((a,b)=>a.name.localeCompare(b.name));
+    return cors(json(members?{groups,members}:{groups}),origin);
+   }
    if(path==="/groups-list")return cors(json(await unifiedGroups(access,plainProfile(profile))),origin);
    if(path==="/groups-save")return cors(json(await saveUnifiedGroup(access,plainProfile(profile),input)),origin);
    if(path==="/groups-import")return cors(json(await migrateGroups(access,plainProfile(profile))),origin);
