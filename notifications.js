@@ -201,7 +201,6 @@ export function mountNotifications(container,user,profile){
   '<div class="notification-page-tabs" role="group" aria-label="Notification sections"><button type="button" data-notification-panel="inbox" aria-pressed="true">Inbox</button><button type="button" data-notification-panel="alerts" aria-pressed="false">Volunteer Alerts</button></div><div id="notification-inbox-panel">'+
   '<section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section>'+
   '<div id="notificationMessage" hidden></div>'+
-  (admin?'<a class="button outline" href="#admin-communications">Open Communications</a>':"")+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><h2>Received Notifications</h2><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
