@@ -62,19 +62,14 @@ function render(){
  const count=root.querySelector("#notificationCount");if(count)count.textContent=unread?unread+" unread":"All caught up";
  root.querySelectorAll("[data-notification-filter]").forEach(b=>{let active=b.dataset.notificationFilter===inboxFilter;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));});
  const showing=inboxFilter==="unread"?items.filter(([id])=>!reads.has(id)):items;
- list.innerHTML=showing.length?showing.map(([id,n])=>{const read=reads.has(id);const route=noticeRoute(n);const signup=String(n.body||"").match(/https:\/\/nicaffus1\.github\.io\/pmbc\/#serve\?section=nursery&month=(\d{4}-(?:0[1-9]|1[0-2]))/);
-  return '<article class="card notification-entry '+(read?"read":"unread")+'">'+
-   '<div class="notification-label">'+esc(labels[n.kind]||"General")+
-   (n.audience==="prayer-review"?" · Prayer page review":n.audience==="targeted"?" · Member message":n.audience==="admins"?' · Admin only':n.audience==="person"?' · Personal reminder':"")+(read?"":" · New")+'</div>'+
-   '<strong>'+esc(n.title)+'</strong><p>'+esc(signup?String(n.body).replace(signup[0],"").trim():n.body)+'</p>'+
-   '<div class="notification-actions">'+(!read?
-    '<button type="button" class="button outline" data-mark-read="'+esc(id)+'">Mark as read</button>':
-    '<span class="section-note">Read</span>')+
-   (route?'<a class="button outline" href="#'+esc(route)+'">'+(route.includes("section=nursery")?"Open monthly signup":route.includes("date=")?"Open service assignment":route==="calendar"?"Open church calendar":"View details")+'</a>':"")+
-   (admin?'<details class="notification-manage"><summary>Manage</summary>'+
-    '<button type="button" class="button outline notification-remove" data-notification-remove="'+esc(id)+'">Remove</button></details>':"")+
-   '</div></article>';
- }).join(""):'<div class="card empty-update"><p>'+(inboxFilter==="unread"?"No unread activity.":"No activity yet.")+'</p></div>';
+ const shapes={prayer:'<path d="M20.8 8.6c0 4.7-8.8 9.4-8.8 9.4s-8.8-4.7-8.8-9.4a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/>',serve:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',event:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',admin:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20v-2a7 7 0 0 1 14 0v2m2-13v6m-3-3h6"/>',general:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>'};
+ const svg=(p)=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+ let previous="";
+ list.innerHTML=showing.length?showing.map(([id,n])=>{const read=reads.has(id),route=noticeRoute(n),date=n.createdAt?.toDate?.(),today=new Date(),day=date&&date.toDateString()===today.toDateString()?"Today":date?date.toLocaleDateString(undefined,{month:"long",day:"numeric",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"}):"Earlier";const heading=day!==previous?'<h3 class="activity-day">'+esc(day)+'</h3>':"";previous=day;
+ const body=String(n.body||"").replace(/https:\/\/nicaffus1\.github\.io\/(?:pmbc|providence-2)\/#serve\?section=nursery&month=\d{4}-(?:0[1-9]|1[0-2])/g,"").trim();
+ const content='<span class="activity-avatar activity-'+esc(n.kind||"general")+'">'+svg(shapes[n.kind]||shapes.general)+'</span><span class="activity-copy"><strong>'+esc(n.title)+'</strong><span>'+esc(body)+'</span><small>'+esc(date?date.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"")+'</small></span>'+(!read?'<span class="activity-unread" aria-label="Unread"></span>':'')+(route?'<span class="activity-chevron" aria-hidden="true">›</span>':'');
+ return heading+'<article class="activity-entry '+(read?"read":"unread")+'">'+(route?'<a class="activity-row" href="#'+esc(route)+'" data-activity-open="'+esc(id)+'">'+content+'</a>':'<button class="activity-row" type="button" data-activity-open="'+esc(id)+'">'+content+'</button>')+(admin||!read?'<details class="activity-options"><summary aria-label="Activity options">⋯</summary>'+(!read?'<button type="button" data-mark-read="'+esc(id)+'">Mark as read</button>':'')+(admin?'<button type="button" data-notification-remove="'+esc(id)+'">Remove</button>':'')+'</details>':'')+'</article>';
+ }).join(""):'<div class="activity-empty">'+svg(shapes.general)+'<strong>'+(inboxFilter==="unread"?"You’re caught up":"No activity yet")+'</strong><p>Church updates will appear here.</p></div>';
  const badge=document.querySelector("#notificationBell .notification-dot");
  if(badge)badge.hidden=unread===0;
  const box=root.querySelector("#notificationMessage");
@@ -160,6 +155,8 @@ function checkPushSupport(){
  }).catch(()=>{});
 }
 function click(event){
+ const open=event.target.closest('[data-activity-open]');if(open){const id=open.dataset.activityOpen;if(!reads.has(id))markRead(id);return;}
+ const settings=event.target.closest('[data-activity-settings]');if(settings){const panel=root.querySelector('.p2-activity-settings');panel.open=!panel.open;settings.setAttribute('aria-expanded',String(panel.open));return;}
  const tab=event.target.closest("[data-notification-panel]");if(tab){const serve=tab.dataset.notificationPanel==="alerts";root.querySelector("#notification-inbox-panel").hidden=serve;root.querySelector("#notification-serve-panel").hidden=!serve;root.querySelectorAll("[data-notification-panel]").forEach(b=>b.setAttribute("aria-pressed",String(b===tab)));return;}
  const filter=event.target.closest("[data-notification-filter]");if(filter){inboxFilter=filter.dataset.notificationFilter;render();return;}
  const phone=event.target.closest("[data-notification-send]");
@@ -198,14 +195,14 @@ export function mountNotifications(container,user,profile){
   return;
  }
  root.classList.add("p2-activity");
- root.innerHTML='<h1>Activity</h1>'+
-  '<details class="card p2-activity-settings"><summary>Notification settings</summary><section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section><details><summary>Volunteer alerts</summary><div id="substitute-preferences"></div></details></details><div id="notification-inbox-panel">'+
+ root.innerHTML='<div class="activity-heading"><h1>Activity</h1><button class="activity-settings-button" type="button" data-activity-settings aria-label="Notification settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4 1 2-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-2-1-4 3-3 3-1z"/></svg></button></div>'+
+  '<details class="p2-activity-settings"><summary>Notification settings</summary><section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section><details><summary>Volunteer alerts</summary><div id="substitute-preferences"></div></details></details><div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
-  '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><h2>Church activity</h2><p id="notificationCount" class="section-note">Loading…</p></div>'+
+  '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
-  '<div id="notification-items" aria-live="polite"><p class="muted">Loading notifications…</p></div></section></div>';
+  '<div id="notification-items" aria-live="polite"><p class="muted">Loading activity…</p></div></section></div>';
  mountPushPreferences(root.querySelector("#notification-push"),user,profile);
  stopPreferences=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile);
  root.addEventListener("click",click);

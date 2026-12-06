@@ -74,7 +74,7 @@ export function mountConnect(root, user, profile) {
   root.innerHTML = `
     <section data-connect-inbox aria-label="Message inbox">
       <div class="connect-heading">
-        <h1>Connect</h1>
+        <h1>Messages</h1>
         <button type="button" class="connect-icon" data-connect-search aria-label="Search conversations" aria-controls="connect-inbox-search" aria-expanded="false">${icon("search")}</button>
       </div>
       <div class="connect-filters" role="group" aria-label="Filter conversations">
@@ -86,7 +86,7 @@ export function mountConnect(root, user, profile) {
       <p class="section-note" data-connect-delivery role="status" hidden></p>
       <div class="connect-inbox-list" data-connect-list></div>
       <button type="button" class="button outline" data-connect-more hidden>More conversations</button>
-      <div class="connect-action-bar"><button type="button" class="connect-new" data-connect-new>${icon("compose")}<span>New message</span></button></div>
+      <div class="connect-action-bar"><button type="button" class="connect-new" data-connect-new aria-label="New message" title="New message">${icon("compose")}</button></div>
     </section>
     <section data-connect-thread hidden aria-label="Conversation"></section>
     <dialog class="connect-sheet" aria-labelledby="connect-sheet-title">
@@ -163,7 +163,7 @@ export function mountConnect(root, user, profile) {
     if (!rows.length) {
       const empty = needle?"No matching conversations.":filter==="unread"?"You’re caught up.":filter==="group"
         ? (rosterFailed?"Groups could not load. Reopen Connect to retry.":"Your church groups will appear here.")
-        : (inboxFailed?"Messages could not load. Reopen Connect to retry.":"Start a conversation with New message.");
+        : (inboxFailed?"Messages could not load. Reopen Connect to retry.":"Start a conversation using the compose button.");
       list.innerHTML = '<p class="connect-empty">'+(loading?"Loading conversations…":empty)+'</p>';
       return;
     }

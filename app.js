@@ -1,4 +1,4 @@
-import {mountConnect} from "./connect.js?v=140";
+import {mountConnect} from "./connect.js?v=141";
 let stopConnect=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js";
 import {managed} from "./ministry-permissions.js";
@@ -22,7 +22,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=130";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=p2serve136";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=140";
+import { mountNotifications, unmountNotifications } from "./notifications.js?v=141";
 import { mountVideos, unmountVideos } from "./videos.js?v=111";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=112";
