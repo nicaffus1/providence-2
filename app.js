@@ -3,7 +3,7 @@ let stopConnect=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=138";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2schedule142";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2events143";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=142";
 import {welcomeMarkup,mountWelcome} from "./member-welcome.js";
 import {mountDirectory,unmountDirectory} from "./member-directory.js";
@@ -18,10 +18,10 @@ import { mountBulletin, unmountBulletin } from "./bulletin.js?v=118";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=142";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=143";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=p2serve142";
-import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js";
+import { mountServe, unmountServe } from "./serve.js?v=p2serve143";
+import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=143";
 import { mountNotifications, unmountNotifications } from "./notifications.js?v=141";
 import { mountVideos, unmountVideos } from "./videos.js?v=111";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
@@ -172,7 +172,7 @@ function home() {
  </section>
  <div id="updates-notice" class="notice" hidden></div>
  <section class="card home-updates" aria-label="Church updates">
-   <div class="home-heading"><h2>Member Events</h2>
+   <div class="home-heading"><h2>Events</h2>
      ${isAdmin()?`<details class="home-create" data-panel="create-event">
       <summary>+ Add</summary>
       <form class="stack update-editor" data-update-form="event">

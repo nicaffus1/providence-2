@@ -4,6 +4,7 @@ import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where 
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let approved=false,needs=new Map();
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
 let announcements=new Map(),events=new Map(),loaded=new Set(),errorMessages=new Map(),writing=new Set();
 const durations=[60,90,120,180,240];
@@ -86,17 +87,22 @@ function row(kind,id,item){
   dateLabel(item.startsAt.slice(0,10))+" · "+fmtTime(item.startsAt.slice(11))+
   "–"+fmtTime(item.endsAt.slice(11))+
   (item.endsAt.slice(0,10)!==item.startsAt.slice(0,10)?" (next day)":"")+
-  " CT" :
+  "" :
   "Shown through "+dateLabel(item.expiresOn);
  return '<article class="card home-update-entry"><div class="update-meta">'+esc(heading)+'</div>'+
   '<strong class="itemtitle">'+esc(item.title)+'</strong>'+
   (item.description?'<p>'+esc(item.description)+'</p>':"")+
   (event&&item.location?'<p class="section-note">Location: '+esc(item.location)+'</p>':"")+
+  (event&&approved&&item.active?eventNeeds(id):"")+
   (admin?'<details class="home-manage" data-panel="'+kind+':'+esc(id)+'"><summary>Manage</summary>'+
    form(kind,item,id)+
    (item.active?'<button type="button" class="button outline home-remove" data-update-remove="'+kind+'" data-id="'+esc(id)+'">Remove '+(event?"event":"announcement")+'</button>':
    '<button type="button" class="button outline" data-update-restore="'+kind+'" data-id="'+esc(id)+'">Restore</button>')+
    '</details>':"")+'</article>';
+}
+function eventNeeds(id){
+ const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&n.status==="open");
+ return '<section class="event-needs"><h3>Church Needs</h3>'+linked.map(([key,n])=>'<a class="workflow-row" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+' · View or volunteer</small></span><span aria-hidden="true">›</span></a>').join("")+(linked.length?"":'<p class="section-note">No open needs.</p>')+'<a class="my-back" href="#serve?section=needs&event='+esc(id)+'&create=1">+ Add church need</a></section>';
 }
 function draw(){
  if(!root)return;
@@ -205,13 +211,13 @@ export function unmountHomeUpdates(){
  generation++;
  for(const stop of subscriptions){try{stop();}catch{}}
  if(timer!==null){clearInterval(timer);timer=null;}
- subscriptions=[];root=null;admin=false;uid="";announcements=new Map();events=new Map();
+ subscriptions=[];root=null;admin=false;approved=false;needs=new Map();uid="";announcements=new Map();events=new Map();
  loaded=new Set();errorMessages=new Map();writing=new Set();
 }
 export function mountHomeUpdates(container,user,profile){
  unmountHomeUpdates();
  root=container;uid=user?.uid||"";
- admin=!!uid&&profile?.status==="approved"&&profile.role==="admin";
+ approved=!!uid&&profile?.status==="approved";admin=approved&&profile.role==="admin";
  if(!root)return;
  root.addEventListener("submit",save);
  root.addEventListener("click",handleClick);
@@ -236,5 +242,6 @@ export function mountHomeUpdates(container,user,profile){
   });
   subscriptions.push(unsub);
  }
+ if(approved)subscriptions.push(onSnapshot(query(collection(db,"helpRequests"),where("status","==","open")),snap=>{if(token!==generation)return;needs=new Map(snap.docs.map(d=>[d.id,d.data()]));draw();},()=>{}));
  timer=setInterval(draw,60000);
 }

@@ -3,6 +3,7 @@ import {db} from "./firebase.js";
 import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {validDate} from "./church-workflows.js";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let events=new Map(),prefillUsed=false;
 let root=null,user=null,profile=null,stops=[],requests=new Map(),responseStops=new Map(),responses=new Map(),seen=new Set(),message="",embedded=false;
 const approved=()=>!!user&&profile?.status==="approved";
 const admin=()=>approved()&&(profile?.role==="admin"||profile?.pagePermissions?.includes("needs"));
@@ -12,7 +13,7 @@ function draw(){
  const draft=root.querySelector("#newNeedForm");const draftValues=draft?Object.fromEntries(new FormData(draft)):null;const creating=!!draft?.closest("details")?.open;
  const completedOpen=!!root.querySelector(".help-completed")?.open;
  const items=[...requests.entries()].filter(([id,x])=>x.status==="open"||admin()||x.authorId===user?.uid).sort((a,b)=>(b[1].createdAt?.toMillis?.()||0)-(a[1].createdAt?.toMillis?.()||0));
- const requestedId = new URLSearchParams(location.hash.split("?")[1]).get("need");
+ const params=new URLSearchParams(location.hash.split("?")[1]);const requestedId=params.get("need");const eventId=params.get("event")||"";
  const selected = items.findIndex(([id])=>id===requestedId);
  if(selected>0) items.unshift(items.splice(selected,1)[0]);
  root.innerHTML=(embedded?'<header class="resource-intro help-intro"><h2>Church Needs &amp; Help</h2><p class="muted">Share practical needs and lend a helping hand.</p></header>':'<a class="help-back" href="#serve?section=needs">‹ Serve</a><header class="resource-intro help-intro"><h1>Church Needs &amp; Help</h1><p class="muted">Share practical needs and lend a helping hand.</p></header>')+
@@ -21,12 +22,15 @@ function draw(){
  '<label>What is needed?<input class="field" name="title" required minlength="3" maxlength="120" placeholder="A meal, a ride, help moving…"></label>'+
  '<label>Category<select class="field" name="category"><option>Meals</option><option>Groceries &amp; Essentials</option><option>Transportation</option><option>Errands &amp; Shopping</option><option>Home or yard</option><option>Home Repairs</option><option>Cleaning &amp; Organizing</option><option>Moving &amp; Heavy Lifting</option><option>Vehicle Help</option><option>Childcare</option><option>Elderly &amp; Homebound Support</option><option>Hospital &amp; Recovery Support</option><option>Bereavement Support</option><option>Clothing &amp; Household Items</option><option>Church Projects &amp; Maintenance</option><option>Event Setup &amp; Cleanup</option><option>Technology Help</option><option>Other</option></select></label>'+
  '<label>Details<textarea class="field" name="details" required minlength="5" maxlength="800" rows="4"></textarea></label>'+
- '<label>Date (optional)<input class="field" name="needDate" type="date"></label><label>Time (optional)<input class="field" name="needTime" type="time"></label><p class="section-note">Add a date to show this need on the members’ church calendar. Leave time blank for an all-day need.</p>'+ 
+ '<label>Related event (optional)<select class="field" name="eventId"><option value="">Standalone need</option>'+[...events].map(([id,v])=>'<option value="'+esc(id)+'">'+esc(v.title)+' · '+esc(v.startsAt.slice(0,10))+'</option>').join("")+'</select></label>'+
+ '<label>Date (optional)<input class="field" name="needDate" type="date"></label><label>Time (optional)<input class="field" name="needTime" type="time"></label><p class="section-note">Standalone dated needs appear on the calendar. Event-linked needs appear inside their event only.</p>'+ 
  '<p class="section-note">Please avoid posting sensitive personal details.</p><button class="button" type="submit">Post need</button></form></details>'+
  (message?'<p class="notice" role="status">'+esc(message)+'</p>':"")+
  ('<section class="card help-list"><div class="help-list-heading"><h2>Open needs</h2><span class="muted">'+items.filter(([,r])=>r.status==="open").length+'</span></div>'+(items.filter(([,r])=>r.status==="open").map(([id,r])=>card(id,r)).join("")||'<p class="muted help-empty">There are no open needs right now.</p>')+'</section>'+(items.some(([,r])=>r.status!=="open")?'<details class="card help-completed" '+(completedOpen?"open":"")+'><summary>Completed needs</summary>'+items.filter(([,r])=>r.status!=="open").map(([id,r])=>card(id,r)).join("")+'</details>':"")));
  for(const el of root.querySelectorAll("details[data-need]"))if(expanded.has(el.dataset.need)||el.dataset.need===requestedId)el.open=true;
  const form=root.querySelector("#newNeedForm");if(form&&draftValues){for(const [k,v] of Object.entries(draftValues))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;if(creating)form.closest("details").open=true;}
+ if(form&&eventId&&events.has(eventId)&&!prefillUsed){form.elements.eventId.value=eventId;form.closest("details").open=params.get("create")==="1";prefillUsed=true;}
+ if(form){const choose=()=>{const linked=events.get(form.elements.eventId.value);form.elements.needDate.disabled=!!linked;if(linked)form.elements.needDate.value=linked.startsAt.slice(0,10);};form.elements.eventId.addEventListener("change",choose);choose();}
  form?.addEventListener("submit",createNeed);
  root.querySelectorAll("[data-help-offer]").forEach(b=>b.addEventListener("click",()=>toggleOffer(b.dataset.helpOffer)));
  root.querySelectorAll("[data-help-close]").forEach(b=>b.addEventListener("click",()=>closeNeed(b.dataset.helpClose)));
@@ -36,6 +40,7 @@ function formatTime(t){const [h,m]=String(t).split(":").map(Number);return (h%12
 function card(id,r){
  const own=r.authorId===user.uid,offer=responses.get(id)||[],mine=offer.some(x=>x.memberId===user.uid);
  return '<details class="help-item help-row" data-need="'+esc(id)+'"><summary><span><strong>'+esc(r.title)+'</strong><small class="muted">'+esc(r.category)+' · '+esc(r.authorName)+'</small>'+(mine&&r.status==="open"?'<span class="personal-serve-indicator"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 10-4.5m2 3.5 2 2 4-5"/></svg>You’re helping</span>':"")+'</span><span class="help-row-end"><span class="help-status '+(r.status==="open"?"is-open":"is-completed")+'">'+(r.status==="open"?"Open":"Completed")+'</span><span class="help-chevron" aria-hidden="true">⌄</span></span></summary><div class="help-expanded">'+
+ (r.eventId?'<p class="section-note">Event: '+esc(events.get(r.eventId)?.title||"Linked event (unavailable)")+'</p>':"")+
  (r.needDate?'<p class="section-note">'+esc(r.needDate)+(r.needTime?' · '+esc(formatTime(r.needTime)):' · All day')+'</p>':"")+
  '<p>'+esc(r.details).replace(/\n/g,"<br>")+'</p>'+
  '<p class="section-note">Posted by '+esc(r.authorName)+' · '+(r.status==="open"?"Open":"Completed")+'</p>'+
@@ -60,10 +65,11 @@ async function createNeed(e){
  e.preventDefault();if(!approved())return;
  const f=e.currentTarget;
  const title=String(f.elements.namedItem("title").value).trim(),details=String(f.elements.namedItem("details").value).trim(),category=f.elements.namedItem("category").value;
- const needDate=f.elements.needDate.value,needTime=f.elements.needTime.value;
+ const eventId=f.elements.eventId.value,linked=events.get(eventId),needDate=linked?linked.startsAt.slice(0,10):f.elements.needDate.value,needTime=f.elements.needTime.value;
+ if(eventId&&!linked){message="Choose an available event.";draw();return;}
  if(title.length<3||details.length<5)return;
  if((needDate&&!validDate(needDate))||(needTime&&(!needDate||!/^([01]\d|2[0-3]):[0-5]\d$/.test(needTime)))){message="Choose a valid date before adding a time.";draw();return;}
- try{await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",...(needDate?{needDate,needTime}:{}),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();}
+ try{await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",...(needDate?{needDate,needTime}:{}),...(eventId?{eventId}:{}),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();}
  catch(err){message="Could not post: "+(err.code||"check access");draw();}
 }
 async function toggleOffer(id){
@@ -83,9 +89,10 @@ async function closeNeed(id){
 export function mountHelpBoard(target,currentUser,currentProfile,options={}){
  unmountHelpBoard();root=target;user=currentUser;profile=currentProfile;embedded=!!options.embedded;draw();
  if(!approved())return;
+ stops.push(onSnapshot(query(collection(db,"events"),where("active","==",true)),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));draw();},()=>{}));
  const all=collection(db,"helpRequests");
  const qs=admin()?[all]:[query(all,where("status","==","open")),query(all,where("authorId","==",user.uid))];
  const sets=qs.map(()=>new Map());
  qs.forEach((q,i)=>stops.push(onSnapshot(q,s=>{sets[i]=new Map(s.docs.map(d=>[d.id,d.data()]));requests=new Map(sets.flatMap(x=>[...x]));draw();},()=>{message="Unable to load some requests. Check Firestore permissions.";draw();})));
 }
-export function unmountHelpBoard(){stops.forEach(s=>s());stops=[];for(const stop of responseStops.values())stop();responseStops=new Map();responses.clear();requests.clear();root=null;user=null;profile=null;message="";}
+export function unmountHelpBoard(){stops.forEach(s=>s());stops=[];for(const stop of responseStops.values())stop();responseStops=new Map();responses.clear();requests.clear();events.clear();prefillUsed=false;root=null;user=null;profile=null;message="";}
