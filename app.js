@@ -1,7 +1,7 @@
 import {mountCalendarAdmin} from "./calendar-admin.js";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=133";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=134";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2cal135";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js";
 import {welcomeMarkup,mountWelcome} from "./member-welcome.js";
 import {mountDirectory,unmountDirectory} from "./member-directory.js";
@@ -164,6 +164,7 @@ function home() {
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
  <section class="card home-quick-menu" aria-label="Quick actions">
  <a href="#bulletin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>This Week’s Bulletin</strong><span aria-hidden="true">›</span></a>
+ <a href="#videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong><span aria-hidden="true">›</span></a>
  <a href="#visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6m-3-3h6M3 21v-9l9-6 9 6v9H3Zm6 0v-6h6v6"/></svg><strong>Plan Your Visit</strong><span aria-hidden="true">›</span></a>
  <a href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><path d="M16 4v4m-2-2h4M2 13h4l4-2h4a2 2 0 0 1 0 4h-3m-9-2v7h4l5 1 10-5a2 2 0 0 0-2-3l-3 1M6 13v7"/></svg><strong>Giving</strong><span aria-hidden="true">↗</span></a>
  </section>
@@ -380,7 +381,7 @@ function render(){
  if(section==="prayer") mountPrayer(screen.querySelector("#prayer-root"),user,profile);
  if(section==="answered") mountAnsweredPrayers(screen.querySelector("#answered-root"),user,profile);
  if(section==="serve") mountServe(screen.querySelector("#serve-root"),user,profile);
- const parentTab = {"admin-groups":"more","admin-communications":"more","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",calendar:"connect",directory:"connect",members:"more",visitor:"connect",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"connect",missions:"connect",hymns:"more",admin:"more",care:"more"}[section] || section;
+ const parentTab = {"admin-groups":"more","admin-communications":"more","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",directory:"connect",members:"more",visitor:"connect",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"connect",missions:"connect",hymns:"more",admin:"more",care:"more"}[section] || section;
  navTabs.forEach(button=>{
    const active = button.dataset.tab === parentTab;
    button.classList.toggle("active",active);
