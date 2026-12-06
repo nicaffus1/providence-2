@@ -1,23 +1,576 @@
 import {db} from "./firebase.js";
-import {managed} from "./ministry-permissions.js";
-import {collection,doc,onSnapshot,query,where,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cleanup=()=>{};
-export function unmountConnect(){cleanup();cleanup=()=>{};}
-export function mountConnect(root,user,profile){
- unmountConnect();if(!root||!user||profile?.status!=="approved")return;
- const uid=user.uid,canCompose=managed(profile).length>0,streams=new Map(),reads=new Set(),stops=[];let selected=null,filter="all",disposed=false,failed=false,loaded=0;
- const svg=(path)=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
- const menuIcon=svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),searchIcon=svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>'),composeIcon=svg('<path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14z"/>'),closeIcon=svg('<path d="m6 6 12 12M18 6 6 18"/>'),announceIcon=svg('<path d="M3 11v3l13 4V5L3 9zM6 15l2 5h3l-2-4M20 9v5"/>'),chatIcon=svg('<path d="M21 11a9 9 0 0 1-9 9H4l2-4a9 9 0 1 1 15-5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>');
- root.innerHTML='<div class="p2-connect"><header class="p2-connect-head"><button type="button" data-menu aria-label="Open Connect menu">'+menuIcon+'</button><h1>All conversations</h1><button type="button" data-search aria-label="Search messages">'+searchIcon+'</button></header><dialog class="p2-connect-drawer"><div class="p2-drawer-head"><strong>'+esc(profile.displayName||"My account")+'</strong><button type="button" data-close-menu aria-label="Close menu">'+closeIcon+'</button></div>'+(canCompose?'<button type="button" class="p2-drawer-link" data-compose>'+composeIcon+' New message</button>':'')+'<div class="p2-drawer-section">Conversations</div><button type="button" class="p2-drawer-link" data-filter="all" aria-pressed="true">All conversations</button><button type="button" class="p2-drawer-link" data-filter="unread" aria-pressed="false">Unread messages</button><div class="p2-drawer-section">Ministry groups</div><a class="p2-drawer-link" href="#groups">View my groups</a>'+(canCompose?'<a class="p2-drawer-link" href="#admin-groups">Manage groups</a>':'')+'</dialog><div class="p2-search-wrap" hidden><input class="field" type="search" data-query placeholder="Search conversations" aria-label="Search conversations"></div><div class="p2-conversation-label"><span>Conversations</span><small data-connect-status role="status"></small></div><div data-message-list></div>'+(canCompose?'<button type="button" class="p2-compose" data-compose aria-label="New message">'+composeIcon+'</button><dialog class="p2-connect-dialog"><div class="p2-sheet-handle"></div><div class="p2-sheet-head"><h2>New message</h2><button type="button" data-close aria-label="Close">'+closeIcon+'</button></div><a class="p2-message-choice" href="#admin-communications"><span class="p2-choice-icon">'+announceIcon+'</span><span><strong>Announcement</strong><small>Send a message to individuals or authorized groups.</small></span></a><div class="p2-message-choice p2-choice-disabled"><span class="p2-choice-icon">'+chatIcon+'</span><span><strong>Conversation</strong><small>Shared replies are not available yet.</small></span></div></dialog>':'')+'</div>';
+import {PUSH_SENDER_URL} from "./push-sender-config.js";
+import {
+  collection, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, where
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
- const list=root.querySelector("[data-message-list]"),search=root.querySelector("[data-query]"),status=root.querySelector("[data-connect-status]");
- const all=()=>{const m=new Map();for(const stream of streams.values())for(const [id,n] of stream)m.set(id,n);return [...m].filter(([,n])=>n.active!==false&&n.kind==="general"&&!n.linkTab&&(!n.linkRoute||n.linkRoute==="connect")&&(n.audience==="members"||n.audience==="targeted"&&n.recipientIds?.includes(uid)||n.audience==="admins"&&profile.role==="admin")).sort((a,b)=>(b[1].createdAt?.toMillis?.()||0)-(a[1].createdAt?.toMillis?.()||0));};
- function draw(){if(disposed)return;status.textContent=failed?"Some messages could not be loaded.":loaded<jobs.length?"Loading messages…":"";const rows=all();if(selected){const item=rows.find(([id])=>id===selected);if(item){const [id,n]=item;list.innerHTML='<section class="card p2-message-detail"><button type="button" data-back>‹ All messages</button><h2>'+esc(n.title)+'</h2><p>'+esc(n.body)+'</p><small>Announcement · Replies are not available yet.</small></section>';return;}selected=null;}if(filter==="groups"){list.innerHTML='<section class="card"><h2>Ministry Groups</h2><a href="#groups">View ministry groups ›</a>'+(canCompose?'<p><a href="#admin-groups">Manage groups ›</a></p>':'')+'</section>';return;}const q=search.value.trim().toLowerCase(),show=rows.filter(([id,n])=>(filter!=="unread"||!reads.has(id))&&(!q||(n.title+" "+n.body).toLowerCase().includes(q)));list.innerHTML=show.length?show.map(([id,n])=>'<button type="button" class="p2-message-row'+(reads.has(id)?'':' unread')+'" data-message="'+esc(id)+'"><span class="p2-message-avatar" aria-hidden="true">'+announceIcon+'</span><span class="p2-message-copy"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.createdAt?.toDate?.().toLocaleDateString()||"")+'</small></span><small>Announcement: '+esc(n.body)+'</small></span></button>').join(""):'<div class="p2-connect-empty">'+chatIcon+'<strong>'+(filter==="unread"?"You’re all caught up":"No conversations yet")+'</strong><p>'+(filter==="unread"?"New messages will appear here.":"Church announcements will appear here as they arrive.")+'</p>'+(canCompose&&filter==="all"?'<button type="button" class="p2-empty-compose" data-compose>Start a message</button>':'')+'</div>';}
- const jobs=[query(collection(db,"notifications"),where("audience","==","members")),query(collection(db,"notifications"),where("recipientIds","array-contains",uid))];if(profile.role==="admin")jobs.push(query(collection(db,"notifications"),where("audience","==","admins")));
- jobs.forEach((q,i)=>stops.push(onSnapshot(q,s=>{if(!streams.has(i))loaded++;streams.set(i,new Map(s.docs.map(d=>[d.id,d.data()])));draw();},()=>{failed=true;draw();})));
- stops.push(onSnapshot(collection(db,"users",uid,"notificationReads"),s=>{reads.clear();s.docs.forEach(d=>reads.add(d.id));draw();},()=>{failed=true;draw();}));
- const click=async e=>{const b=e.target.closest("button");if(!b)return;const drawer=root.querySelector(".p2-connect-drawer"),sheet=root.querySelector(".p2-connect-dialog");if(b.hasAttribute("data-menu"))drawer.showModal();else if(b.hasAttribute("data-close-menu"))drawer.close();else if(b.hasAttribute("data-search")){const wrap=search.parentElement;wrap.hidden=!wrap.hidden;if(!wrap.hidden)search.focus();else{search.value="";draw();}}else if(b.dataset.filter){filter=b.dataset.filter;selected=null;root.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));root.querySelector(".p2-connect-head h1").textContent=filter==="unread"?"Unread messages":"All conversations";drawer.close();draw();}else if(b.dataset.message){selected=b.dataset.message;draw();if(!reads.has(selected)){try{await setDoc(doc(db,"users",uid,"notificationReads",selected),{readAt:serverTimestamp()});}catch(e){if(!disposed)status.textContent="Could not save read status.";}}}else if(b.hasAttribute("data-back")){selected=null;draw();}else if(b.hasAttribute("data-compose")){if(drawer.open)drawer.close();sheet?.showModal();}else if(b.hasAttribute("data-close"))sheet?.close();};
+const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[char]));
+const PAGE_SIZE = 40;
+const INBOX_PAGE = 25;
+const MAX_RECIPIENTS = 25;
+const icons = {
+  search:'<circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4.3 4.3"/>',
+  compose:'<path d="M12 5H5v14h14v-7M10 14l.7-3.3L17 4.4a1.7 1.7 0 0 1 2.4 2.4L13 13z"/>',
+  announcement:'<path d="M4 10v4h4l8 4V6l-8 4H4zm4 4 2 5m9-9 2-2m-2 6 2 2"/>',
+  conversation:'<path d="M19 11a7 5 0 0 1-7 5H7l-3 3v-5a5 5 0 0 1 1-7 7 5 0 0 1 14 4Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/>',
+  close:'<path d="m6 6 12 12M6 18 18 6"/>'
+};
+const icon = name => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+function initials(name) {
+  return name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||"").join("").toLocaleUpperCase()||"?";
+}
+const inboxDate = new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
+const todayTime = new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+function stamp(timestamp) {
+  if (!timestamp) return "";
+  const date=timestamp.toDate();
+  return (date.toDateString()===new Date().toDateString()?todayTime:inboxDate).format(date);
+}
+const MAX_TEXT = 2000;
+const millis = value => value?.toMillis?.() || 0;
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  month:"short", day:"numeric", hour:"numeric", minute:"2-digit"
+});
+const dateLabel = timestamp => timestamp ? dateFormat.format(timestamp.toDate()) : "";
+const sorted = (a,b) => a.name.localeCompare(b.name);
+const pair = (first,second) => [first,second].sort();
 
- root.addEventListener("click",click);search.addEventListener("input",draw);draw();cleanup=()=>{disposed=true;stops.forEach(s=>s());root.removeEventListener("click",click);search.removeEventListener("input",draw);};
+async function roster(user, signal) {
+  const response = await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/connect-roster", {
+    method:"POST", signal,
+    headers:{Authorization:"Bearer "+await user.getIdToken(),"content-type":"application/json"},
+    body:"{}"
+  });
+  if (!response.ok) throw Error("Could not load members and groups.");
+  return response.json();
+}
+
+export function mountConnect(root, user, profile) {
+  if (!root) return () => {};
+  if (!user || profile?.status !== "approved") {
+    root.innerHTML = '<h1>Connect</h1><p class="notice">'+(user
+      ? 'Your membership must be approved before you can send messages.'
+      : 'Sign in to message church members and groups.')+
+      '</p><a class="button outline" href="#account">'+(user?'View membership status':'Sign in')+'</a>';
+    return () => {};
+  }
+
+  const uid = user.uid;
+  const request = new AbortController();
+  const pendingSends = new Map();
+  let linkedThread = new URLSearchParams(location.hash.split("?")[1]).get("thread");
+  const listeners = [];
+  const people = new Map(), groups = new Map(), direct = new Map(), groupActivity = new Map();
+  const receipts = new Map(), savingReceipts = new Map();
+  let loading = true, rosterFailed = false, inboxFailed = false;
+  let current = null, stopMessages = null, messageLimit = PAGE_SIZE;
+  let filter = "all", composeMode = "", active = true, visibleCount = INBOX_PAGE;
+  let announcementBusy = false;
+  const selected = new Set(), previews = new Map();
+  let messages = [], listening = false, sentBusy = false, threadVersion = 0;
+
+  root.innerHTML = `
+    <section data-connect-inbox aria-label="Message inbox">
+      <div class="connect-heading">
+        <h1>Connect</h1>
+        <button type="button" class="connect-icon" data-connect-search aria-label="Search conversations" aria-controls="connect-inbox-search" aria-expanded="false">${icon("search")}</button>
+      </div>
+      <div class="connect-filters" role="group" aria-label="Filter conversations">
+        <button type="button" data-connect-filter="all" aria-pressed="true">Inbox</button>
+        <button type="button" data-connect-filter="unread" aria-pressed="false">Unread</button>
+        <button type="button" data-connect-filter="group" aria-pressed="false">Groups</button>
+      </div>
+      <input id="connect-inbox-search" class="field" type="search" aria-label="Search conversations" placeholder="Search conversations" maxlength="80" hidden>
+      <p class="section-note" data-connect-delivery role="status" hidden></p>
+      <div class="connect-inbox-list" data-connect-list></div>
+      <button type="button" class="button outline" data-connect-more hidden>More conversations</button>
+      <div class="connect-action-bar"><button type="button" class="connect-new" data-connect-new>${icon("compose")}<span>New message</span></button></div>
+    </section>
+    <section data-connect-thread hidden aria-label="Conversation"></section>
+    <dialog class="connect-sheet" aria-labelledby="connect-sheet-title">
+      <div class="connect-sheet-heading">
+        <h2 id="connect-sheet-title" tabindex="-1">New message</h2>
+        <button type="button" class="connect-icon" data-connect-dismiss aria-label="Close">${icon("close")}</button>
+      </div>
+      <div class="connect-sheet-body" data-connect-sheet-body></div>
+    </dialog>`;
+  const inbox = root.querySelector("[data-connect-inbox]");
+  const list = root.querySelector("[data-connect-list]");
+  const inboxSearch = root.querySelector("#connect-inbox-search");
+  const thread = root.querySelector("[data-connect-thread]");
+  const dialog = root.querySelector("dialog");
+  const sheetTitle = dialog.querySelector("#connect-sheet-title");
+  const sheetBody = dialog.querySelector("[data-connect-sheet-body]");
+  const directQuery = query(collection(db,"connectDirect"),where("members","array-contains",uid));
+  const readsCollection = collection(db,"users",uid,"connectReads");
+
+  function inboxRows() {
+    const groupRows = [...groups.values()].map(group=>({
+      ...group, kind:"group", activity:groupActivity.get(group.id)
+    }));
+    const directRows = [...direct].map(([id,activity])=>{
+      const peer = activity.members.find(member=>member!==uid);
+      return {kind:"direct",id,peer,name:people.get(peer)?.name || "Church member",activity};
+    });
+    return [...directRows,...groupRows];
+  }
+
+  function rowKey(row) {
+    return row.kind+"-"+row.id;
+  }
+
+  function isUnread(row) {
+    return row.activity?.lastSender !== uid && millis(row.activity?.lastAt) > millis(receipts.get(rowKey(row)));
+  }
+
+  function loadPreview(row) {
+    const id = row.activity?.lastMessageId;
+    const key = rowKey(row);
+    if (!id || previews.get(key)?.id === id) return;
+    const entry = {id};
+    previews.set(key,entry);
+    getDoc(doc(parentRef(row),"messages",id)).then(record=>{
+      if (!active || previews.get(key)!==entry) return;
+      entry.message = record.data();
+      const snippet = list.querySelector('[data-connect-open="'+CSS.escape(key)+'"] .connect-snippet');
+      if (snippet) snippet.textContent = previewText(row,entry.message);
+    }).catch(()=>{});
+  }
+
+  function previewText(row,message) {
+    if (!message) return row.kind==="group"?"Group conversation":"";
+    const prefix = message.kind==="announcement"?"Announcement: ":message.sender===uid?"You: ":"";
+    return prefix+message.text;
+  }
+
+  function renderList() {
+    const all = inboxRows();
+    for (const button of root.querySelectorAll("[data-connect-filter]")) {
+      const key = button.dataset.connectFilter;
+      const count = key==="unread"?all.filter(isUnread).length:0;
+      button.setAttribute("aria-pressed",String(key===filter));
+      button.textContent = key==="all"?"Inbox":key==="group"?"Groups":count?"Unread ("+count+")":"Unread";
+    }
+    const needle = inboxSearch.hidden ? "" : inboxSearch.value.trim().toLocaleLowerCase();
+    const rows = all.filter(row=>(filter!=="group"||row.kind==="group")
+      && (filter!=="unread"||isUnread(row))
+      && (filter!=="all"||row.activity||needle)
+      && row.name.toLocaleLowerCase().includes(needle))
+      .sort((a,b)=>millis(b.activity?.lastAt)-millis(a.activity?.lastAt)||sorted(a,b));
+    inbox.querySelector("[data-connect-more]").hidden = rows.length<=visibleCount;
+    if (!rows.length) {
+      const empty = needle?"No matching conversations.":filter==="unread"?"You’re caught up.":filter==="group"
+        ? (rosterFailed?"Groups could not load. Reopen Connect to retry.":"Your church groups will appear here.")
+        : (inboxFailed?"Messages could not load. Reopen Connect to retry.":"Start a conversation with New message.");
+      list.innerHTML = '<p class="connect-empty">'+(loading?"Loading conversations…":empty)+'</p>';
+      return;
+    }
+    list.innerHTML = rows.slice(0,visibleCount).map(row=>{
+      loadPreview(row);
+      const unread = isUnread(row);
+      const cached = previews.get(rowKey(row));
+      const latest = cached?.id === row.activity?.lastMessageId ? cached?.message : null;
+      const snippet = previewText(row,latest);
+      return `<button type="button" class="connect-row ${unread?"connect-unread":""}" data-connect-open="${escape(rowKey(row))}">
+        <span class="connect-avatar ${row.kind==="group"?"connect-avatar-group":""}" aria-hidden="true">${escape(initials(row.name))}</span>
+        <span class="connect-row-copy"><strong>${escape(row.name)}</strong><span class="connect-snippet">${escape(snippet)}</span></span>
+        <span class="connect-row-meta">${escape(stamp(row.activity?.lastAt))}${unread?'<span class="connect-unread-dot" aria-label="Unread"></span>':""}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function showCompose() {
+    selected.clear();
+    composeMode = "choose";
+    sheetTitle.textContent = "New message";
+    sheetBody.innerHTML = `
+      <button type="button" class="connect-choice" data-connect-compose="announcement">
+        <span class="connect-choice-icon">${icon("announcement")}</span>
+        <span><strong>Announcement</strong><small>Send to several people privately. Replies stay one-to-one.</small></span>
+      </button>
+      <button type="button" class="connect-choice" data-connect-compose="conversation">
+        <span class="connect-choice-icon">${icon("conversation")}</span>
+        <span><strong>Conversation</strong><small>Message one person or chat with an existing group.</small></span>
+      </button>`;
+    if (!dialog.open) dialog.showModal();
+    sheetTitle.focus();
+  }
+
+  function chooseRecipients(mode) {
+    selected.clear();
+    composeMode = mode;
+    sheetTitle.textContent = mode==="announcement"?"Announcement recipients":"Start a conversation";
+    sheetBody.innerHTML = `<input class="field" data-connect-recipient-search type="search" aria-label="Find recipients" placeholder="Search members${mode==="conversation"?" and groups":""}" maxlength="80">
+      <div class="connect-recipient-list" data-connect-recipients></div>
+      ${mode==="announcement"?'<div class="connect-picker-footer"><span data-connect-selected role="status"></span><button type="button" class="button" data-connect-next disabled>Next</button></div>':""}`;
+    renderRecipients();
+    sheetBody.querySelector("input").focus();
+  }
+
+  function renderRecipients() {
+    const target = sheetBody.querySelector("[data-connect-recipients]");
+    if (!target) return;
+    if (loading || rosterFailed) {
+      target.innerHTML = '<p class="connect-empty">'+(rosterFailed?"Could not load recipients. Reopen Connect to retry.":"Loading recipients…")+'</p>';
+      return;
+    }
+    const needle = sheetBody.querySelector("input").value.trim().toLocaleLowerCase();
+    const visible = item=>item.name.toLocaleLowerCase().includes(needle);
+    const peopleRows = [...people.values()].filter(person=>person.id!==uid&&visible(person)).sort(sorted);
+    const groupRows = composeMode==="conversation"?[...groups.values()].filter(visible).sort(sorted):[];
+    const pickerRow = (item,isGroup=false)=>{
+      const checked = selected.has(item.id)&&!isGroup;
+      return `<button type="button" class="connect-recipient" ${isGroup?'data-connect-group':'data-connect-peer'}="${escape(item.id)}" ${composeMode==="announcement"?'aria-pressed="'+checked+'"':""}>
+        <span class="connect-avatar ${isGroup?"connect-avatar-group":""}" aria-hidden="true">${checked?"✓":escape(initials(item.name))}</span>
+        <strong>${escape(item.name)}</strong>
+      </button>`;
+    };
+    target.innerHTML = (groupRows.length?'<h3>Groups</h3>'+groupRows.map(item=>pickerRow(item,true)).join(""):"")
+      +(peopleRows.length?'<h3>Members</h3>'+peopleRows.map(item=>pickerRow(item)).join(""):"")
+      +(!groupRows.length&&!peopleRows.length?'<p class="connect-empty">No matching recipients.</p>':"");
+    const counter = sheetBody.querySelector("[data-connect-selected]");
+    if (counter) {
+      counter.textContent = selected.size+" selected"+(selected.size===MAX_RECIPIENTS?" · limit reached":"");
+      sheetBody.querySelector("[data-connect-next]").disabled = !selected.size;
+    }
+  }
+
+  function writeAnnouncement() {
+    composeMode = "draft";
+    sheetTitle.textContent = "Write announcement";
+    sheetBody.innerHTML = `<form class="connect-announcement-form">
+      <p data-connect-announcement-to></p>
+      <label for="connect-announcement">Message</label>
+      <textarea class="field" id="connect-announcement" name="message" rows="4" maxlength="${MAX_TEXT}" required></textarea>
+      <p data-connect-send-report role="status"></p>
+      <button type="submit" class="button">Send announcement</button>
+    </form>`;
+    sheetBody.querySelector("[data-connect-announcement-to]").textContent =
+      "To "+[...selected].map(id=>people.get(id)?.name||"Church member").join(", ");
+    sheetBody.querySelector("textarea").focus();
+  }
+
+  function parentRef({kind,id}) {
+    return doc(db,kind==="group"?"connectGroups":"connectDirect",id);
+  }
+  function setThreadStatus(value) {
+    const status = thread.querySelector("[data-connect-status]");
+    if (status) status.textContent = value;
+  }
+
+  function markRead() {
+    const latest = messages.at(-1)?.sentAt;
+    if (!latest || !current || document.visibilityState === "hidden") return;
+    const key = current.kind+"-"+current.id;
+    if (millis(latest) <= Math.max(millis(receipts.get(key)),millis(savingReceipts.get(key)))) return;
+    savingReceipts.set(key,latest);
+    setDoc(doc(readsCollection,key),{readAt:latest}).catch(error=>{
+      if (error.code !== "permission-denied") console.warn("Connect read receipt was not saved", error);
+    }).finally(()=>{
+      if (savingReceipts.get(key)===latest) savingReceipts.delete(key);
+    });
+  }
+
+  function renderHistory(hasMore) {
+    const history = thread.querySelector("[data-connect-history]");
+    thread.querySelector("[data-connect-older]").hidden = !hasMore;
+    const follow = !history.children.length || history.scrollHeight-history.scrollTop-history.clientHeight < 72;
+    history.innerHTML = messages.length ? messages.map(message=>{
+      const author = message.sender===uid?"You":people.get(message.sender)?.name||"Church member";
+      return `<article class="connect-message ${message.sender===uid?"connect-message-own":""}">
+        <small>${message.kind==="announcement"?"Announcement · ":""}${escape(author)}${message.sentAt?" · "+escape(dateLabel(message.sentAt)):""}</small>
+        <p>${escape(message.text)}</p>
+      </article>`;
+    }).join("") : '<p class="section-note">No messages yet.</p>';
+    if (follow && messageLimit===PAGE_SIZE) history.scrollTop=history.scrollHeight;
+    markRead();
+  }
+
+  function watchMessages() {
+    if (!current || listening || (current.kind==="direct" && !direct.has(current.id))) return;
+    listening = true;
+    const version = threadVersion;
+    const ref = collection(parentRef(current),"messages");
+    stopMessages = onSnapshot(query(ref,orderBy("sentAt","desc"),limit(messageLimit)), snapshot=>{
+      if (!active || version!==threadVersion) return;
+      messages = snapshot.docs.map(record=>record.data()).reverse();
+      renderHistory(snapshot.size===messageLimit);
+    }, error=>{
+      if (!active || version!==threadVersion) return;
+      const history = thread.querySelector("[data-connect-history]");
+      history.textContent = error.code==="permission-denied"
+        ? "You no longer have access to this conversation."
+        : "Could not load messages. Go back and reopen the conversation to retry.";
+      thread.querySelector("form").hidden = error.code==="permission-denied";
+      setThreadStatus("");
+    });
+  }
+
+  function openThread(kind, id, peer) {
+    stopMessages?.();
+    stopMessages = null;
+    listening = false;
+    messageLimit = PAGE_SIZE;
+    messages = [];
+    sentBusy = false;
+    threadVersion++;
+    current = {kind,id,peer};
+    inbox.hidden = true;
+    thread.hidden = false;
+    const name = kind==="group"?groups.get(id)?.name:people.get(peer)?.name;
+    thread.innerHTML = `<button type="button" class="button outline" data-connect-back>‹ Inbox</button>
+      <h2 tabindex="-1" data-connect-title>${escape(name||"Church member")}</h2>
+      <button type="button" class="button outline" data-connect-older hidden>Load earlier messages</button>
+      <div class="connect-history" data-connect-history role="log" aria-label="Messages"></div>
+      <form class="connect-compose">
+        <label for="connect-message">Message</label>
+        <textarea id="connect-message" class="field" name="message" rows="2" maxlength="${MAX_TEXT}" required></textarea>
+        <button type="submit" class="button">Send</button>
+      </form>
+      <p class="section-note" role="status" data-connect-status></p>`;
+    thread.querySelector("[data-connect-title]").focus();
+    if (kind==="direct"&&!direct.has(id)) renderHistory(false);
+    watchMessages();
+  }
+
+  async function postMessage(target, content, kind) {
+    const key = JSON.stringify([target.kind,target.id,content,kind]);
+    if (!pendingSends.has(key)) {
+      if (pendingSends.size>=50) pendingSends.delete(pendingSends.keys().next().value);
+      pendingSends.set(key,doc(collection(parentRef(target),"messages")).id);
+    }
+    const response = await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/connect-message", {
+      method:"POST",
+      headers:{Authorization:"Bearer "+await user.getIdToken(),"content-type":"application/json"},
+      body:JSON.stringify({
+        id:pendingSends.get(key),kind:target.kind,peer:target.peer,
+        threadId:target.id,text:content,announcement:kind==="announcement"
+      })
+    });
+    if (!response.ok) {
+      const body=await response.json().catch(()=>null);
+      throw Error(body?.error||"Message delivery failed.");
+    }
+    pendingSends.delete(key);
+  }
+
+  function openLinkedThread() {
+    if (!linkedThread||current) return;
+    const row = inboxRows().find(item=>rowKey(item)===linkedThread);
+    if (!row) return;
+    linkedThread=null;
+    openThread(row.kind,row.id,row.peer);
+  }
+
+  async function sendAnnouncement(form) {
+    if (announcementBusy || !selected.size) return;
+    const input = form.elements.message;
+    const content = input.value.trim();
+    if (!content || content.length>MAX_TEXT) return;
+    const report = form.querySelector("[data-connect-send-report]");
+    const button = form.querySelector('button[type="submit"]');
+    const dismiss = dialog.querySelector("[data-connect-dismiss]");
+    announcementBusy = true;
+    input.readOnly = true;
+    button.disabled = true;
+    dismiss.disabled = true;
+    report.textContent = "Sending private copies…";
+    let delivered = 0;
+    for (const peer of [...selected]) {
+      try {
+        await postMessage({kind:"direct",id:pair(uid,peer).join("~"),peer},content,"announcement");
+        selected.delete(peer);
+        delivered++;
+      } catch { /* Keep failed recipients selected so a retry sends only to them. */ }
+    }
+    announcementBusy = false;
+    dismiss.disabled = false;
+    if (!active || !dialog.open) return;
+    if (!selected.size) {
+      dialog.close();
+      const status = inbox.querySelector("[data-connect-delivery]");
+      status.hidden = false;
+      status.textContent = "Announcement sent.";
+      return;
+    }
+    report.textContent = delivered+" sent. "+selected.size+" could not be reached. Retry sends only to those recipients.";
+    form.querySelector("[data-connect-announcement-to]").textContent =
+      "Remaining: "+[...selected].map(id=>people.get(id)?.name||"Church member").join(", ");
+    button.textContent = "Retry remaining";
+    button.disabled = false;
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    if (!current || sentBusy) return;
+    const form = event.target;
+    const input = form.elements.message;
+    const content = input.value.trim();
+    if (!content || content.length>MAX_TEXT) {
+      setThreadStatus("Enter a message between 1 and 2,000 characters.");
+      return;
+    }
+    const version = threadVersion;
+    const button = form.querySelector("button");
+    sentBusy = true;
+    input.readOnly = true;
+    button.disabled = true;
+    setThreadStatus("Sending…");
+    try {
+      await postMessage(current,content);
+      if (!active || version!==threadVersion) return;
+      input.value = "";
+      setThreadStatus("");
+      renderList();
+    } catch (error) {
+      if (active && version===threadVersion) setThreadStatus("Could not send. Your message is still here.");
+    } finally {
+      if (active && version===threadVersion) {
+        sentBusy = false;
+        input.readOnly = false;
+        button.disabled = false;
+        input.focus();
+      }
+    }
+  }
+
+  function click(event) {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-connect-back")) {
+      threadVersion++;
+      stopMessages?.();
+      stopMessages = null;
+      current = null;
+      thread.hidden = true;
+      thread.replaceChildren();
+      inbox.hidden = false;
+      renderList();
+      inbox.querySelector('[aria-pressed="true"]')?.focus();
+    } else if (button.hasAttribute("data-connect-older")) {
+      messageLimit += PAGE_SIZE;
+      stopMessages?.();
+      listening = false;
+      watchMessages();
+    } else if (button.dataset.connectFilter) {
+      filter = button.dataset.connectFilter;
+      visibleCount = INBOX_PAGE;
+      renderList();
+    } else if (button.hasAttribute("data-connect-more")) {
+      visibleCount += INBOX_PAGE;
+      renderList();
+    } else if (button.hasAttribute("data-connect-search")) {
+      inboxSearch.hidden = !inboxSearch.hidden;
+      button.setAttribute("aria-expanded",String(!inboxSearch.hidden));
+      visibleCount = INBOX_PAGE;
+      if (!inboxSearch.hidden) inboxSearch.focus();
+      renderList();
+    } else if (button.hasAttribute("data-connect-new")) {
+      showCompose();
+    } else if (button.hasAttribute("data-connect-dismiss")) {
+      if (!announcementBusy) dialog.close();
+    } else if (button.dataset.connectCompose) {
+      chooseRecipients(button.dataset.connectCompose);
+    } else if (button.hasAttribute("data-connect-next")) {
+      if (selected.size) writeAnnouncement();
+    } else if (button.dataset.connectGroup) {
+      dialog.close();
+      openThread("group",button.dataset.connectGroup);
+    } else if (button.dataset.connectPeer) {
+      const peer = button.dataset.connectPeer;
+      if (composeMode==="announcement") {
+        if (selected.has(peer)) selected.delete(peer);
+        else if (selected.size<MAX_RECIPIENTS) selected.add(peer);
+        button.setAttribute("aria-pressed",String(selected.has(peer)));
+        button.querySelector(".connect-avatar").textContent = selected.has(peer)?"✓":initials(people.get(peer)?.name||"");
+        const footer = sheetBody.querySelector("[data-connect-selected]");
+        footer.textContent = selected.size+" selected"+(selected.size===MAX_RECIPIENTS?" · limit reached":"");
+        sheetBody.querySelector("[data-connect-next]").disabled = !selected.size;
+      } else {
+        dialog.close();
+        openThread("direct",pair(uid,peer).join("~"),peer);
+      }
+    } else if (button.dataset.connectOpen) {
+      const row = inboxRows().find(item=>rowKey(item)===button.dataset.connectOpen);
+      if (row) openThread(row.kind,row.id,row.peer);
+    }
+  }
+
+  function submit(event) {
+    if (event.target.matches(".connect-announcement-form")) {
+      event.preventDefault();
+      sendAnnouncement(event.target);
+    } else send(event);
+  }
+
+  function filterInput(event) {
+    if (event.target===inboxSearch) {
+      visibleCount = INBOX_PAGE;
+      renderList();
+    } else if (event.target.matches("[data-connect-recipient-search]")) renderRecipients();
+  }
+
+  function preventClose(event) {
+    if (announcementBusy) event.preventDefault();
+  }
+
+  root.addEventListener("click",click);
+  root.addEventListener("submit",submit);
+  root.addEventListener("input",filterInput);
+  dialog.addEventListener("cancel",preventClose);
+  document.addEventListener("visibilitychange",markRead);
+  listeners.push(onSnapshot(directQuery,snapshot=>{
+    direct.clear();
+    snapshot.forEach(record=>direct.set(record.id,record.data()));
+    renderList();
+    if (current?.kind==="direct") watchMessages();
+    openLinkedThread();
+  },()=>{
+    inboxFailed=true;
+    renderList();
+  }));
+  listeners.push(onSnapshot(readsCollection,snapshot=>{
+    receipts.clear();
+    snapshot.forEach(record=>receipts.set(record.id,record.data().readAt));
+    renderList();
+  },()=>{}));
+
+  roster(user,request.signal).then(result=>{
+    if (!active) return;
+    for (const person of result.members) people.set(person.id,person);
+    for (const group of result.groups) {
+      groups.set(group.id,group);
+      listeners.push(onSnapshot(parentRef({kind:"group",id:group.id}),record=>{
+        groupActivity.set(group.id,record.data());
+        renderList();
+      },()=>{
+        groups.delete(group.id);
+        groupActivity.delete(group.id);
+        renderList();
+      }));
+    }
+    if (current) {
+      const name = current.kind==="group"?groups.get(current.id)?.name:people.get(current.peer)?.name;
+      if (name) thread.querySelector("[data-connect-title]").textContent = name;
+    }
+  }).catch(()=>{
+    rosterFailed=true;
+  }).finally(()=>{
+    if (active) {loading=false;renderList();renderRecipients();openLinkedThread();}
+  });
+  renderList();
+
+  return () => {
+    active = false;
+    request.abort();
+    stopMessages?.();
+    for (const stop of listeners) stop();
+    root.removeEventListener("click",click);
+    root.removeEventListener("submit",submit);
+    root.removeEventListener("input",filterInput);
+    dialog.removeEventListener("cancel",preventClose);
+    document.removeEventListener("visibilitychange",markRead);
+  };
 }

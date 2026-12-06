@@ -1,4 +1,5 @@
-import {mountConnect,unmountConnect} from "./connect.js?v=139";
+import {mountConnect} from "./connect.js?v=140";
+let stopConnect=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=138";
@@ -21,7 +22,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=130";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=p2serve136";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=138";
+import { mountNotifications, unmountNotifications } from "./notifications.js?v=140";
 import { mountVideos, unmountVideos } from "./videos.js?v=111";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=112";
@@ -277,7 +278,7 @@ function accountPage() {
 }
 function connect(){
  if(!isApproved())return '<h1>Connect</h1><p class="notice">Sign in with an approved church account to receive church messages.</p><a class="button" href="#account">Sign in / Membership status</a>';
- return '<div id="connect-root"></div>';
+ return '<div class="connect-messaging" id="connect-root"></div>';
 }
 function more() {
  const paths={
@@ -343,12 +344,12 @@ function render(){
  unmountServe();
  unmountHomeUpdates();
  unmountNotifications();
- unmountConnect();
+ stopConnect();stopConnect=()=>{};
  unmountVideos();
  unmountDailyVerse();
  unmountFacebookPosts();
  screen.innerHTML=views[section]();
- if(section==="connect")mountConnect(screen.querySelector("#connect-root"),user,profile);
+ if(section==="connect")stopConnect=mountConnect(screen.querySelector("#connect-root"),user,profile);
  if(section==="calendar"){stopChurchCalendar=mountChurchCalendar(screen.querySelector("#church-calendar"),user,profile);mountCalendarAdmin(screen.querySelector("#calendar-admin"),user,profile);}
  if(section==="directory")mountDirectory(screen.querySelector("#member-directory"),user,profile);
  if(section==="account"&&isApproved()){mountWelcome(screen,user,profile);const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true});mountPersonalDetails(screen,user,["groups","prayers","help"].includes(view)?view:"");}}
