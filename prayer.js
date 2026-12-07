@@ -47,10 +47,10 @@ function formatBeginningDate(date){const d=new Date(date+"T12:00:00Z");return Nu
 function escapeRequestText(text){return esc(text).replace(/\n/g,"<br>");}
 
 function baseScreen(){
- return `<h1>Prayer</h1>
+ return `<div class="prayer-page-heading"><h1>Prayer</h1><button type="button" class="prayer-add-request" id="togglePrayerComposer" aria-controls="prayerComposer" aria-expanded="false"><span aria-hidden="true">+</span> Add Request</button></div>
  <div id="prayerNotice" class="notice" hidden></div>
  <details class="card prayer-composer" id="prayerComposer">
-   <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><strong>Add Prayer Request</strong></summary>
+   <summary>Prayer request form</summary>
    <form id="prayerForm" class="stack">
      <label for="prayerSubject">Name of person to pray for</label>
      <input class="field" id="prayerSubject" name="subjectName" minlength="2" maxlength="80" required placeholder="Enter a name">
@@ -81,10 +81,10 @@ function baseScreen(){
      </div>
    </form>
  </details>
- <div class="prayer-quick-links"><a href="#answered" class="prayer-answered-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="m8.5 12 2.5 2.5 4.5-4.5"/></svg><strong>Answered Prayers</strong><span aria-hidden="true">›</span></a></div>
+ <nav class="prayer-tabs" aria-label="Prayer views"><a href="#prayer" class="prayer-tab selected" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Active Prayers</span></a><a href="#answered" class="prayer-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="m8.5 12 2.5 2.5 4.5-4.5"/></svg><span>Answered Prayers</span></a></nav>
  <section class="card prayer-list-group" aria-label="Church prayer list">
-   <div class="prayer-list-heading"><h2>Prayer List</h2><small id="activePrayerCount"></small></div>
-   <p class="prayer-list-guidance">Tap a name for details. Tap the circle when you pray (resets hourly).</p>
+   <div class="prayer-list-heading"><h2>Prayer List</h2><small id="activePrayerCount"></small></div><progress id="prayerProgress" class="prayer-progress" value="0" max="1" aria-label="Requests prayed for in the last hour" hidden></progress>
+   <p class="prayer-list-guidance">Tap a name for details. Tap the heart after praying (resets hourly).</p>
    <div id="prayerList" aria-live="polite"><p class="muted">Loading requests…</p></div>
  </section>
  <section id="prayerDetail" aria-live="polite"></section>`;
@@ -109,7 +109,7 @@ function drawList(){
    return;
  }
  const visible=activeRequests();
- const count=currentRoot.querySelector("#activePrayerCount");if(count)count.textContent=visible.length+" active";
+ const done=visible.filter(([id])=>cooldownRemaining(id)>0).length; const count=currentRoot.querySelector("#activePrayerCount");if(count)count.textContent=visible.length?done+" of "+visible.length+" prayed for":""; const progress=currentRoot.querySelector("#prayerProgress");if(progress){progress.hidden=!visible.length;progress.max=visible.length||1;progress.value=done;}
  if(!visible.some(([id])=>id===selectedPrayerId))selectedPrayerId="";
  if(visible.length===0){
    list.innerHTML='<div class="notice">There are no active prayer requests yet.</div>';
@@ -123,13 +123,13 @@ function drawList(){
        aria-expanded="${id===selectedPrayerId?"true":"false"}">
        <span class="prayer-person-name">${esc(prayerName(p))}</span>
        ${p.visibility==="leadership"?'<span class="pill warning">Private</span>':""}
-       ${id===selectedPrayerId?"":`<span class="prayer-request-preview">${esc(p.text||"")}</span>`}
+       <span class="prayer-request-preview">${esc([p.category,p.beginDate?formatBeginningDate(p.beginDate):formatDate(p.createdAt)].filter(Boolean).join(" · "))}</span>
        <span class="prayer-person-arrow" aria-hidden="true">${id===selectedPrayerId?"⌄":"›"}</span>
      </button>
      <button class="prayer-check ${waiting?"prayed":""}" type="button" data-prayed="${esc(id)}"
        aria-label="${waiting?"Prayer recorded; available again in one hour for":"I prayed for"} ${esc(prayerName(p))}"
        title="${waiting?"Already recorded; available again one hour after your last prayer":"Tap to record a prayer"}"
-       ${busy||waiting?"disabled":""}>${waiting?"✓":"○"}</button>
+       ${busy||waiting?"disabled":""}>${waiting?"✓":`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>`}</button>
    </div>`;
  }).join("");
  if(!selectedPrayerId){
@@ -227,7 +227,7 @@ function resetEdit(){
  currentRoot.querySelector("#savePrayer").textContent="Post Prayer Request";
  currentRoot.querySelector("#cancelPrayerEdit").hidden=true;
  currentRoot.querySelector("#prayerStatusSection").hidden=true;
- currentRoot.querySelector("#prayerComposer").open=false;
+ currentRoot.querySelector("#prayerComposer").open=false;currentRoot.querySelector("#togglePrayerComposer")?.setAttribute("aria-expanded","false");
 }
 function toggleAnswer(){const f=currentRoot?.querySelector("#prayerForm");if(!f)return;const show=f.elements.namedItem("status").value==="answered";currentRoot.querySelector("#answerFields").hidden=!show;for(const key of ["answeredDate","answerText"])f.elements.namedItem(key).required=show;if(show&&!f.elements.namedItem("answeredDate").value)f.elements.namedItem("answeredDate").value=today();}
 function toggleUnspoken(){
@@ -344,12 +344,12 @@ function edit(id){
  currentRoot.querySelector("#cancelPrayerEdit").hidden=false;
  currentRoot.querySelector("#prayerStatusSection").hidden=false;
  f.elements.namedItem("status").querySelector('option[value="removed"]').disabled=!canModerate(p);
- currentRoot.querySelector("#prayerComposer").open=true;
+ currentRoot.querySelector("#prayerComposer").open=true;currentRoot.querySelector("#togglePrayerComposer")?.setAttribute("aria-expanded","true");
  currentRoot.querySelector("#prayerComposer").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function handleClick(e){
  const b=e.target.closest("button");if(!b)return;
- if(b.dataset.selectPrayer){
+ if(b.id==="togglePrayerComposer"){const panel=currentRoot.querySelector("#prayerComposer");if(panel.open&&activeEdit){resetEdit();}else{panel.open=!panel.open;}b.setAttribute("aria-expanded",String(panel.open));}else if(b.dataset.selectPrayer){
    selectedPrayerId=b.dataset.selectPrayer===selectedPrayerId?"":b.dataset.selectPrayer;
    drawList();
  }else if(b.dataset.prayed){
