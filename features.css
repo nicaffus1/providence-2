@@ -297,3 +297,20 @@
 
 /* Home Events — same compact hierarchy as Serve cards. */
 #screen .home-updates{padding:14px}#screen .home-updates .home-heading h2{font-size:21px;letter-spacing:-.035em;font-weight:750;margin:0}#screen .home-updates .home-event-entry{display:grid;gap:4px;padding:14px 0;margin:0;border:0;border-bottom:1px solid #8799ad35;border-radius:0;background:transparent;box-shadow:none}#screen .home-updates .home-event-entry:last-child{border-bottom:0}#screen .home-event-entry>.itemtitle{font-size:17px;font-weight:700;line-height:1.35;margin:0}#screen .home-event-entry>.update-meta{font-size:12px;font-weight:500;line-height:1.4;margin:0}#screen .home-event-location{font-size:12px;line-height:1.4;opacity:.8}#screen .home-event-entry>.home-event-description{font-size:13px;line-height:1.45;margin:3px 0 0;overflow-wrap:anywhere}#screen .home-event-needs{border-left:2px solid #8799ad55;padding:3px 0 3px 10px;margin:7px 0 1px;display:grid;gap:3px}#screen .home-event-needs h3{font-size:12px;font-weight:650;line-height:1.4;margin:0;opacity:.85}#screen .home-event-needs h3 span{font-size:11px;font-weight:400;margin-left:4px;opacity:.8}#screen .home-event-need{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;min-height:40px;color:inherit;text-decoration:none}#screen .home-event-need>span:first-child{display:grid;gap:2px;min-width:0}#screen .home-event-need strong{font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}#screen .home-event-need small{font-size:12px;line-height:1.4;opacity:.8}#screen .home-event-need-arrow{font-size:19px;color:#528c98}.dark-mode #screen .home-event-need-arrow{color:#91dce5}#screen .home-event-entry .home-manage{border:0;margin:2px 0 0;padding:0;background:transparent}#screen .home-event-entry .home-manage>summary{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:4px 0;font-size:12px;font-weight:500;list-style:none;cursor:pointer;opacity:.85}#screen .home-event-entry .home-manage>summary::-webkit-details-marker{display:none}#screen .home-event-entry .home-manage[open]>summary{font-weight:650}#screen .home-event-entry .home-manage form{margin-top:6px}#screen .home-updates .home-history{border-color:#8799ad35;margin-top:4px;padding-top:8px}#screen .home-updates .home-history>summary{font-size:12px;font-weight:550;min-height:38px;display:flex;align-items:center;cursor:pointer} .accessible-mode #screen .home-event-entry :is(.update-meta,.home-event-location,.home-event-description,.home-event-need small,.home-event-needs h3,.home-manage>summary){font-size:16px;line-height:1.45}.accessible-mode #screen .home-event-entry .home-manage>summary,.accessible-mode #screen .home-event-need{min-height:44px}
+
+/* Compact, independently expandable Home event rows. */
+#screen .home-updates details.home-event-entry{display:block;padding:12px 0}
+#screen .home-event-entry>.home-event-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;cursor:pointer;padding:0}
+#screen .home-event-summary::-webkit-details-marker{display:none}
+#screen .home-event-summary-copy{display:grid;gap:4px;min-width:0}
+#screen .home-event-summary-copy>.itemtitle{font-size:17px;font-weight:700;line-height:1.35;margin:0;overflow-wrap:anywhere}
+#screen .home-event-summary-copy>.update-meta{font-size:12px;font-weight:500;line-height:1.4;margin:0}
+#screen .home-event-chevron{font-size:23px;line-height:1;flex-shrink:0;color:#528c98}
+.dark-mode #screen .home-event-chevron{color:#91dce5}
+#screen .home-event-entry[open]>.home-event-summary .home-event-chevron{transform:rotate(90deg)}
+#screen .home-event-expanded{display:grid;gap:4px;padding-top:8px}
+#screen .home-event-entry:not([open])>.home-event-expanded{display:none}
+#screen .home-event-expanded>.home-event-description{font-size:13px;line-height:1.45;margin:3px 0 0;overflow-wrap:anywhere}
+#screen .home-event-summary:focus-visible{outline:2px solid #528c98;outline-offset:3px;border-radius:4px}
+.accessible-mode #screen .home-event-summary-copy>.itemtitle{font-size:19px}
+.accessible-mode #screen .home-event-summary-copy>.update-meta{font-size:16px}
