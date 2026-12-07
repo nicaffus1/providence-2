@@ -90,8 +90,8 @@ function row(kind,id,item){
   (item.endsAt.slice(0,10)!==item.startsAt.slice(0,10)?" (next day)":"")+
   "" :
   "Shown through "+dateLabel(item.expiresOn);
- return '<article class="card home-update-entry'+(event?' home-event-entry':'')+'"><strong class="itemtitle">'+esc(item.title)+'</strong>'+
-  '<div class="update-meta">'+esc(heading)+'</div>'+
+ const header='<strong class="itemtitle">'+esc(item.title)+'</strong><span class="update-meta">'+esc(heading)+'</span>';
+ return (event?'<details class="card home-update-entry home-event-entry" data-panel="event-row:'+esc(id)+'"><summary class="home-event-summary"><span class="home-event-summary-copy">'+header+'</span><span class="home-event-chevron" aria-hidden="true">›</span></summary><div class="home-event-expanded">':'<article class="card home-update-entry"><strong class="itemtitle">'+esc(item.title)+'</strong><div class="update-meta">'+esc(heading)+'</div>')+
   (event&&item.location?'<div class="home-event-location">'+esc(item.location)+'</div>':"")+
   (item.description?'<p class="home-event-description">'+esc(item.description)+'</p>':"")+
   (event&&approved&&item.active?eventNeeds(id):"")+
@@ -99,7 +99,7 @@ function row(kind,id,item){
    form(kind,item,id)+
    (item.active?'<button type="button" class="button outline home-remove" data-update-remove="'+kind+'" data-id="'+esc(id)+'">Remove '+(event?"event":"announcement")+'</button>':
    '<button type="button" class="button outline" data-update-restore="'+kind+'" data-id="'+esc(id)+'">Restore</button>')+
-   '</details>':"")+'</article>';
+   '</details>':"")+(event?'</div></details>':'</article>');
 }
 function eventNeeds(id){
  const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&n.status==="open");
@@ -111,7 +111,7 @@ function draw(){
  for(const pane of root.querySelectorAll("details[data-panel]")){
   if(!pane.open)continue;
   opened.add(pane.dataset.panel);
-  const f=pane.querySelector("form[data-update-form]");
+  const f=pane.querySelector(":scope > form[data-update-form]");
   if(f){drafts.set(pane.dataset.panel,Object.fromEntries([...new FormData(f).entries()]));if(f.dataset.updateForm==="event")liveForms.set(pane.dataset.panel,f);}
  }
  for(const kind of ["announcement","event"]){
@@ -135,7 +135,7 @@ function draw(){
  for(const pane of root.querySelectorAll("details[data-panel]")){
   const key=pane.dataset.panel;
   pane.open=opened.has(key);
-  const preserved=liveForms.get(key);let f=pane.querySelector("form[data-update-form]");if(preserved&&f&&f!==preserved){f.replaceWith(preserved);f=preserved;}
+  const preserved=liveForms.get(key);let f=pane.querySelector(":scope > form[data-update-form]");if(preserved&&f&&f!==preserved){f.replaceWith(preserved);f=preserved;}
   const draft=drafts.get(key);
   if(draft&&f)for(const [name,value] of Object.entries(draft)){
    const control=f.elements.namedItem(name);if(control)control.value=value;
