@@ -85,17 +85,17 @@ function form(kind,item=null,id=""){
 function row(kind,id,item){
  const event=kind==="event";
  const heading=event?
-  dateLabel(item.startsAt.slice(0,10))+" · "+fmtTime(item.startsAt.slice(11))+
+  dateLabel(item.startsAt.slice(0,10)).replace(/, \d{4}$/,"")+" · "+fmtTime(item.startsAt.slice(11))+
   "–"+fmtTime(item.endsAt.slice(11))+
   (item.endsAt.slice(0,10)!==item.startsAt.slice(0,10)?" (next day)":"")+
   "" :
   "Shown through "+dateLabel(item.expiresOn);
- return '<article class="card home-update-entry"><div class="update-meta">'+esc(heading)+'</div>'+
-  '<strong class="itemtitle">'+esc(item.title)+'</strong>'+
-  (item.description?'<p>'+esc(item.description)+'</p>':"")+
-  (event&&item.location?'<p class="section-note">Location: '+esc(item.location)+'</p>':"")+
+ return '<article class="card home-update-entry'+(event?' home-event-entry':'')+'"><strong class="itemtitle">'+esc(item.title)+'</strong>'+
+  '<div class="update-meta">'+esc(heading)+'</div>'+
+  (event&&item.location?'<div class="home-event-location">'+esc(item.location)+'</div>':"")+
+  (item.description?'<p class="home-event-description">'+esc(item.description)+'</p>':"")+
   (event&&approved&&item.active?eventNeeds(id):"")+
-  (admin?'<details class="home-manage" data-panel="'+kind+':'+esc(id)+'"><summary>Edit</summary>'+
+  (admin?'<details class="home-manage" data-panel="'+kind+':'+esc(id)+'"><summary><span aria-hidden="true">✎</span> Edit</summary>'+
    form(kind,item,id)+
    (item.active?'<button type="button" class="button outline home-remove" data-update-remove="'+kind+'" data-id="'+esc(id)+'">Remove '+(event?"event":"announcement")+'</button>':
    '<button type="button" class="button outline" data-update-restore="'+kind+'" data-id="'+esc(id)+'">Restore</button>')+
@@ -103,7 +103,7 @@ function row(kind,id,item){
 }
 function eventNeeds(id){
  const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&n.status==="open");
- return linked.length?'<section class="event-needs"><h3>Church Needs</h3>'+linked.map(([key,n])=>'<a class="workflow-row" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+' · View or volunteer</small></span><span aria-hidden="true">›</span></a>').join("")+'</section>':"";
+ return linked.length?'<section class="home-event-needs"><h3>Church needs <span>'+linked.length+'</span></h3>'+linked.map(([key,n])=>'<a class="home-event-need" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+'</small></span><span class="home-event-need-arrow" aria-hidden="true">›</span></a>').join("")+'</section>':"";
 }
 function draw(){
  if(!root)return;
