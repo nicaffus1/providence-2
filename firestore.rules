@@ -645,8 +645,8 @@ service cloud.firestore {
         (resource.data.status == 'open' || resource.data.authorId == request.auth.uid || canEditPage('needs'));
       allow create: if approvedMember() && validHelp(request.resource.data)
         && (request.resource.data.get('eventId','') == '' ||
-          (exists(/databases/$(database)/documents/events/$(request.resource.data.eventId)) &&
-           get(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.active == true))
+          (existsAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)) &&
+           getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.active == true))
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.authorName == get(userPath(request.auth.uid)).data.displayName
         && request.resource.data.status == 'open'

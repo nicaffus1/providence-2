@@ -3,8 +3,9 @@ import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
+import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds} from "./event-needs-editor.js?v=144";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let approved=false,needs=new Map();
+let approved=false,needs=new Map(),authorName="";
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
 let announcements=new Map(),events=new Map(),loaded=new Set(),errorMessages=new Map(),writing=new Set();
 const durations=[60,90,120,180,240];
@@ -79,7 +80,7 @@ function form(kind,item=null,id=""){
  '<p class="section-note">Start times are in 30-minute steps. The event disappears after it ends.</p>':
  '<p class="section-note">This announcement disappears after the selected date (Central Time).</p>');
  return '<form class="stack update-editor" data-update-form="'+kind+'" data-record-id="'+esc(id)+'">'+
- options+'<button class="button" type="submit">'+(editing?"Save changes":"Publish "+(event?"event":"announcement"))+'</button></form>';
+ options+(event?needsEditorMarkup([...needs.entries()].filter(([,n])=>n.eventId===id).map(([id,n])=>({id,...n}))):"")+'<button class="button" type="submit">'+(editing?"Save changes":"Publish "+(event?"event":"announcement"))+'</button></form>';
 }
 function row(kind,id,item){
  const event=kind==="event";
@@ -94,7 +95,7 @@ function row(kind,id,item){
   (item.description?'<p>'+esc(item.description)+'</p>':"")+
   (event&&item.location?'<p class="section-note">Location: '+esc(item.location)+'</p>':"")+
   (event&&approved&&item.active?eventNeeds(id):"")+
-  (admin?'<details class="home-manage" data-panel="'+kind+':'+esc(id)+'"><summary>Manage</summary>'+
+  (admin?'<details class="home-manage" data-panel="'+kind+':'+esc(id)+'"><summary>Edit</summary>'+
    form(kind,item,id)+
    (item.active?'<button type="button" class="button outline home-remove" data-update-remove="'+kind+'" data-id="'+esc(id)+'">Remove '+(event?"event":"announcement")+'</button>':
    '<button type="button" class="button outline" data-update-restore="'+kind+'" data-id="'+esc(id)+'">Restore</button>')+
@@ -102,16 +103,16 @@ function row(kind,id,item){
 }
 function eventNeeds(id){
  const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&n.status==="open");
- return '<section class="event-needs"><h3>Church Needs</h3>'+linked.map(([key,n])=>'<a class="workflow-row" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+' · View or volunteer</small></span><span aria-hidden="true">›</span></a>').join("")+(linked.length?"":'<p class="section-note">No open needs.</p>')+'<a class="my-back" href="#serve?section=needs&event='+esc(id)+'&create=1">+ Add church need</a></section>';
+ return linked.length?'<section class="event-needs"><h3>Church Needs</h3>'+linked.map(([key,n])=>'<a class="workflow-row" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+' · View or volunteer</small></span><span aria-hidden="true">›</span></a>').join("")+'</section>':"";
 }
 function draw(){
  if(!root)return;
- const opened=new Set(),drafts=new Map();
+ const opened=new Set(),drafts=new Map(),liveForms=new Map();
  for(const pane of root.querySelectorAll("details[data-panel]")){
   if(!pane.open)continue;
   opened.add(pane.dataset.panel);
   const f=pane.querySelector("form[data-update-form]");
-  if(f)drafts.set(pane.dataset.panel,Object.fromEntries([...new FormData(f).entries()]));
+  if(f){drafts.set(pane.dataset.panel,Object.fromEntries([...new FormData(f).entries()]));if(f.dataset.updateForm==="event")liveForms.set(pane.dataset.panel,f);}
  }
  for(const kind of ["announcement","event"]){
   const container=root.querySelector("#home-"+kind+"s");
@@ -134,11 +135,13 @@ function draw(){
  for(const pane of root.querySelectorAll("details[data-panel]")){
   const key=pane.dataset.panel;
   pane.open=opened.has(key);
-  const draft=drafts.get(key),f=pane.querySelector("form[data-update-form]");
+  const preserved=liveForms.get(key);let f=pane.querySelector("form[data-update-form]");if(preserved&&f&&f!==preserved){f.replaceWith(preserved);f=preserved;}
+  const draft=drafts.get(key);
   if(draft&&f)for(const [name,value] of Object.entries(draft)){
    const control=f.elements.namedItem(name);if(control)control.value=value;
   }
  }
+ for(const f of root.querySelectorAll('form[data-update-form="event"]'))bindNeedsEditor(f);
 }
 function notice(message,error=false){
  const box=root?.querySelector("#updates-notice");
@@ -167,9 +170,9 @@ async function save(event){
  const f=event.target,kind=f.dataset.updateForm,id=f.dataset.recordId;
  if(!["announcement","event"].includes(kind))return;
  const lock=kind+":"+(id||"new");if(writing.has(lock))return;
- let values;
+ let values,drafts=[];
  try{
-  values=formData(f,kind);
+  values=formData(f,kind);if(kind==="event")drafts=readNeedDrafts(f);
   const now=chicagoNow();
   if(!id&&(kind==="announcement"?values.expiresOn<now.slice(0,10):values.endsAt<=now))
    throw Error("Choose a future expiration or event end time.");
@@ -177,7 +180,8 @@ async function save(event){
  const submit=f.querySelector('[type="submit"]');writing.add(lock);submit.disabled=true;
  try{
   const path=kind==="event"?"events":"announcements";
-  if(id)await updateDoc(doc(db,path,id),values);
+  if(kind==="event"){await saveEventWithNeeds({id,values,drafts,uid,authorName});f.querySelector("[data-event-drafts]")?.replaceChildren();}
+  else if(id)await updateDoc(doc(db,path,id),values);
   else await addDoc(collection(db,path),{...values,active:true,createdBy:uid,createdAt:serverTimestamp()});
   // Close the form after a successful save; live snapshots refresh the list.
   const panel=f.closest("details");
@@ -217,14 +221,14 @@ export function unmountHomeUpdates(){
 export function mountHomeUpdates(container,user,profile){
  unmountHomeUpdates();
  root=container;uid=user?.uid||"";
- approved=!!uid&&profile?.status==="approved";admin=approved&&profile.role==="admin";
+ authorName=profile?.displayName||"";approved=!!uid&&profile?.status==="approved";admin=approved&&profile.role==="admin";
  if(!root)return;
  root.addEventListener("submit",save);
  root.addEventListener("click",handleClick);
  const eventForm=root.querySelector('form[data-update-form="event"]:not([data-record-id])');
  if(eventForm){
    eventForm.elements.namedItem("time").innerHTML=timeOptions();
-   eventForm.elements.namedItem("duration").innerHTML=minutesOptions();
+   eventForm.elements.namedItem("duration").innerHTML=minutesOptions();bindNeedsEditor(eventForm);
  }
  const token=generation;
  for(const [kind,path] of [["event","events"]]){
