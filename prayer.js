@@ -383,6 +383,7 @@ export function mountPrayer(root,user,profile){
  root.querySelector("#requestStatus").addEventListener("change",toggleAnswer);
  root.querySelector("#prayerUnspoken").addEventListener("change",toggleUnspoken);
  root.addEventListener("click",handleClick);
+ if(new URLSearchParams(location.hash.split("?")[1]||"").get("request")==="1"){root.querySelector("#prayerComposer").open=true;root.querySelector("#togglePrayerComposer").setAttribute("aria-expanded","true");}
  // An open page automatically unlocks prayer checks when the hour expires.
  prayerRefreshTimer=setInterval(()=>{if(currentRoot)drawList();},15000);
  watchFeed();
