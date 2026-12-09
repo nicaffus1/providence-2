@@ -3,7 +3,7 @@ import {db} from "./firebase.js";
 import {collection,addDoc,doc,updateDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const types={
  missions:{collection:"missionProfiles",heading:"Missions & Missionaries",eyebrow:"Across the world",intro:"Pray for the missionaries and ministries supported by Providence.",singular:"Missionary or ministry",empty:"No missionary updates have been published yet.",category:"Ministry location or field",detail:"Latest update",urlLabel:"Newsletter / ministry link"},
- studies:{collection:"bibleStudies",heading:"Bible Study & Discipleship",eyebrow:"Grow in the Word",intro:"Read Scripture together and use these studies for personal and group discipleship.",singular:"Bible study",empty:"No Bible studies have been published yet.",category:"Scripture passage",detail:"Study and reflection questions",urlLabel:"Optional study resource"},
+ studies:{collection:"bibleStudies",heading:"Church Library",eyebrow:"Bible Study Materials &amp; Discipleship Materials",intro:"Explore Bible study and discipleship materials for personal study and church groups.",singular:"resource",empty:"No Bible study or discipleship materials have been published yet.",category:"Topic or Scripture passage",detail:"Study or discipleship materials",urlLabel:"Optional resource link"},
  groups:{collection:"ministryGroups",heading:"Ministry Groups",eyebrow:"Church ministries",intro:"Updates and information for approved members of Providence.",singular:"ministry group",empty:"No ministry group information has been posted yet.",category:"Group or class",detail:"Schedule and ministry information",urlLabel:"Optional ministry link",membersOnly:true},
  hymns:{collection:"hymnCatalog",heading:"Digital Hymnal",eyebrow:"Songs of faith",intro:"A directory of hymns and songs used in our church. Lyrics are not reproduced unless separately cleared for use.",singular:"hymn",empty:"No hymns have been added yet.",category:"Hymn number, theme or Scripture",detail:"About this hymn (do not paste copyrighted lyrics)",urlLabel:"Licensed or public-domain song resource"}
 };
@@ -36,7 +36,7 @@ function card(item){
  return '<article class="card resource-card"><span class="eyebrow">'+esc(item.category||t.eyebrow)+'</span>'+
  '<h2>'+esc(item.title)+'</h2>'+
  (item.summary?'<p>'+esc(item.summary)+'</p>':"")+
- '<details class="resource-details"><summary>Read '+(mode==="missions"?"update":"study")+'</summary><div class="resource-body">'+esc(item.body).replace(/\n/g,"<br>")+'</div>'+
+ '<details class="resource-details"><summary>Read '+(mode==="missions"?"update":mode==="studies"?"resource":"study")+'</summary><div class="resource-body">'+esc(item.body).replace(/\n/g,"<br>")+'</div>'+
  (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open additional resource ↗</a>':"")+'</details>'+
  (admin?'<p class="section-note">'+(item.published?"Published":"Unpublished draft")+'</p><details class="resource-manage"><summary>Edit</summary>'+editor(item)+'</details>':"")+
  '</article>';
