@@ -38,19 +38,42 @@ export async function enablePush(uid){
   token,enabled:true,platform:"web",updatedAt:serverTimestamp()
  },{merge:true});
  try{localStorage.setItem("pmbc-push-token-"+uid,id);}catch{}
+ invalidatePushStatus();
  return {message:"This device is ready for manual Firebase push alerts.",token};
 }
 
+// Share in-flight reads across screens; never create a messaging token just to display status.
+let pushStatusCache=null;
+let pushStatusPending=null;
+let pushStatusVersion=0;
+function invalidatePushStatus(){pushStatusVersion++;pushStatusCache=null;pushStatusPending=null;}
 export async function devicePushEnabled(uid){
  if(!uid||!("Notification" in window)||Notification.permission!=="granted")return false;
- const support=await pushSupport();if(!support.ready)return false;
- // Retrieve current browser token to recognize registrations made before the settings move.
- const reg=await navigator.serviceWorker.ready;
- const token=await getToken(getMessaging(firebaseApp),{vapidKey:PUBLIC_VAPID_KEY,serviceWorkerRegistration:reg});
- if(!token)return false;
- const id=await tokenId(token);
- const snap=await getDoc(doc(db,"users",uid,"pushTokens",id));
- return snap.exists()&&snap.data().enabled===true;
+ const key=uid+":"+Notification.permission;
+ if(pushStatusCache?.key===key&&Date.now()<pushStatusCache.until)return pushStatusCache.value;
+ if(pushStatusPending?.key===key)return pushStatusPending.promise;
+ const version=pushStatusVersion;
+ const promise=(async()=>{
+  let id="";try{id=localStorage.getItem("pmbc-push-token-"+uid)||"";}catch{}
+  // For older installs, read the token only on a deliberate settings check.
+  if(!id){
+   const support=await pushSupport();if(!support.ready)return false;
+   const reg=await navigator.serviceWorker.getRegistration();
+   if(!reg?.active)return false;
+   const subscription=await reg.pushManager.getSubscription();
+   if(!subscription)return false;
+   const token=await getToken(getMessaging(firebaseApp),{vapidKey:PUBLIC_VAPID_KEY,serviceWorkerRegistration:reg});
+   if(!token)return false;
+   id=await tokenId(token);
+  }
+  const snap=await getDoc(doc(db,"users",uid,"pushTokens",id));
+  const value=snap.exists()&&snap.data().enabled===true;
+  if(value){try{localStorage.setItem("pmbc-push-token-"+uid,id);}catch{}}
+  return value;
+ })();
+ pushStatusPending={key,promise};
+ try{const value=await promise;if(version===pushStatusVersion)pushStatusCache={key,value,until:Date.now()+30000};return value;}
+ finally{if(pushStatusPending?.promise===promise)pushStatusPending=null;}
 }
 export async function disablePush(uid){
  if(!uid)throw Error("Sign in first.");
@@ -62,6 +85,7 @@ export async function disablePush(uid){
  }
  if(id)await deleteDoc(doc(db,"users",uid,"pushTokens",id));
  try{localStorage.removeItem("pmbc-push-token-"+uid);}catch{}
+ invalidatePushStatus();
 }
 export function mountPushPreferences(root,user,profile){
  if(!root||!user||profile?.status!=="approved")return;
