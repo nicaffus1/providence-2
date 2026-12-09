@@ -669,7 +669,6 @@ service cloud.firestore {
         allow create: if approvedMember()
           && request.auth.uid == memberId
           && parentHelp().status == 'open'
-          && parentHelp().authorId != request.auth.uid
           && request.resource.data.keys().hasOnly(['memberId','memberName','createdAt'])
           && request.resource.data.keys().hasAll(['memberId','memberName','createdAt'])
           && request.resource.data.memberId == request.auth.uid
