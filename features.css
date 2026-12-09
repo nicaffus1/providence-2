@@ -390,3 +390,25 @@
 #screen .activity-heading,#screen .connect-heading{min-height:0;margin:0;align-items:flex-start}
 #screen .activity-heading h1:first-of-type,#screen .connect-heading h1:first-of-type{margin:0 0 16px}
 .accessible-mode #screen h1:first-of-type{font-size:30px;line-height:1.25}
+
+/* My Providence: consistent navigation and dated responsibilities. */
+#screen .my-icon-row{display:flex;align-items:center;gap:12px}
+#screen .my-row-icon{width:22px;height:22px;flex:0 0 22px;color:#28798a}
+#screen .my-row-copy{flex:1;min-width:0;display:grid;gap:4px}
+#screen .my-row-chevron{flex:0 0 auto;font-size:22px;color:#28798a}
+#screen .my-profile-card strong,#screen .my-dashboard-section .workflow-row strong{color:#182838}
+.dark-mode #screen .my-profile-card strong,.dark-mode #screen .my-dashboard-section .workflow-row strong{color:#eef7fc}
+.dark-mode #screen .my-row-icon,.dark-mode #screen .my-row-chevron{color:#a1e4ed}
+#screen .my-assignment-note{margin:0 0 6px}
+#screen .my-assignment-row{border-bottom:1px solid #8799ad40;padding:8px 0}
+#screen .my-assignment-row:last-child{border-bottom:0}
+#screen .my-assignment-link{border:0;padding:4px 0;gap:10px}
+#screen .my-date-block{display:grid;place-items:center;align-content:center;flex:0 0 45px;min-height:45px;border-radius:9px;background:#e1f0f3;color:#176b7a;gap:0}
+#screen .my-date-block small{text-transform:uppercase;font-size:10px;color:inherit}
+#screen .my-date-block strong{font-size:20px;line-height:1.15;color:inherit}
+.dark-mode #screen .my-date-block{background:#233d4d;color:#a1e4ed}
+.dark-mode #screen .my-date-block strong{color:#a1e4ed}
+#screen .my-assignment-actions{display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:55px}
+#screen .my-assignment-actions button,#screen .my-assignment-actions a{font:inherit;font-size:12px;color:#176b7a;background:none;border:0;padding:8px 0;text-decoration:none;cursor:pointer}
+.dark-mode #screen .my-assignment-actions button,.dark-mode #screen .my-assignment-actions a{color:#a1e4ed}
+.accessible-mode #screen .my-assignment-actions button,.accessible-mode #screen .my-assignment-actions a{font-size:16px;min-height:44px}
