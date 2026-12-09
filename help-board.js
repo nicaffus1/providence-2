@@ -45,7 +45,7 @@ function card(id,r){
  '<p class="help-description">'+esc(r.details).replace(/\n/g,"<br>")+'</p>'+
  (own||admin()?'<div class="help-volunteers"><strong>Volunteers <span class="help-volunteer-count">'+offer.length+'</span></strong>'+
  (offer.length?'<ul>'+offer.map(x=>'<li>'+esc(x.memberName)+'</li>').join("")+'</ul>':'<p class="muted">No offers yet</p>')+'</div>':"")+
- '<div class="help-actions">'+(r.status==="open"&&!own?'<button type="button" class="help-action help-action-primary" data-help-offer="'+esc(id)+'">'+(mine?"Withdraw offer":"I can help")+'</button>':"")+
+ '<div class="help-actions">'+(r.status==="open"?'<button type="button" class="help-action help-action-primary" data-help-offer="'+esc(id)+'">'+(mine?"Withdraw offer":"I can help")+'</button>':"")+
  (r.status==="open"&&(own||admin())?'<button type="button" class="help-action" data-help-close="'+esc(id)+'">✓ Mark complete</button>':"")+'</div>'+
  '</div></details>';
 }
@@ -72,7 +72,7 @@ async function createNeed(e){
  catch(err){message="Could not post: "+(err.code||"check access");draw();}
 }
 async function toggleOffer(id){
- const r=requests.get(id);if(!r||r.status!=="open"||!approved()||r.authorId===user.uid)return;
+ const r=requests.get(id);if(!r||r.status!=="open"||!approved())return;
  const ref=doc(db,"helpRequests",id,"offers",user.uid);
  try{
   if((responses.get(id)||[]).some(x=>x.memberId===user.uid))await deleteDoc(ref);
