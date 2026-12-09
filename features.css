@@ -444,3 +444,10 @@
 .meeting-previous summary{cursor:pointer}
 .accessible-mode .meeting-fields-two{grid-template-columns:1fr}
 @media(max-width:340px){.meeting-fields-two{grid-template-columns:1fr}}
+
+/* Group management */
+.group-management-card{display:grid;gap:12px}
+.group-management-card #newGroup{width:100%;min-height:44px}
+.group-management-card #unifiedList{min-width:0}
+#unifiedEditor{scroll-margin-top:12px}
+#unifiedStatus:empty{display:none}
