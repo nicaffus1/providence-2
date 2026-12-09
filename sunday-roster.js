@@ -21,21 +21,21 @@ export function mountSubstitutePreferences(root,user,profile){
  if(!root||!user||profile?.status!=="approved")return ()=>{};
  let disposed=false,template=null,saved=null,draft=null,approved=new Set(),approvalReady=false,busy=false,message="",dirty=false;
  const ref=doc(db,"substitutePreferences",user.uid),alertRef=doc(db,"volunteerAlertPreferences",user.uid);
- let extra=null,extraDraft=null,muted=new Set(),mutedDraft=new Set(),extraDirty=false,needsExpanded=false;
+ let extra=null,extraDraft=null,muted=new Set(),mutedDraft=new Set(),extraDirty=false;const expandedGroups=new Set();
  const equal=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
- const groupMarkup=(label,rows)=>rows.length?'<section class="volunteer-alert-group"><h3>'+esc(label)+'</h3>'+rows.join("")+'</section>':"";
+ const groupMarkup=(label,rows,note="")=>rows.length?'<details class="volunteer-alert-group" data-alert-category="'+esc(label)+'" '+(expandedGroups.has(label)?"open":"")+'><summary><span>'+esc(label)+'</span><span class="volunteer-category-chevron" aria-hidden="true">›</span></summary><div class="volunteer-category-roles">'+(note?'<p class="section-note">'+esc(note)+'</p>':"")+rows.join("")+'</div></details>':"";
  const switchRow=(label,id,checked,attr,status="")=>'<label class="sub-preference-row"><span><strong>'+esc(label)+'</strong>'+(status?'<small>'+esc(status)+'</small>':"")+'</span><input type="checkbox" role="switch" '+attr+'="'+esc(id)+'" '+(checked?"checked":"")+' '+(busy?"disabled":"")+'></label>';
  const selectedRole=id=>draft.has(id)||(approved.has(id)&&!mutedDraft.has(id));
  const render=()=>{
   if(disposed||!root.isConnected)return;
   if(!template||draft===null||!approvalReady||extraDraft===null){root.innerHTML='<p class="section-note">'+esc(message||"Loading volunteer alerts…")+'</p>';return;}
   const roles=rosterDefinitions(template).filter(p=>{const d=nextService(["teachers","meals"].includes(p.group)?3:0);return (!p.start||p.start<=d)&&(!p.end||d<p.end);});
-  needsExpanded=root.querySelector(".volunteer-needs-group")?.open??needsExpanded;
+  for(const group of root.querySelectorAll("details[data-alert-category]")){if(group.open)expandedGroups.add(group.dataset.alertCategory);else expandedGroups.delete(group.dataset.alertCategory);}
   const roleGroups=[["school","Sunday School"],["worship","Sunday Worship"],["midweek","Wednesday Services"]];
   root.innerHTML='<p class="section-note">Choose alerts for opportunities you want to hear about. This does not commit you to serving.</p><p class="section-note volunteer-approval-note">Worship substitute alerts require administrator approval.</p>'+
    roleGroups.map(([group,label])=>groupMarkup(label,roles.filter(p=>group==="midweek"?["teachers","meals"].includes(p.group):p.group===group).map(p=>switchRow(p.label,p.id,selectedRole(p.id),"data-pref-role",approved.has(p.id)?(selectedRole(p.id)?"Approved substitute":"Approved · alerts off"):draft.has(p.id)?(saved.has(p.id)?"Awaiting approval":"Not yet saved"):"")))).join("")+
    groupMarkup("Nursery & Children’s Church",[["nursery","Nursery"],["cc","Children’s Church"]].map(([id,label])=>switchRow(label,id,extraDraft.has(id),"data-extra-alert")))+
-   '<details class="volunteer-alert-group volunteer-needs-group" '+(needsExpanded?"open":"")+'><summary><span>Church Needs & Help</span><small>'+helpAlertCategories.filter(c=>extraDraft.has("need:"+c)).length+' selected</small></summary><p class="section-note">Daily alerts for newly posted needs in your selected categories.</p>'+helpAlertCategories.map(c=>switchRow(c,"need:"+c,extraDraft.has("need:"+c),"data-extra-alert")).join("")+'</details>'+
+   groupMarkup("Church Needs & Help",helpAlertCategories.map(c=>switchRow(c,"need:"+c,extraDraft.has("need:"+c),"data-extra-alert")),"Daily alerts for newly posted needs in your chosen categories.")+
    '<button type="button" class="button" data-save-preferences '+(busy||(!dirty&&!extraDirty)?"disabled":"")+'>Save Alert Preferences</button><p class="section-note" role="status">'+esc(message)+'</p>';
  };
  const stops=[onSnapshot(alertRef,snap=>{const v=snap.data();extra=new Set(v?.interests??defaultVolunteerInterests);muted=new Set(v?.mutedRoles||[]);if(!extraDirty&&!busy||extraDraft===null){extraDraft=new Set(extra);mutedDraft=new Set(muted);}render();},()=>{message="Could not load volunteer alert settings.";render();}),onSnapshot(collection(db,"sundayTemplate"),snap=>{template=new Map(snap.docs.map(d=>[d.id,d.data()]));render();},()=>{message="Could not load service positions.";render();}),onSnapshot(ref,snap=>{saved=new Set(snap.data()?.roles||[]);if(!dirty&&!busy||draft===null)draft=new Set(saved);render();},()=>{message="Could not load preferences.";render();}),onSnapshot(query(collection(db,"sundayBackups"),where("uids","array-contains",user.uid)),snap=>{approved=new Set(snap.docs.map(d=>d.id));approvalReady=true;render();},()=>{message="Could not load substitute approvals.";render();})];
