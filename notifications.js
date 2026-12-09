@@ -161,7 +161,6 @@ function checkPushSupport(){
 function click(event){
  if(event.target.closest("[data-activity-more]")){visibleLimit+=40;render();return;}
  const open=event.target.closest('[data-activity-open]');if(open){const id=open.dataset.activityOpen;if(!reads.has(id))markRead(id);return;}
- const settings=event.target.closest('[data-activity-settings]');if(settings){const panel=root.querySelector('.p2-activity-settings');panel.open=!panel.open;settings.setAttribute('aria-expanded',String(panel.open));return;}
  const tab=event.target.closest("[data-notification-panel]");if(tab){const serve=tab.dataset.notificationPanel==="alerts";root.querySelector("#notification-inbox-panel").hidden=serve;root.querySelector("#notification-serve-panel").hidden=!serve;root.querySelectorAll("[data-notification-panel]").forEach(b=>b.setAttribute("aria-pressed",String(b===tab)));return;}
  const filter=event.target.closest("[data-notification-filter]");if(filter){inboxFilter=filter.dataset.notificationFilter;visibleLimit=40;render();return;}
  const phone=event.target.closest("[data-notification-send]");
@@ -201,8 +200,8 @@ export function mountNotifications(container,user,profile){
   return;
  }
  root.classList.add("p2-activity");
- root.innerHTML='<div class="activity-heading"><h1>Activity</h1><button class="activity-settings-button" type="button" data-activity-settings aria-label="Notification settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4 1 2-3 3-3-1-1 3h-4l-1-3-3 1-3-3 1-2-1-4 3-3 3-1z"/></svg></button></div>'+
-  '<details class="p2-activity-settings"><summary>Notification settings</summary><section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section><details><summary>Volunteer alerts</summary><div id="substitute-preferences"></div></details></details><div id="notification-inbox-panel">'+
+ root.innerHTML='<div class="activity-heading"><h1>Activity</h1></div>'+
+  '<details class="p2-activity-settings"><summary><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span><strong>Phone Alerts</strong><small>Manage phone and volunteer notifications</small></span><span class="phone-alert-chevron" aria-hidden="true">›</span></summary><section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section><details><summary>Volunteer alerts</summary><div id="substitute-preferences"></div></details></details><div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
