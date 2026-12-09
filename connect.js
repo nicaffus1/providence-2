@@ -1,4 +1,4 @@
-import {mountGroupRequests} from "./group-requests.js?v=172";
+import {mountGroupRequests} from "./group-requests.js?v=173";
 import {db} from "./firebase.js";
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import {
@@ -162,7 +162,7 @@ export function mountConnect(root, user, profile) {
       && (filter!=="all"||row.activity||needle)
       && row.name.toLocaleLowerCase().includes(needle))
       .sort((a,b)=>millis(b.activity?.lastAt)-millis(a.activity?.lastAt)||sorted(a,b));
-    inbox.querySelector("[data-connect-more]").hidden = rows.length<=visibleCount;
+    const moreButton=inbox.querySelector("[data-connect-more]");moreButton.hidden=rows.length<=visibleCount;moreButton.style.display=moreButton.hidden?"none":"";
     if (!rows.length) {
       const empty = needle?"No matching conversations.":filter==="unread"?"You’re caught up.":filter==="group"
         ? (rosterFailed?"Groups could not load. Reopen Connect to retry.":"Your church groups will appear here.")
