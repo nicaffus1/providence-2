@@ -210,7 +210,7 @@ function visitor(){return `<section class="visitor-intro"><span class="eyebrow">
  <details class="visitor-details"><summary>When are services?</summary><p>Sunday School — 10:00 a.m.<br>Sunday Service — 11:00 a.m.<br>Wednesday Service — 6:30 p.m.</p></details>
  <details class="visitor-details"><summary>Can I bring my children?</summary><p>Yes. Families and children are welcome. If you have questions about children's activities, please contact the church before your visit.</p></details>
  <details class="visitor-details"><summary>Do I need to make an account?</summary><p>No. Visitors can explore public church information without registering for member access.</p></details></article>
- <article class="card"><h2>Stay Connected</h2><p>Have a question or want someone to contact you? Send a message directly to the church.</p><a href="mailto:church@providence.center?subject=New%20Visitor%20Question">Email Providence ↗</a></article>`;}
+`;}
 function prayer() {
  return '<div id="prayer-root"></div>';
 }
