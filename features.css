@@ -416,3 +416,31 @@
 /* Visible need dates in both personal and church-wide lists. */
 #screen .help-summary-date{display:block;font-size:13px;line-height:1.4;color:inherit;opacity:.9;margin-top:3px;font-weight:600}
 .accessible-mode #screen .help-summary-date{font-size:16px}
+
+/* Business meeting recorder */
+.meeting-tabs{display:flex;gap:4px;padding:4px;border:1px solid #8799ad40;border-radius:10px;margin-bottom:16px}
+.meeting-tabs button{flex:1;min-height:42px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.meeting-tabs button[aria-pressed=true]{background:#246477;color:white}
+.meeting-record-toolbar,.meeting-motion-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meeting-record-toolbar [data-save-status]{font-size:12px;max-width:52%;text-align:right}
+.meeting-record-body{display:grid;gap:12px;padding-top:14px}
+.meeting-record-body label,.meeting-quick label{display:grid;gap:6px;min-width:0;font-size:14px}
+.meeting-record-body .field,.meeting-quick .field,.meeting-minutes-editor{width:100%;box-sizing:border-box;min-width:0;font-size:16px}
+.meeting-fields-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meeting-motion{display:grid;gap:12px;border:1px solid #8799ad55;border-radius:10px;padding:12px}
+.meeting-text-button{border:0;background:transparent;color:inherit;font:inherit;font-size:12px;min-height:36px;cursor:pointer}
+.meeting-name-field{position:relative}
+.meeting-name-options{position:absolute;z-index:10;top:100%;left:0;right:0;background:#fff;color:#162536;border:1px solid #8799ad80;border-radius:8px;box-shadow:0 6px 18px #0003;max-height:220px;overflow:auto}
+.meeting-name-options[hidden]{display:none}
+.meeting-name-options button{display:block;width:100%;border:0;border-bottom:1px solid #8799ad40;background:transparent;color:inherit;padding:11px;text-align:left;font:inherit;min-height:42px;overflow-wrap:anywhere;cursor:pointer}
+.dark-mode .meeting-name-options{background:#1e3447;color:#f2f8fc}
+.meeting-quick{padding:14px 0;border-top:1px solid #8799ad40}
+.meeting-publish-actions{display:grid;gap:8px;margin:12px 0}
+.meeting-record-section summary strong{min-width:0;overflow-wrap:anywhere}
+.meeting-record-section summary span{flex:0 0 auto;max-width:35%;text-align:right}
+.meeting-record-section summary::after{content:"⌄";font-size:18px;color:#28798a}
+.meeting-record-section[open] summary::after{content:"⌃"}
+.dark-mode .meeting-record-section summary::after{color:#a1e4ed}
+.meeting-previous summary{cursor:pointer}
+.accessible-mode .meeting-fields-two{grid-template-columns:1fr}
+@media(max-width:340px){.meeting-fields-two{grid-template-columns:1fr}}
