@@ -14,7 +14,7 @@ import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
 import { mountPrayer, unmountPrayer } from "./prayer.js?v=156";
 import { mountBulletin, unmountBulletin } from "./bulletin.js?v=118";
-import { mountResourceHub, unmountResourceHub } from "./resource-hub.js";
+import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=168";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=167";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=166";
@@ -294,7 +294,7 @@ function more() {
  const row=(name,label,href,external=false)=>'<a class="more-menu-row" href="'+href+'" '+(external?'target="_blank" rel="noopener noreferrer"':'')+'>'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">'+(external?'↗':'›')+'</span></a>';
  const expand=(name,label,body)=>'<details class="more-menu-expand"><summary class="more-menu-row">'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">›</span></summary><div class="more-menu-content">'+body+'</div></details>';
  return '<div class="compact-more"><h1>More</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
- '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("music","Digital Hymnal","#hymns")+row("church","Bible Study &amp; Discipleship","#studies")+row("globe","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
+ '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("music","Digital Hymnal","#hymns")+row("church","Church Library","#studies")+row("globe","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
  '<section class="card more-menu-group"><h2>Information</h2>'+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
  (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
 }
