@@ -16,7 +16,7 @@ import { mountPrayer, unmountPrayer } from "./prayer.js?v=156";
 import { mountBulletin, unmountBulletin } from "./bulletin.js?v=118";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
-import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js";
+import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=167";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=166";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=p2serve166";
