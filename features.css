@@ -364,3 +364,20 @@
 .dark-mode #screen .activity-alert-card,.dark-mode #screen .activity-volunteer-dialog{background:#192a3c;border-color:#344b5e;color:#eaf3fa}
 .dark-mode #notifications-root .activity-alert-card .theme-toggle-row>svg,.dark-mode #screen .activity-volunteer-button{color:#a1e4ed}
 .accessible-mode #notifications-root .activity-alert-card .theme-toggle-row strong,.accessible-mode #screen .activity-volunteer-button{font-size:18px}
+
+/* Consistent volunteer categories across notification preferences. */
+#substitute-preferences details.volunteer-alert-group{margin:8px 0;padding:0;border:1px solid #cbdce5;border-radius:10px;overflow:hidden;background:#f7fafc}
+#substitute-preferences details.volunteer-alert-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 12px;box-sizing:border-box;cursor:pointer;list-style:none;font-size:14px;font-weight:700;color:#176b7a;background:#eaf2f5}
+#substitute-preferences details.volunteer-alert-group>summary::-webkit-details-marker{display:none}
+#substitute-preferences .volunteer-category-chevron{font-size:23px;line-height:1;flex-shrink:0}
+#substitute-preferences details[open]>.volunteer-category-chevron,#substitute-preferences details[open]>summary>.volunteer-category-chevron{transform:rotate(90deg)}
+#substitute-preferences .volunteer-category-roles{padding:0 12px}
+#substitute-preferences .volunteer-category-roles>.sub-preference-row{padding:8px 0;min-height:44px;box-sizing:border-box}
+#substitute-preferences .volunteer-category-roles>.sub-preference-row:last-child{border-bottom:0}
+#substitute-preferences .volunteer-category-roles .sub-preference-row strong{font-size:13px;font-weight:500}
+#substitute-preferences .volunteer-category-roles>.section-note{margin:10px 0 4px}
+#substitute-preferences [data-save-preferences]{width:100%;margin-top:12px}
+.dark-mode #substitute-preferences details.volunteer-alert-group{background:#192a3c;border-color:#344b5e}
+.dark-mode #substitute-preferences details.volunteer-alert-group>summary{background:#233d4d;color:#a1e4ed}
+.accessible-mode #substitute-preferences details.volunteer-alert-group>summary{font-size:18px;min-height:48px}
+.accessible-mode #substitute-preferences .volunteer-category-roles .sub-preference-row strong{font-size:16px}
