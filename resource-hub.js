@@ -3,7 +3,7 @@ import {db} from "./firebase.js";
 import {collection,addDoc,doc,updateDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const types={
  missions:{collection:"missionProfiles",heading:"Missions & Missionaries",eyebrow:"Across the world",intro:"Pray for the missionaries and ministries supported by Providence.",singular:"Missionary or ministry",empty:"No missionary updates have been published yet.",category:"Ministry location or field",detail:"Latest update",urlLabel:"Newsletter / ministry link"},
- studies:{collection:"bibleStudies",heading:"Church Library",eyebrow:"",intro:"Bible Study &amp; Discipleship Materials",singular:"resource",empty:"No Bible study or discipleship materials have been published yet.",category:"Topic or Scripture passage",detail:"Study or discipleship materials",urlLabel:"Optional resource link"},
+ studies:{collection:"bibleStudies",heading:"Church Library",eyebrow:"",intro:"Bible Study &amp; Discipleship Materials",singular:"resource",empty:"No Bible study or discipleship materials yet.",category:"Topic or Scripture passage",detail:"Study or discipleship materials",urlLabel:"Optional resource link"},
  groups:{collection:"ministryGroups",heading:"Ministry Groups",eyebrow:"Church ministries",intro:"Updates and information for approved members of Providence.",singular:"ministry group",empty:"No ministry group information has been posted yet.",category:"Group or class",detail:"Schedule and ministry information",urlLabel:"Optional ministry link",membersOnly:true},
  hymns:{collection:"hymnCatalog",heading:"Digital Hymnal",eyebrow:"Songs of faith",intro:"A directory of hymns and songs used in our church. Lyrics are not reproduced unless separately cleared for use.",singular:"hymn",empty:"No hymns have been added yet.",category:"Hymn number, theme or Scripture",detail:"About this hymn (do not paste copyrighted lyrics)",urlLabel:"Licensed or public-domain song resource"}
 };
@@ -38,7 +38,7 @@ function card(item){
  (item.summary?'<p>'+esc(item.summary)+'</p>':"")+
  '<details class="resource-details"><summary>Read '+(mode==="missions"?"update":mode==="studies"?"resource":"study")+'</summary><div class="resource-body">'+esc(item.body).replace(/\n/g,"<br>")+'</div>'+
  (href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Open additional resource ↗</a>':"")+'</details>'+
- (admin?'<p class="section-note">'+(item.published?"Published":"Unpublished draft")+'</p><details class="resource-manage"><summary>Edit</summary>'+editor(item)+'</details>':"")+
+ (admin?'<p class="section-note">'+(mode==="studies"?(item.published?"Visible to everyone":"Draft"):(item.published?"Published":"Unpublished draft"))+'</p><details class="resource-manage"><summary>Edit</summary>'+editor(item)+'</details>':"")+
  '</article>';
 }
 async function save(e){
