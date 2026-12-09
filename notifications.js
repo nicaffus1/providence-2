@@ -3,9 +3,10 @@
 import {noticeRoute} from "./church-workflows.js";
 import { auth,db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
-import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js";
+import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=152";
 import { mountSubstitutePreferences } from "./sunday-roster.js?v=131";
 let stopPreferences=()=>{};
+let settingsMounted=false;
 import {
  collection,doc,addDoc,setDoc,onSnapshot,serverTimestamp,updateDoc,query,where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -15,6 +16,8 @@ let root=null,uid="",admin=false,approved=false,seq=0,stops=[];
 let notices=new Map(),reads=new Map(),streams=new Map(),message="",error=false,waiting=false;
 let deviceToken="";
 let inboxFilter="all";
+let renderFrame=0,visibleLimit=40;
+function scheduleRender(){if(renderFrame)return;const token=seq;renderFrame=requestAnimationFrame(()=>{renderFrame=0;if(token===seq&&root?.isConnected)render();});}
 const senderConfigured=()=>/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/?$/i.test(PUSH_SENDER_URL.trim());
 export async function sendPhonePush(id){
  if(!auth.currentUser)throw Error("An approved administrator must be signed in.");
@@ -54,7 +57,7 @@ function visibleRecords(){
   .sort((a,b)=>(b[1].createdAt?.toMillis?.()||0)-(a[1].createdAt?.toMillis?.()||0));
 }
 function render(){
- if(!root)return;
+ if(!root?.isConnected)return;
  const list=root.querySelector("#notification-items");
  if(!list)return;
  const items=visibleRecords();
@@ -65,11 +68,11 @@ function render(){
  const shapes={prayer:'<path d="M20.8 8.6c0 4.7-8.8 9.4-8.8 9.4s-8.8-4.7-8.8-9.4a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/>',serve:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',event:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',admin:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20v-2a7 7 0 0 1 14 0v2m2-13v6m-3-3h6"/>',general:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>'};
  const svg=(p)=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
  let previous="";
- list.innerHTML=showing.length?showing.map(([id,n])=>{const read=reads.has(id),route=noticeRoute(n),date=n.createdAt?.toDate?.(),today=new Date(),day=date&&date.toDateString()===today.toDateString()?"Today":date?date.toLocaleDateString(undefined,{month:"long",day:"numeric",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"}):"Earlier";const heading=day!==previous?'<h3 class="activity-day">'+esc(day)+'</h3>':"";previous=day;
+ list.innerHTML=showing.length?showing.slice(0,visibleLimit).map(([id,n])=>{const read=reads.has(id),route=noticeRoute(n),date=n.createdAt?.toDate?.(),today=new Date(),day=date&&date.toDateString()===today.toDateString()?"Today":date?date.toLocaleDateString(undefined,{month:"long",day:"numeric",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"}):"Earlier";const heading=day!==previous?'<h3 class="activity-day">'+esc(day)+'</h3>':"";previous=day;
  const body=String(n.body||"").replace(/https:\/\/nicaffus1\.github\.io\/(?:pmbc|providence-2)\/#serve\?section=nursery&month=\d{4}-(?:0[1-9]|1[0-2])/g,"").trim();
  const content='<span class="activity-avatar activity-'+esc(n.kind||"general")+'">'+svg(shapes[n.kind]||shapes.general)+'</span><span class="activity-copy"><strong>'+esc(n.title)+'</strong><span>'+esc(body)+'</span><small>'+esc(date?date.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"")+'</small></span>'+(!read?'<span class="activity-unread" aria-label="Unread"></span>':'')+(route?'<span class="activity-chevron" aria-hidden="true">›</span>':'');
  return heading+'<article class="activity-entry '+(read?"read":"unread")+'">'+(route?'<a class="activity-row" href="#'+esc(route)+'" data-activity-open="'+esc(id)+'">'+content+'</a>':'<button class="activity-row" type="button" data-activity-open="'+esc(id)+'">'+content+'</button>')+(admin||!read?'<details class="activity-options"><summary aria-label="Activity options">⋯</summary>'+(!read?'<button type="button" data-mark-read="'+esc(id)+'">Mark as read</button>':'')+(admin?'<button type="button" data-notification-remove="'+esc(id)+'">Remove</button>':'')+'</details>':'')+'</article>';
- }).join(""):'<div class="activity-empty">'+svg(shapes.general)+'<strong>'+(inboxFilter==="unread"?"You’re caught up":"No activity yet")+'</strong><p>Church updates will appear here.</p></div>';
+ }).join("")+(showing.length>visibleLimit?'<button type="button" class="button outline" data-activity-more>Show more activity</button>':""):'<div class="activity-empty">'+svg(shapes.general)+'<strong>'+(inboxFilter==="unread"?"You’re caught up":"No activity yet")+'</strong><p>Church updates will appear here.</p></div>';
  const badge=document.querySelector("#notificationBell .notification-dot");
  if(badge)badge.hidden=unread===0;
  const box=root.querySelector("#notificationMessage");
@@ -108,13 +111,14 @@ async function submit(event){
  finally{waiting=false;if(btn.isConnected)btn.disabled=false;}
 }
 async function markRead(id){
+ const marker=seq;
  if(!approved||waiting||!notices.has(id)||reads.has(id))return;
  waiting=true;
  try{
   await setDoc(doc(db,"users",uid,"notificationReads",id),{readAt:serverTimestamp()});
-  reads.set(id,true);render();
- }catch(e){setMessage("Could not mark notification as read ("+(e.code||"error")+").",true);}
- finally{waiting=false;}
+  if(marker===seq){reads.set(id,true);scheduleRender();}
+ }catch(e){if(marker===seq)setMessage("Could not mark notification as read ("+(e.code||"error")+").",true);}
+ finally{if(marker===seq)waiting=false;}
 }
 async function remove(id){
  if(!admin||waiting||!notices.has(id))return;
@@ -155,10 +159,11 @@ function checkPushSupport(){
  }).catch(()=>{});
 }
 function click(event){
+ if(event.target.closest("[data-activity-more]")){visibleLimit+=40;render();return;}
  const open=event.target.closest('[data-activity-open]');if(open){const id=open.dataset.activityOpen;if(!reads.has(id))markRead(id);return;}
  const settings=event.target.closest('[data-activity-settings]');if(settings){const panel=root.querySelector('.p2-activity-settings');panel.open=!panel.open;settings.setAttribute('aria-expanded',String(panel.open));return;}
  const tab=event.target.closest("[data-notification-panel]");if(tab){const serve=tab.dataset.notificationPanel==="alerts";root.querySelector("#notification-inbox-panel").hidden=serve;root.querySelector("#notification-serve-panel").hidden=!serve;root.querySelectorAll("[data-notification-panel]").forEach(b=>b.setAttribute("aria-pressed",String(b===tab)));return;}
- const filter=event.target.closest("[data-notification-filter]");if(filter){inboxFilter=filter.dataset.notificationFilter;render();return;}
+ const filter=event.target.closest("[data-notification-filter]");if(filter){inboxFilter=filter.dataset.notificationFilter;visibleLimit=40;render();return;}
  const phone=event.target.closest("[data-notification-send]");
  if(phone){sendExisting(phone.dataset.notificationSend);return;}
  if(event.target.closest("#enablePush")){registerDevice();return;}
@@ -178,7 +183,8 @@ function click(event){
 }
 export function unmountNotifications(){
  if(root){root.removeEventListener("click",click);root.querySelector("#notificationForm")?.removeEventListener("submit",submit);}
- stopPreferences();stopPreferences=()=>{};
+ stopPreferences();stopPreferences=()=>{};settingsMounted=false;
+ if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;}visibleLimit=40;
  seq++;
  for(const stop of stops){try{stop();}catch{}}
  stops=[];root=null;uid="";approved=false;admin=false;notices=new Map();reads=new Map();
@@ -203,10 +209,11 @@ export function mountNotifications(container,user,profile){
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
   '<div id="notification-items" aria-live="polite"><p class="muted">Loading activity…</p></div></section></div>';
- mountPushPreferences(root.querySelector("#notification-push"),user,profile);
- stopPreferences=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile);
+ const settingsPanel=root.querySelector(".p2-activity-settings");
+ const initSettings=()=>{if(!settingsPanel.open||settingsMounted||!root?.isConnected)return;settingsMounted=true;mountPushPreferences(root.querySelector("#notification-push"),user,profile);stopPreferences=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile)||(()=>{});};
+ settingsPanel.addEventListener("toggle",initSettings);
  root.addEventListener("click",click);
- if(["serve","alerts"].includes(new URLSearchParams(location.hash.split("?")[1]||"").get("panel"))){const settings=root.querySelector(".p2-activity-settings");if(settings){settings.open=true;settings.querySelector("details").open=true;}}
+ if(["serve","alerts"].includes(new URLSearchParams(location.hash.split("?")[1]||"").get("panel"))){const settings=root.querySelector(".p2-activity-settings");if(settings){settings.open=true;settings.querySelector("details").open=true;initSettings();}}
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;
  const jobs=admin?[["all",query(collection(db,"notifications"),where("audience","in",["members","admins","targeted","person"]))],["targeted",query(collection(db,"notifications"),where("recipientIds","array-contains",uid))]]:
@@ -217,11 +224,11 @@ export function mountNotifications(container,user,profile){
   stops.push(onSnapshot(ref,snap=>{
    if(token!==seq)return;
    streams.set(key,new Map(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}])));
-   render();
+   scheduleRender();
   },e=>{if(token===seq)setMessage("Could not load notifications ("+(e.code||"error")+").",true);}));
  }
  stops.push(onSnapshot(collection(db,"users",uid,"notificationReads"),snap=>{
   if(token!==seq)return;
-  reads=new Map(snap.docs.map(d=>[d.id,d.data()]));render();
+  reads=new Map(snap.docs.map(d=>[d.id,d.data()]));scheduleRender();
  },e=>{if(token===seq)setMessage("Could not load read status ("+(e.code||"error")+").",true);}));
 }
