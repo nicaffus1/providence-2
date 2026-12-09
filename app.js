@@ -5,7 +5,6 @@ import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=138";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2nav153";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=159";
-import {welcomeMarkup,mountWelcome} from "./member-welcome.js?v=152";
 import {mountDirectory,unmountDirectory} from "./member-directory.js";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
@@ -248,7 +247,7 @@ function account() {
  <div><span class="muted">Membership Status</span><p>${badge(isApproved()?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</p></div>
  ${!isApproved()?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':''}
  ${isAdmin()?'<button class="button" id="reviewBtn">Review Member Requests</button>':''}
- <button class="button outline" id="signOut">Sign Out</button></div>${isApproved()?welcomeMarkup():""}`;
+ <button class="button outline" id="signOut">Sign Out</button></div>`;
 }
 function appearanceCard(){
  return ` <section class="card appearance-card" aria-label="Appearance settings">
@@ -267,7 +266,7 @@ function appearanceCard(){
 }
 function accountPage() {
  const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");
- if(isApproved()&&!review&&view!=="settings"){if(["groups","prayers","help"].includes(view))return '<div class="account-page my-providence">'+personalDetailMarkup(view)+'</div>';return '<div class="account-page my-providence">'+dashboardMarkup(profile)+welcomeMarkup()+'</div>';}
+ if(isApproved()&&!review&&view!=="settings"){if(["groups","prayers","help"].includes(view))return '<div class="account-page my-providence">'+personalDetailMarkup(view)+'</div>';return '<div class="account-page my-providence">'+dashboardMarkup(profile)+'</div>';}
  return `<div class="account-page">
  ${accountError ? `<p role="alert" class="error">${escapeHTML(accountError)}</p>` : ""}
  ${isApproved()&&!review?'<a class="my-back" href="#account">‹ My Providence</a>':""}
@@ -352,7 +351,7 @@ function render(){
  if(section==="connect")stopConnect=mountConnect(screen.querySelector("#connect-root"),user,profile);
  if(section==="calendar"){stopChurchCalendar=mountChurchCalendar(screen.querySelector("#church-calendar"),user,profile);mountCalendarAdmin(screen.querySelector("#calendar-admin"),user,profile);}
  if(section==="directory")mountDirectory(screen.querySelector("#member-directory"),user,profile);
- if(section==="account"&&isApproved()){mountWelcome(screen,user,profile);const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true});mountPersonalDetails(screen,user,["groups","prayers","help"].includes(view)?view:"");}}
+ if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true});mountPersonalDetails(screen,user,["groups","prayers","help"].includes(view)?view:"");}}
  if(section==="admin-groups"||section==="admin-communications")mountUnifiedAdmin(screen.querySelector("#unified-admin-root"),user,profile,section==="admin-groups"?"groups":"communications");
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
  if(section==="admin"&&isAdmin())mountAutomationHub(screen.querySelector(".compact-management-hub"));
