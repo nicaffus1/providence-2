@@ -4,7 +4,7 @@ import {noticeRoute} from "./church-workflows.js";
 import { auth,db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
 import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=152";
-import { mountSubstitutePreferences } from "./sunday-roster.js?v=131";
+import { mountSubstitutePreferences } from "./sunday-roster.js?v=157";
 let stopPreferences=()=>{};
 let settingsMounted=false;
 import {
