@@ -381,3 +381,12 @@
 .dark-mode #substitute-preferences details.volunteer-alert-group>summary{background:#233d4d;color:#a1e4ed}
 .accessible-mode #substitute-preferences details.volunteer-alert-group>summary{font-size:18px;min-height:48px}
 .accessible-mode #substitute-preferences .volunteer-category-roles .sub-preference-row strong{font-size:16px}
+
+/* Shared page-title rhythm and standalone prayer request action. */
+#screen h1.page-title{font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.4px;margin:0 0 16px;text-align:left}
+#screen .prayer-page-heading{display:block;min-height:0;margin:0 0 12px}
+#screen .prayer-page-heading h1.page-title{margin:0 0 16px}
+#screen .prayer-page-heading .prayer-add-request{display:flex;width:100%;min-height:44px;justify-content:center}
+#screen .activity-heading,#screen .connect-heading{min-height:0;margin:0;align-items:flex-start}
+#screen .activity-heading h1.page-title,#screen .connect-heading h1.page-title{margin:0 0 16px}
+.accessible-mode #screen h1.page-title{font-size:30px;line-height:1.25}
