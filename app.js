@@ -1,9 +1,9 @@
 import {mountConnect} from "./connect.js?v=141";
 let stopConnect=()=>{};
-import {mountCalendarAdmin} from "./calendar-admin.js?v=144";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=151";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=138";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2events145";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2calendar151";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=142";
 import {welcomeMarkup,mountWelcome} from "./member-welcome.js";
 import {mountDirectory,unmountDirectory} from "./member-directory.js";
