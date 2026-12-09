@@ -314,3 +314,11 @@
 #screen .home-event-summary:focus-visible{outline:2px solid #528c98;outline-offset:3px;border-radius:4px}
 .accessible-mode #screen .home-event-summary-copy>.itemtitle{font-size:19px}
 .accessible-mode #screen .home-event-summary-copy>.update-meta{font-size:16px}
+
+/* Keep native iOS date/time fields and nested event needs inside their cards. */
+#calendar-admin,.calendar-event-editor,.calendar-event-editor form,.calendar-event-editor label,.event-needs-editor,.event-need-draft,.event-needs-editor [data-event-drafts]{min-width:0;max-width:100%;box-sizing:border-box}
+.calendar-event-editor .field,.event-needs-editor .field{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.calendar-event-editor input[type="datetime-local"],.event-needs-editor input[type="time"]{appearance:none;-webkit-appearance:none;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.calendar-event-editor input::-webkit-date-and-time-value,.event-needs-editor input::-webkit-date-and-time-value{text-align:left;min-width:0}
+.calendar-event-editor [role="status"]:empty{display:none}
+.event-needs-editor .event-needs-heading{flex-wrap:wrap;min-width:0}
