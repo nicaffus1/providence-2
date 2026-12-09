@@ -316,7 +316,7 @@ async function markPrayed(id){
    }else{
      await setDoc(vote,{count:1,createdAt:serverTimestamp(),lastPrayedAt:serverTimestamp()});
    }
-   setNotice("Prayer recorded. You can pray again in one hour.");
+   setNotice("Prayer recorded. Reset in one hour.");
  }catch(err){
    setNotice(err.code==="permission-denied"
      ?"Prayer couldn't be recorded. You may still be within the one-hour limit, or the updated Firebase rules need publishing."
