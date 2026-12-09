@@ -412,3 +412,7 @@
 #screen .my-assignment-actions button,#screen .my-assignment-actions a{font:inherit;font-size:12px;color:#176b7a;background:none;border:0;padding:8px 0;text-decoration:none;cursor:pointer}
 .dark-mode #screen .my-assignment-actions button,.dark-mode #screen .my-assignment-actions a{color:#a1e4ed}
 .accessible-mode #screen .my-assignment-actions button,.accessible-mode #screen .my-assignment-actions a{font-size:16px;min-height:44px}
+
+/* Visible need dates in both personal and church-wide lists. */
+#screen .help-summary-date{display:block;font-size:13px;line-height:1.4;color:inherit;opacity:.9;margin-top:3px;font-weight:600}
+.accessible-mode #screen .help-summary-date{font-size:16px}
