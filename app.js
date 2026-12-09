@@ -22,7 +22,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=146";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=p2serve146";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=149";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=154";
+import { mountNotifications, unmountNotifications } from "./notifications.js?v=155";
 import { mountVideos, unmountVideos } from "./videos.js?v=111";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=112";
