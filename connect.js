@@ -1,3 +1,4 @@
+import {mountGroupRequests} from "./group-requests.js?v=172";
 import {db} from "./firebase.js";
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import {
@@ -84,7 +85,7 @@ export function mountConnect(root, user, profile) {
       </div>
       <input id="connect-inbox-search" class="field" type="search" aria-label="Search conversations" placeholder="Search conversations" maxlength="80" hidden>
       <p class="section-note" data-connect-delivery role="status" hidden></p>
-      <div class="connect-inbox-list" data-connect-list></div>
+      <div data-group-requests hidden></div><div class="connect-inbox-list" data-connect-list></div>
       <button type="button" class="button outline" data-connect-more hidden>More conversations</button>
       <div class="connect-action-bar"><button type="button" class="connect-new" data-connect-new aria-label="New message" title="New message">${icon("compose")}</button></div>
     </section>
@@ -98,6 +99,7 @@ export function mountConnect(root, user, profile) {
     </dialog>`;
   const inbox = root.querySelector("[data-connect-inbox]");
   const list = root.querySelector("[data-connect-list]");
+  const requestBox=root.querySelector("[data-group-requests]");const stopRequests=mountGroupRequests(requestBox,user,profile);
   const inboxSearch = root.querySelector("#connect-inbox-search");
   const thread = root.querySelector("[data-connect-thread]");
   const dialog = root.querySelector("dialog");
@@ -146,6 +148,7 @@ export function mountConnect(root, user, profile) {
   }
 
   function renderList() {
+    requestBox.hidden=filter!=="group";
     const all = inboxRows();
     for (const button of root.querySelectorAll("[data-connect-filter]")) {
       const key = button.dataset.connectFilter;
@@ -564,7 +567,7 @@ export function mountConnect(root, user, profile) {
 
   return () => {
     active = false;
-    request.abort();
+    request.abort();stopRequests();
     stopMessages?.();
     for (const stop of listeners) stop();
     root.removeEventListener("click",click);
