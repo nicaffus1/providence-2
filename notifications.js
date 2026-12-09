@@ -181,7 +181,7 @@ function click(event){
  if(go&&allowedTab(go.dataset.notificationTab))window.location.hash=go.dataset.notificationTab==="account"&&admin?"account?review=membership":go.dataset.notificationTab;
 }
 export function unmountNotifications(){
- if(root){root.removeEventListener("click",click);root.querySelector("#notificationForm")?.removeEventListener("submit",submit);}
+ if(root){const dialog=root.querySelector(".activity-volunteer-dialog");if(dialog?.open)dialog.close();root.removeEventListener("click",click);root.querySelector("#notificationForm")?.removeEventListener("submit",submit);}
  stopPreferences();stopPreferences=()=>{};settingsMounted=false;
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;}visibleLimit=40;
  seq++;
@@ -201,18 +201,23 @@ export function mountNotifications(container,user,profile){
  }
  root.classList.add("p2-activity");
  root.innerHTML='<div class="activity-heading"><h1>Activity</h1></div>'+
-  '<details class="p2-activity-settings"><summary><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span><strong>Phone Alerts</strong><small>Manage phone and volunteer notifications</small></span><span class="phone-alert-chevron" aria-hidden="true">›</span></summary><section class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><span><strong>Phone alerts</strong></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label><p class="section-note" role="status">Checking this device…</p></section><details><summary>Volunteer alerts</summary><div id="substitute-preferences"></div></details></details><div id="notification-inbox-panel">'+
+  '<section class="activity-alert-card"><div class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span><strong>Phone Alerts</strong><small class="section-note" role="status">Checking this device…</small></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label></div><button type="button" class="activity-volunteer-button" data-open-volunteer><span>Volunteer Alerts</span><span aria-hidden="true">›</span></button></section><dialog class="activity-volunteer-dialog" aria-labelledby="volunteerDialogTitle"><div class="activity-dialog-heading"><h2 id="volunteerDialogTitle">Volunteer Alerts</h2><button type="button" data-close-volunteer aria-label="Close volunteer alerts">×</button></div><div class="activity-dialog-body" id="substitute-preferences"></div></dialog><div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
   '<div id="notification-items" aria-live="polite"><p class="muted">Loading activity…</p></div></section></div>';
- const settingsPanel=root.querySelector(".p2-activity-settings");
- const initSettings=()=>{if(!settingsPanel.open||settingsMounted||!root?.isConnected)return;settingsMounted=true;mountPushPreferences(root.querySelector("#notification-push"),user,profile);stopPreferences=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile)||(()=>{});};
- settingsPanel.addEventListener("toggle",initSettings);
+ const target=root,dialog=target.querySelector(".activity-volunteer-dialog"),opener=target.querySelector("[data-open-volunteer]");
+ const openVolunteer=()=>{if(!target.isConnected||dialog.open)return;dialog.showModal();if(!settingsMounted){settingsMounted=true;stopPreferences=mountSubstitutePreferences(target.querySelector("#substitute-preferences"),user,profile)||(()=>{});}};
+ opener.addEventListener("click",openVolunteer);
+ dialog.querySelector("[data-close-volunteer]").addEventListener("click",()=>dialog.close());
+ dialog.addEventListener("close",()=>{if(target.isConnected)opener.focus();});
+ dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
  root.addEventListener("click",click);
- if(["serve","alerts"].includes(new URLSearchParams(location.hash.split("?")[1]||"").get("panel"))){const settings=root.querySelector(".p2-activity-settings");if(settings){settings.open=true;settings.querySelector("details").open=true;initSettings();}}
+ const settingsToken=seq;
+ requestAnimationFrame(()=>{if(settingsToken===seq&&target.isConnected)mountPushPreferences(target.querySelector("#notification-push"),user,profile);});
+ if(["serve","alerts"].includes(new URLSearchParams(location.hash.split("?")[1]||"").get("panel")))openVolunteer();
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;
  const jobs=admin?[["all",query(collection(db,"notifications"),where("audience","in",["members","admins","targeted","person"]))],["targeted",query(collection(db,"notifications"),where("recipientIds","array-contains",uid))]]:
