@@ -322,3 +322,23 @@
 .calendar-event-editor input::-webkit-date-and-time-value,.event-needs-editor input::-webkit-date-and-time-value{text-align:left;min-width:0}
 .calendar-event-editor [role="status"]:empty{display:none}
 .event-needs-editor .event-needs-heading{flex-wrap:wrap;min-width:0}
+
+/* Visible, tappable phone alert settings without eager push initialization. */
+#screen .p2-activity .p2-activity-settings,#screen .p2-activity .p2-activity-settings:not([open]),#screen .p2-activity .p2-activity-settings[open]{height:auto;margin:0 0 16px;padding:0;border:1px solid #cbdce5;border-radius:13px;background:#f7fafc;box-sizing:border-box}
+#screen .p2-activity .p2-activity-settings>summary{display:flex;align-items:center;gap:11px;padding:12px 14px;min-height:52px;box-sizing:border-box;list-style:none;cursor:pointer}
+#screen .p2-activity .p2-activity-settings>summary::-webkit-details-marker{display:none}
+#screen .p2-activity .p2-activity-settings>summary>svg{flex-shrink:0;color:#28798a}
+#screen .p2-activity .p2-activity-settings>summary>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}
+#screen .p2-activity .p2-activity-settings>summary strong{font-size:15px;color:inherit}
+#screen .p2-activity .p2-activity-settings>summary small{font-size:12px;line-height:1.35;font-weight:400;color:#526b80}
+#screen .phone-alert-chevron{font-size:23px;line-height:1;color:#28798a}
+#screen .p2-activity-settings[open]>summary .phone-alert-chevron{transform:rotate(90deg)}
+#screen .p2-activity-settings[open]>summary{border-bottom:1px solid #8799ad44}
+#screen .p2-activity-settings>.notification-phone-setting{margin:12px 12px 8px}
+#screen .p2-activity-settings>details{margin:0 12px 12px}
+#screen .p2-activity-settings>details>summary{min-height:44px;padding:12px 0;box-sizing:border-box;cursor:pointer}
+.dark-mode #screen .p2-activity .p2-activity-settings,.dark-mode #screen .p2-activity .p2-activity-settings:not([open]),.dark-mode #screen .p2-activity .p2-activity-settings[open]{background:#192a3c;border-color:#344b5e}
+.dark-mode #screen .p2-activity .p2-activity-settings>summary>svg,.dark-mode #screen .phone-alert-chevron{color:#a1e4ed}
+.dark-mode #screen .p2-activity .p2-activity-settings>summary small{color:#bfd0df}
+.accessible-mode #screen .p2-activity .p2-activity-settings>summary strong{font-size:18px}
+.accessible-mode #screen .p2-activity .p2-activity-settings>summary small{font-size:16px}
