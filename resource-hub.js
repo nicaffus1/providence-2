@@ -3,7 +3,7 @@ import {db} from "./firebase.js";
 import {collection,addDoc,doc,updateDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const types={
  missions:{collection:"missionProfiles",heading:"Missions & Missionaries",eyebrow:"Across the world",intro:"Pray for the missionaries and ministries supported by Providence.",singular:"Missionary or ministry",empty:"No missionary updates have been published yet.",category:"Ministry location or field",detail:"Latest update",urlLabel:"Newsletter / ministry link"},
- studies:{collection:"bibleStudies",heading:"Church Library",eyebrow:"Bible Study Materials &amp; Discipleship Materials",intro:"Explore Bible study and discipleship materials for personal study and church groups.",singular:"resource",empty:"No Bible study or discipleship materials have been published yet.",category:"Topic or Scripture passage",detail:"Study or discipleship materials",urlLabel:"Optional resource link"},
+ studies:{collection:"bibleStudies",heading:"Church Library",eyebrow:"",intro:"Bible Study &amp; Discipleship Materials",singular:"resource",empty:"No Bible study or discipleship materials have been published yet.",category:"Topic or Scripture passage",detail:"Study or discipleship materials",urlLabel:"Optional resource link"},
  groups:{collection:"ministryGroups",heading:"Ministry Groups",eyebrow:"Church ministries",intro:"Updates and information for approved members of Providence.",singular:"ministry group",empty:"No ministry group information has been posted yet.",category:"Group or class",detail:"Schedule and ministry information",urlLabel:"Optional ministry link",membersOnly:true},
  hymns:{collection:"hymnCatalog",heading:"Digital Hymnal",eyebrow:"Songs of faith",intro:"A directory of hymns and songs used in our church. Lyrics are not reproduced unless separately cleared for use.",singular:"hymn",empty:"No hymns have been added yet.",category:"Hymn number, theme or Scripture",detail:"About this hymn (do not paste copyrighted lyrics)",urlLabel:"Licensed or public-domain song resource"}
 };
@@ -13,7 +13,7 @@ let stop=null,root=null,mode="",admin=false,approved=false,items=[];
 function render(){
  if(!root)return;
  const t=types[mode];
- root.innerHTML='<header class="resource-intro"><span class="eyebrow">'+t.eyebrow+'</span><h1>'+t.heading+'</h1><p class="muted">'+t.intro+'</p></header>'+
+ root.innerHTML='<header class="resource-intro">'+(t.eyebrow?'<span class="eyebrow">'+t.eyebrow+'</span>':"")+'<h1>'+t.heading+'</h1><p class="muted">'+t.intro+'</p></header>'+
  (admin?'<details class="card resource-create"><summary>+ Add '+t.singular+'</summary>'+editor(null)+'</details>':"")+
  '<div class="resource-list">'+(items.filter(x=>admin||x.published).length?
  items.filter(x=>admin||x.published).map(item=>card(item)).join(""):'<article class="card"><p>'+t.empty+'</p></article>')+'</div>';
