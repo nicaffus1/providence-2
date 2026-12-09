@@ -70,9 +70,50 @@ service cloud.firestore {
       allow write: if false;
     }
     match /contactGroups/{groupId} {
-      // Unified group records; only the trusted Worker may mutate records.
-      allow read: if isAdmin();
-      allow write: if false;
+      // Existing groups remain Worker-managed. A designated group administrator
+      // can activate a pending proposal atomically, without changing church roles.
+      function proposal() { return get(/databases/$(database)/documents/groupProposals/$(groupId)).data; }
+      function validActivation(d) {
+        let p = proposal();
+        return d.keys().hasAll(['name','description','visibility','joining','memberIds','leaderIds','scopes','proposalId'])
+          && d.keys().hasOnly(['name','description','visibility','joining','memberIds','leaderIds','scopes','proposalId'])
+          && d.proposalId == groupId && p.status == 'pending'
+          && d.name == p.name && d.description == p.description
+          && d.visibility == p.visibility && d.joining == p.joining
+          && d.memberIds == [p.creatorId] && d.leaderIds == [p.creatorId]
+          && d.scopes == ['groups']
+          && get(userPath(p.creatorId)).data.status == 'approved'
+          && getAfter(/databases/$(database)/documents/groupProposals/$(groupId)).data.status == 'approved';
+      }
+      allow read: if isAdmin() || (approvedMember() && request.auth.uid in resource.data.memberIds);
+      allow create: if canEditPage('groups') && validActivation(request.resource.data);
+    }
+    // Group proposals are private to their author and designated group administrators.
+    // Approval does not grant church membership or general administrative rights.
+    match /groupProposals/{proposalId} {
+      function validProposal(d) {
+        return d.keys().hasAll(['name','description','visibility','joining','creatorId','status','createdAt'])
+          && d.keys().hasOnly(['name','description','visibility','joining','creatorId','status','createdAt','reviewedAt'])
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+          && d.description is string && d.description.size() <= 500
+          && d.visibility in ['members','private','hidden']
+          && d.joining in ['request','assigned']
+          && d.creatorId is string && d.creatorId.size() <= 128;
+      }
+      allow read: if approvedMember() && (resource.data.creatorId == request.auth.uid || canEditPage('groups'));
+      allow create: if approvedMember() && validProposal(request.resource.data)
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && !request.resource.data.keys().hasAny(['reviewedAt']);
+      allow update: if canEditPage('groups') && resource.data.status == 'pending'
+        && validProposal(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt'])
+        && request.resource.data.status in ['declined','approved']
+        && request.resource.data.reviewedAt == request.time
+        && (request.resource.data.status == 'declined' ||
+          (existsAfter(/databases/$(database)/documents/contactGroups/$(proposalId))
+          && getAfter(/databases/$(database)/documents/contactGroups/$(proposalId)).data.proposalId == proposalId));
     }
     match /groupMigration/{id} {
       allow read, write: if false;
