@@ -3,7 +3,7 @@ let stopConnect=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js?v=151";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=138";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2perf152";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2nav153";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=152";
 import {welcomeMarkup,mountWelcome} from "./member-welcome.js?v=152";
 import {mountDirectory,unmountDirectory} from "./member-directory.js";
@@ -333,7 +333,7 @@ function navigate(next) {
  if(section==="account"&&new URLSearchParams(next.split("?")[1]).get("review")==="membership"&&isAdmin())loadReview();
 }
 function render(){
- stopChurchCalendar();stopChurchCalendar=()=>{};stopHomeResponsibilities();stopHomeResponsibilities=()=>{};unmountDirectory();
+ const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};for(const stop of [stopCalendar,stopResponsibilities]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
  unmountPrayer();
  unmountBulletin();
  unmountResourceHub();
