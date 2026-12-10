@@ -470,3 +470,19 @@
 /* Older messages are a quiet contextual link, never a primary action. */
 .connect-older-link{display:block;margin:4px auto 0;padding:3px 8px;border:0;background:none;color:inherit;opacity:.75;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 .connect-older-link[hidden]{display:none!important}
+
+/* Member directory: compact contact list, not separate oversized cards. */
+#member-directory .directory-intro{margin:0 0 12px}
+#member-directory .directory-intro h1{font-size:24px;line-height:1.25;margin:0 0 4px}
+#member-directory .directory-intro p{font-size:13px;line-height:1.45;margin:0}
+#member-directory .directory-preferences{padding:7px 12px;margin:0 0 12px}
+#member-directory .directory-editor>summary{font-size:14px;font-weight:600;padding:6px 0;min-height:36px;line-height:24px}
+#member-directory .directory-editor[open] form{margin-top:10px}
+#member-directory .directory-compact-list{padding:0 12px;margin:0;min-width:0}
+#member-directory .directory-person{display:grid;gap:2px;padding:10px 0;margin:0;min-width:0;border-bottom:1px solid #8799ad40}
+#member-directory .directory-person:last-child{border-bottom:0}
+#member-directory .directory-person strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#member-directory .directory-person p{margin:0;font-size:13px;line-height:1.4;min-width:0}
+#member-directory .directory-person a{display:inline-block;padding:3px 0;max-width:100%;overflow-wrap:anywhere}
+.accessible-mode #member-directory .directory-person{padding:14px 0;gap:5px}
+.accessible-mode #member-directory .directory-person a{padding:9px 0}
