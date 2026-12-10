@@ -577,3 +577,32 @@ export function mountConnect(root, user, profile) {
     document.removeEventListener("visibilitychange",markRead);
   };
 }
+
+/* Navigation badge: use the same private thread metadata and read receipts as Connect. */
+export function watchConnectUnread(user,profile){
+ const button=document.querySelector('[data-tab="connect"]');
+ if(!button)return ()=>{};
+ let dot=button.querySelector(".connect-nav-unread");
+ if(!dot){dot=document.createElement("span");dot.className="connect-nav-unread";dot.hidden=true;dot.setAttribute("aria-hidden","true");(button.querySelector(".glyph")||button).append(dot);}
+ const show=visible=>{dot.hidden=!visible;button.setAttribute("aria-label",visible?"Connect, unread messages":"Connect");};
+ show(false);
+ if(!user||profile?.status!=="approved")return ()=>{};
+ const uid=user.uid,controller=new AbortController(),stops=[],directs=new Map(),groupRows=new Map(),reads=new Map(),groupStops=new Map();
+ let active=true,receiptsReady=false,loadingGroups=false;
+ const render=()=>{if(!active)return;const unread=([key,row])=>row?.lastSender!==uid&&millis(row?.lastAt)>millis(reads.get(key));show(receiptsReady&&([...directs,...groupRows].some(unread)));};
+ const stop=()=>{active=false;controller.abort();for(const f of stops)f();for(const f of groupStops.values())f();show(false);};
+ stops.push(onSnapshot(query(collection(db,"connectDirect"),where("members","array-contains",uid)),snap=>{directs.clear();snap.forEach(d=>directs.set("direct-"+d.id,d.data()));render();},()=>{directs.clear();render();}));
+ stops.push(onSnapshot(collection(db,"users",uid,"connectReads"),snap=>{reads.clear();snap.forEach(d=>reads.set(d.id,d.data().readAt));receiptsReady=true;render();},()=>{receiptsReady=false;render();}));
+ async function refreshGroups(){
+  if(!active||loadingGroups)return;loadingGroups=true;
+  try{const result=await roster(user,controller.signal);if(!active)return;const ids=new Set(result.groups.map(g=>g.id));
+   for(const [id,unsub] of groupStops)if(!ids.has(id)){unsub();groupStops.delete(id);groupRows.delete("group-"+id);}
+   for(const id of ids)if(!groupStops.has(id)){groupStops.set(id,onSnapshot(doc(db,"connectGroups",id),snap=>{if(active){groupRows.set("group-"+id,snap.data());render();}},()=>{groupRows.delete("group-"+id);render();}));}
+   render();
+  }catch{}finally{loadingGroups=false;}
+ }
+ refreshGroups();
+ const refresh=()=>{if(document.visibilityState!=="hidden")refreshGroups();};
+ document.addEventListener("visibilitychange",refresh);window.addEventListener("hashchange",refresh);
+ return ()=>{document.removeEventListener("visibilitychange",refresh);window.removeEventListener("hashchange",refresh);stop();};
+}
