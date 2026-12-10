@@ -7,6 +7,7 @@ import {validDate} from "./church-workflows.js";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let events=new Map(),prefillUsed=false,eventsReady=false,editing="",editDraft=null,timer=null;
 const effective=r=>r.eventId&&!eventsReady?r.status:needStatus(r,events.get(r.eventId));
+const calendarAdmin=()=>approved()&&(profile?.role==="admin"||profile?.pagePermissions?.includes("calendar"));
 const manage=r=>r.authorId===user?.uid||admin()||events.get(r.eventId)?.createdBy===user?.uid;
 let root=null,user=null,profile=null,stops=[],requests=new Map(),responseStops=new Map(),responses=new Map(),seen=new Set(),message="",embedded=false;
 const approved=()=>!!user&&profile?.status==="approved";
@@ -15,9 +16,9 @@ function draw(){
  if(!root)return;
  const expanded=new Set([...root.querySelectorAll("details[data-need][open]")].map(el=>el.dataset.need));
  const draft=root.querySelector("#newNeedForm");const draftValues=draft?Object.fromEntries(new FormData(draft)):null;const creating=!!draft?.closest("details")?.open;
- const ef=root.querySelector("#editNeedForm");if(ef)editDraft=Object.fromEntries(new FormData(ef));
+ const ef=root.querySelector("#editNeedForm");if(ef&&editing)editDraft=Object.fromEntries(new FormData(ef));
  const completedOpen=!!root.querySelector(".help-completed")?.open;
- const items=[...requests.entries()].filter(([id,x])=>x.status==="open"||admin()||x.authorId===user?.uid).sort((a,b)=>(b[1].createdAt?.toMillis?.()||0)-(a[1].createdAt?.toMillis?.()||0));
+ const items=[...requests.entries()].filter(([id,x])=>x.status==="open"||manage(x)).sort((a,b)=>(b[1].createdAt?.toMillis?.()||0)-(a[1].createdAt?.toMillis?.()||0));
  const params=new URLSearchParams(location.hash.split("?")[1]);const requestedId=params.get("need");const eventId=params.get("event")||"";
  const selected = items.findIndex(([id])=>id===requestedId);
  if(selected>0) items.unshift(items.splice(selected,1)[0]);
@@ -60,7 +61,8 @@ function card(id,r){
  '<div class="help-actions">'+(effective(r)==="open"?'<button type="button" class="help-action help-action-primary" data-help-offer="'+esc(id)+'">'+(mine?"Withdraw offer":"I can help")+'</button>':"")+
  (own?'<button type="button" class="help-action" data-help-edit="'+esc(id)+'">Edit</button>':"")+
  (effective(r)==="open"&&own?'<button type="button" class="help-action" data-help-close="'+esc(id)+'">✓ Mark complete</button><button type="button" class="help-action" data-help-cancel="'+esc(id)+'">Cancel need</button>':"")+
- (own&&r.status!=="open"?'<button type="button" class="help-action" data-help-reopen="'+esc(id)+'">Reopen</button>':"")+'</div>'+
+ (own&&r.status!=="open"&&needStatus({...r,status:"open"},events.get(r.eventId))==="open"?'<button type="button" class="help-action" data-help-reopen="'+esc(id)+'">Reopen</button>':"")+'</div>'+
+ (own&&r.eventId&&effective(r)!=="open"&&needStatus({...r,status:"open"},events.get(r.eventId))!=="open"?\'<p class="section-note">This need follows its linked event. Reschedule or restore the event to a future date to reopen expired needs.</p>\'+(calendarAdmin()?\'<a class="help-action" href="#calendar?editEvent=\'+encodeURIComponent(r.eventId)+\'">Manage linked event ›</a>\':""):"")+
  (editing===id&&own?editMarkup(r):"")+
  '</div></details>';
 }
@@ -103,14 +105,14 @@ async function changeStatus(id,status){
  catch(err){message="Could not update: "+(err.code||"check access");draw();}
 }
 
-function editMarkup(r){const cats=["Meals","Groceries & Essentials","Transportation","Errands & Shopping","Home or yard","Home Repairs","Cleaning & Organizing","Moving & Heavy Lifting","Vehicle Help","Childcare","Elderly & Homebound Support","Hospital & Recovery Support","Bereavement Support","Clothing & Household Items","Church Projects & Maintenance","Event Setup & Cleanup","Technology Help","Other"];return '<form id="editNeedForm" class="stack"><label>Title<input class="field" name="title" required minlength="3" maxlength="120" value="'+esc(r.title)+'"></label><label>Details<textarea class="field" name="details" required minlength="5" maxlength="800">'+esc(r.details)+'</textarea></label><label>Category<select class="field" name="category">'+cats.map(x=>'<option '+(x===r.category?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></label><label>Date<input class="field" name="needDate" type="date" '+(r.eventId?"disabled":"")+' value="'+esc(events.get(r.eventId)?.startsAt?.slice(0,10)||r.needDate||"")+'"></label><label>Time<input class="field" type="time" name="needTime" value="'+esc(r.needTime||"")+'"></label>'+(!r.eventId?'<label>Expiration date<input class="field" type="date" name="expiresOn" value="'+esc(r.expiresOn||"")+'"></label>':"")+'<button class="button" type="submit">Save changes</button><button class="button outline" type="button" data-edit-dismiss>Discard</button></form>';}
+function editMarkup(r){const cats=["Meals","Groceries & Essentials","Transportation","Errands & Shopping","Home or yard","Home Repairs","Cleaning & Organizing","Moving & Heavy Lifting","Vehicle Help","Childcare","Elderly & Homebound Support","Hospital & Recovery Support","Bereavement Support","Clothing & Household Items","Church Projects & Maintenance","Event Setup & Cleanup","Technology Help","Other"];return '<form id="editNeedForm" class="stack"><label>Title<input class="field" name="title" required minlength="3" maxlength="120" value="'+esc(r.title)+'"></label><label>Details<textarea class="field" name="details" required minlength="5" maxlength="800">'+esc(r.details)+'</textarea></label><label>Category<select class="field" name="category">'+cats.map(x=>'<option '+(x===r.category?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select></label><label>\'+(r.eventId?"Event date (managed on Calendar)":"Date")+\'<input class="field" name="needDate" type="date" '+(r.eventId?"disabled":"")+' value="'+esc(events.get(r.eventId)?.startsAt?.slice(0,10)||r.needDate||"")+'"></label><label>Time<input class="field" type="time" name="needTime" value="'+esc(r.needTime||"")+'"></label>'+(!r.eventId?'<label>Expiration date<input class="field" type="date" name="expiresOn" value="'+esc(r.expiresOn||"")+'"></label>':"")+'<button class="button" type="submit">Save changes</button><button class="button outline" type="button" data-edit-dismiss>Discard</button></form>';}
 async function saveEdit(e){e.preventDefault();const r=requests.get(editing);if(!r||!manage(r))return;const f=e.currentTarget,v=Object.fromEntries(new FormData(f));const needDate=r.eventId?events.get(r.eventId)?.startsAt?.slice(0,10)||r.needDate||"":v.needDate||"";if(v.title.trim().length<3||v.details.trim().length<5||v.needTime&&!needDate){message="Check the title, details and date.";draw();return;}const id=editing,significant=(!r.eventId&&(r.needDate||"")!==needDate)||(r.needTime||"")!==(v.needTime||"")||(!r.eventId&&(r.expiresOn||"")!==(v.expiresOn||""));const notify=significant?await chooseVolunteerNotification():false;if(notify===null){editing="";editDraft=null;root?.querySelector("#editNeedForm")?.remove();draw();return;}try{await updateDoc(doc(db,"helpRequests",id),{title:v.title.trim(),details:v.details.trim(),category:v.category,needDate,needTime:v.needTime||"",expiresOn:r.eventId?"":v.expiresOn||"",updatedAt:serverTimestamp()});editing="";editDraft=null;message="Need updated.";if(significant)message=await volunteerNoticeResult("need",id,notify);draw();}catch(err){message="Could not update: "+(err.code||"check access");draw();}}
 
 export function mountHelpBoard(target,currentUser,currentProfile,options={}){
  unmountHelpBoard();root=target;user=currentUser;profile=currentProfile;embedded=!!options.embedded;draw();
  if(!approved())return;
  timer=setInterval(()=>{if(!root?.contains(document.activeElement)||!document.activeElement?.matches("input,textarea,select"))draw();},60000);
- stops.push(onSnapshot(query(collection(db,"events"),where("active","==",true)),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));eventsReady=true;draw();},()=>{}));
+ stops.push(onSnapshot((calendarAdmin()?collection(db,"events"):query(collection(db,"events"),where("active","==",true))),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));eventsReady=true;draw();},()=>{}));
  const all=collection(db,"helpRequests");
  const qs=admin()?[all]:[query(all,where("status","==","open")),query(all,where("authorId","==",user.uid))];
  const sets=qs.map(()=>new Map());
