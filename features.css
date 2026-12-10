@@ -538,3 +538,6 @@
 .accessible-mode #members-admin .roster-description,.accessible-mode #members-admin .roster-add .section-note{font-size:18px}
 .accessible-mode #members-admin .roster-add-controls{flex-direction:column}
 .accessible-mode #members-admin .roster-add-controls .field{flex:auto;width:100%}
+
+#members-admin .offline-roster-title{flex:1;min-width:0}
+#members-admin .offline-roster-count{flex:none;font-size:12px;font-weight:600;border:1px solid #8799ad40;border-radius:20px;padding:3px 9px;color:inherit}
