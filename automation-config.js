@@ -36,7 +36,6 @@ export function needsAlertRecipients(users,prefs,needs,now){const categories=new
   if(need.status!=="open")return need.status;
   const stamp=centralMinute(now),day=stamp.slice(0,10);
   if(need.eventId){if(!event||event.active!==true)return "canceled";if(event.endsAt&&event.endsAt<=stamp)return "expired";}
-  else if(need.expiresOn&&need.expiresOn<day)return "expired";
-  else if(need.needDate&&need.needDate<day)return "expired";
+  else if((need.expiresOn||need.needDate||"")&&(need.expiresOn||need.needDate)<day)return "expired";
   return "open";
  }
