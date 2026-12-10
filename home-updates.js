@@ -4,7 +4,7 @@ import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds} from "./event-needs-editor.js?v=144";
+import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,notifyNeedChange} from "./event-needs-editor.js?v=208";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let approved=false,needs=new Map(),authorName="";
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
@@ -41,8 +41,8 @@ function minutesOptions(selected=60){
 }
 function endTime(startsAt,minutes){
  if(!validDate(startsAt.slice(0,10))||
-  !/^(?:[01][0-9]|2[0-3]):(?:00|30)$/.test(startsAt.slice(11))||
-  startsAt.length!==16||!durations.includes(minutes))throw Error("Choose a valid date, half-hour start time and duration.");
+  !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(startsAt.slice(11))||
+  startsAt.length!==16||!Number.isInteger(minutes)||minutes<1||minutes>10080)throw Error("Choose a valid date, start time and duration.");
  const start=new Date(startsAt+":00Z");
  if(Number.isNaN(start.getTime())||start.toISOString().slice(0,16)!==startsAt)throw Error("Invalid date or time.");
  return new Date(start.getTime()+minutes*60000).toISOString().slice(0,16);
@@ -75,10 +75,10 @@ function form(kind,item=null,id=""){
  esc(description)+'</textarea></label>'+
  '<label>'+(event?"Event date":"Show announcement through")+
  '<input class="field" type="date" name="date" value="'+esc(date)+'" required></label>'+
- (event?'<label>Start time (Central)<select class="field" name="time">'+timeOptions(time)+'</select></label>'+
- '<label>Duration<select class="field" name="duration">'+minutesOptions(duration)+'</select></label>'+
+ (event?'<label>Start time (Central)<input class="field" type="time" name="time" value="'+esc(time||"09:00")+'" required></label>'+
+ '<label>Duration (minutes)<input class="field" type="number" min="1" max="10080" name="duration" value="'+esc(duration)+'" required></label>'+
  '<label>Location (optional)<input class="field" name="location" maxlength="160" value="'+esc(item?.location||"")+'"></label>'+
- '<p class="section-note">Start times are in 30-minute steps. The event disappears after it ends.</p>':
+ '<p class="section-note">The event disappears from Upcoming Events after it ends.</p>':
  '<p class="section-note">This announcement disappears after the selected date (Central Time).</p>');
  return '<form class="stack update-editor" data-update-form="'+kind+'" data-record-id="'+esc(id)+'">'+
  options+(event?needsEditorMarkup([...needs.entries()].filter(([,n])=>n.eventId===id).map(([id,n])=>({id,...n}))):"")+'<button class="button" type="submit">'+(editing?"Save changes":"Publish "+(event?"event":"announcement"))+'</button></form>';
@@ -200,6 +200,7 @@ async function toggle(kind,id,active){
  const lock=kind+":"+id;if(writing.has(lock))return;writing.add(lock);
  try{
   await updateDoc(doc(db,kind==="event"?"events":"announcements",id),{active});
+  if(kind==="event"){try{await notifyNeedChange("event",id);}catch{notice("Event saved, but volunteer notification could not be queued.",true);return;}}
   store.set(id,{...item,active});
   draw();
   notice((kind==="event"?"Event":"Announcement")+(active?" restored.":" removed."));
@@ -228,8 +229,8 @@ export function mountHomeUpdates(container,user,profile){
  root.addEventListener("click",handleClick);
  const eventForm=root.querySelector('form[data-update-form="event"]:not([data-record-id])');
  if(eventForm){
-   eventForm.elements.namedItem("time").innerHTML=timeOptions();
-   eventForm.elements.namedItem("duration").innerHTML=minutesOptions();bindNeedsEditor(eventForm);
+   eventForm.elements.namedItem("time").value="09:00";
+   eventForm.elements.namedItem("duration").value="60";bindNeedsEditor(eventForm);
  }
  const token=generation;
  for(const [kind,path] of [["event","events"]]){
