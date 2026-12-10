@@ -2,7 +2,7 @@ import {centralMinute} from "./automation-config.js?v=207";
 // Shared event form section. A need remains one helpRequests record, linked by eventId.
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import {auth,db} from "./firebase.js";
-import {collection,doc,writeBatch,serverTimestamp,getDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {collection,doc,writeBatch,serverTimestamp,runTransaction} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categories=["Event Setup & Cleanup","Meals","Groceries & Essentials","Transportation","Errands & Shopping","Home or yard","Home Repairs","Cleaning & Organizing","Moving & Heavy Lifting","Vehicle Help","Childcare","Elderly & Homebound Support","Hospital & Recovery Support","Bereavement Support","Clothing & Household Items","Church Projects & Maintenance","Technology Help","Other"];
 export function needsEditorMarkup(linked=[]){
@@ -28,18 +28,27 @@ export function readNeedDrafts(form){
   return {title,details,category,needTime};
  });
 }
-export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResult}){
+export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResult,before,onSaving}){
  if(drafts.length>8)throw Error("Add up to eight needs per save.");
  if(drafts.length&&(!authorName||authorName.length<2))throw Error("Your member profile needs a display name.");
- const ref=id?doc(db,"events",id):doc(collection(db,"events")),batch=writeBatch(db);
- const before=id?(await getDoc(ref)).data():null;
- if(id&&before?.active===false&&values.endsAt>centralMinute()&&values.startsAt!==before.startsAt){if(!confirm("This event was removed. Restore it and its unfinished volunteer needs with the new date?"))return null;values={...values,active:true};}
+ if(id&&!before)throw Error("Reload the event before editing.");
+ if(id&&before.active===false&&values.endsAt>centralMinute()&&values.startsAt!==before.startsAt){if(!confirm("This event was removed. Restore it and its unfinished volunteer needs with the new date?"))return null;values={...values,active:true};}
  const significant=!!id&&significantEventChange(before,values);
  const notify=significant?await chooseVolunteerNotification():false;
  if(notify===null)return null;
- if(id)batch.update(ref,values);else batch.set(ref,{...values,timeZone:"America/Chicago",active:true,createdBy:uid,createdAt:serverTimestamp()});
- for(const n of drafts)batch.set(doc(collection(db,"helpRequests")),{...n,eventId:ref.id,needDate:values.startsAt.slice(0,10),authorId:uid,authorName,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
- await batch.commit();if(significant)onResult?.(await volunteerNoticeResult("event",ref.id,notify));return ref.id;
+ onSaving?.();
+ const ref=id?doc(db,"events",id):doc(collection(db,"events"));
+ const additions=drafts.map(n=>({ref:doc(collection(db,"helpRequests")),data:{...n,eventId:ref.id,needDate:values.startsAt.slice(0,10),authorId:uid,authorName,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp()}}));
+ if(id){
+  await runTransaction(db,async tx=>{
+   const snap=await tx.get(ref),current=snap.data();
+   if(!snap.exists()||["title","description","location","startsAt","endsAt","active","timeZone"].some(k=>(current[k]??"")!==(before[k]??"")))throw Error("This event changed since you opened it. Reload the event before saving; your changes were not saved.");
+   tx.update(ref,values);for(const n of additions)tx.set(n.ref,n.data);
+  });
+ }else{
+  const batch=writeBatch(db);batch.set(ref,{...values,timeZone:"America/Chicago",active:true,createdBy:uid,createdAt:serverTimestamp()});for(const n of additions)batch.set(n.ref,n.data);await batch.commit();
+ }
+ if(significant)onResult?.(await volunteerNoticeResult("event",ref.id,notify));return ref.id;
 }
 
 export async function notifyNeedChange(type,id){
