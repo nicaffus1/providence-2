@@ -27,14 +27,17 @@ export function readNeedDrafts(form){
   return {title,details,category,needTime};
  });
 }
-export async function saveEventWithNeeds({id,values,drafts,uid,authorName}){
+export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResult}){
  if(drafts.length>8)throw Error("Add up to eight needs per save.");
  if(drafts.length&&(!authorName||authorName.length<2))throw Error("Your member profile needs a display name.");
  const ref=id?doc(db,"events",id):doc(collection(db,"events")),batch=writeBatch(db);
  const before=id?(await getDoc(ref)).data():null;
+ const significant=!!id&&significantEventChange(before,values);
+ const notify=significant?await chooseVolunteerNotification():false;
+ if(notify===null)return null;
  if(id)batch.update(ref,values);else batch.set(ref,{...values,timeZone:"America/Chicago",active:true,createdBy:uid,createdAt:serverTimestamp()});
  for(const n of drafts)batch.set(doc(collection(db,"helpRequests")),{...n,eventId:ref.id,needDate:values.startsAt.slice(0,10),authorId:uid,authorName,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
- await batch.commit();if(id&&significantEventChange(before,values)){try{await notifyNeedChange("event",id);}catch{throw Error("Event saved, but volunteer notification could not be queued.");}}return ref.id;
+ await batch.commit();if(significant)onResult?.(await volunteerNoticeResult("event",ref.id,notify));return ref.id;
 }
 
 export async function notifyNeedChange(type,id){
@@ -44,3 +47,21 @@ export async function notifyNeedChange(type,id){
  return response.json();
 }
 export function significantEventChange(before,after){return ["startsAt","endsAt","location","active"].some(k=>k in after&&before?.[k]!==after[k]);}
+
+let choiceDialog=null;
+export function chooseVolunteerNotification(){
+ if(choiceDialog)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const dialog=document.createElement("dialog");choiceDialog=dialog;dialog.className="account-alert-intro";dialog.setAttribute("aria-labelledby","needNotifyTitle");
+  dialog.innerHTML='<h2 id="needNotifyTitle">Notify volunteers?</h2><p>You are making a significant change. Would you like to notify affected volunteers?</p><button type="button" class="button" data-choice="notify">Save &amp; Notify</button><button type="button" class="button outline" data-choice="silent">Save without notifying</button><button type="button" class="button outline" data-choice="discard">Discard changes</button>';
+  document.body.append(dialog);let settled=false;
+  const finish=value=>{if(settled)return;settled=true;choiceDialog=null;dialog.close();dialog.remove();resolve(value);};
+  dialog.addEventListener("cancel",e=>{e.preventDefault();finish(null);});
+  dialog.addEventListener("click",e=>{const b=e.target.closest("[data-choice]");if(b)finish(b.dataset.choice==="discard"?null:b.dataset.choice==="notify");});
+  try{dialog.showModal();}catch{finish(null);}
+ });
+}
+export async function volunteerNoticeResult(type,id,notify){
+ if(!notify)return "Saved without notifying volunteers.";
+ try{const result=await notifyNeedChange(type,id);return result.queued?"Saved. Volunteer notification queued.":"Saved. No affected volunteers to notify.";}catch{return "Saved, but volunteer notification could not be confirmed. Do not repeat the edit just to resend.";}
+}
