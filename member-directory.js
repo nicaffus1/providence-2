@@ -18,7 +18,7 @@ function draw(){
  '<label class="resource-publish"><input type="checkbox" name="showEmail" '+(mine?.showEmail?"checked":"")+'> Show my email to other approved members</label>'+
  '<label class="resource-publish"><input type="checkbox" name="visible" '+(mine?.visible?"checked":"")+'> Share my selected contact details in the directory</label>'+
  '<button class="button" type="submit">Save my preferences</button><p role="status" class="section-note"></p></form></details></div>'+
- '<section class="card compact-directory" id="directoryRoster"><p class="section-note" data-directory-count></p><input class="field" type="search" data-directory-search placeholder="Search members" aria-label="Search members" value="'+esc(searchText)+'"><div data-directory-list></div><div class="directory-pager" data-directory-pager></div></section>'));
+ '<section class="card compact-directory" id="directoryRoster"><p class="section-note" data-directory-count></p><input class="field" type="search" data-directory-search placeholder="Search members" aria-label="Search members" value="'+esc(searchText)+'"><div data-directory-list></div><div class="directory-pager" data-directory-pager></div></section>');
  drawRoster();
  const input=root.querySelector("[data-directory-search]");if(input)input.oninput=()=>{searchText=input.value;page=0;expanded="";drawRoster();};
  root.querySelector("#directoryForm")?.addEventListener("submit",save);
