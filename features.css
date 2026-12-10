@@ -466,3 +466,7 @@
 [data-tab="connect"] .glyph{position:relative}
 .connect-nav-unread{position:absolute;top:0;right:-5px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--nav-bg,#142334);pointer-events:none}
 .connect-nav-unread[hidden]{display:none!important}
+
+/* Older messages are a quiet contextual link, never a primary action. */
+.connect-older-link{display:block;margin:4px auto 0;padding:3px 8px;border:0;background:none;color:inherit;opacity:.75;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.connect-older-link[hidden]{display:none!important}
