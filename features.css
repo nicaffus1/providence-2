@@ -579,3 +579,8 @@
 #screen .compact-home .home-facebook-post p{font-size:15px;line-height:1.55}
 .accessible-mode #screen .compact-home .home-post-copy strong,.accessible-mode #screen .compact-home .home-facebook-post p{font-size:18px}
 .accessible-mode #screen .compact-home .home-post-copy strong{-webkit-line-clamp:6}
+
+/* Separate the event section heading from individual event titles. */
+#screen .home-upcoming-events .home-heading{padding-bottom:8px;margin-bottom:3px;border-bottom:1px solid #8799ad40}
+#screen .home-upcoming-events .home-event-summary-copy>.itemtitle{color:#236b7a;font-weight:600}
+.dark-mode #screen .home-upcoming-events .home-event-summary-copy>.itemtitle{color:#a1e4ed}
