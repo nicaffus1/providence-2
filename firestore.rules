@@ -59,8 +59,7 @@ service cloud.firestore {
         && request.resource.data.displayName.size() <= 80
         && request.resource.data.createdAt == request.time;
 
-      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 12 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','sermons','groups','hymns','worship','nursery','cc','needs','calendar']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && (request.resource.data.status != 'removed' ||
-        (resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])));
+      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 12 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','sermons','groups','hymns','worship','nursery','cc','needs','calendar']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && resource.data.status != 'removed' && request.resource.data.status != 'removed';
       allow delete: if false;
     }
 
