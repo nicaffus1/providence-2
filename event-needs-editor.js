@@ -32,6 +32,7 @@ export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResu
  if(drafts.length&&(!authorName||authorName.length<2))throw Error("Your member profile needs a display name.");
  const ref=id?doc(db,"events",id):doc(collection(db,"events")),batch=writeBatch(db);
  const before=id?(await getDoc(ref)).data():null;
+ if(id&&before?.active===false&&values.endsAt>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).replace(" ","T")&&values.startsAt!==before.startsAt){if(!confirm("This event was removed. Restore it and its unfinished volunteer needs with the new date?"))return null;values={...values,active:true};}
  const significant=!!id&&significantEventChange(before,values);
  const notify=significant?await chooseVolunteerNotification():false;
  if(notify===null)return null;
