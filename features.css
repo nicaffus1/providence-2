@@ -556,3 +556,26 @@
 #screen .account-avatar-actions:focus-within .account-avatar-choose{outline:2px solid #168a94;outline-offset:2px}
 #screen .account-avatar-actions:has(input:disabled) .account-avatar-choose{opacity:.5;cursor:default}
 #screen .account-avatar-actions [hidden],#screen [data-avatar-status]:empty{display:none!important}
+
+/* Home: tighter event rhythm without reducing type sizes; more readable Facebook previews. */
+#screen .compact-home .home-upcoming-events{padding:10px 14px}
+#screen .home-upcoming-events .home-heading{margin:0 0 2px;gap:8px}
+#screen .home-upcoming-events details.home-event-entry{padding:4px 0;margin:0}
+#screen .home-upcoming-events .home-event-summary{min-height:44px;gap:8px}
+#screen .home-upcoming-events .home-event-summary-copy{gap:1px}
+#screen .home-upcoming-events .home-event-expanded{padding-top:4px}
+#screen .home-upcoming-events .home-history{margin:2px 0 0;padding-top:4px}
+#screen .home-upcoming-events #home-event-history:empty{display:none}
+#screen .home-upcoming-events .empty-update{padding:3px 0;margin:0}
+#screen .compact-home .home-facebook-section{padding:14px}
+#screen .compact-home .home-facebook-section .home-heading{margin-bottom:8px}
+#screen .compact-home .home-facebook-post>summary{padding:12px 0}
+#screen .compact-home .home-post-preview{align-items:flex-start;gap:12px}
+#screen .compact-home .home-post-thumb{width:clamp(80px,24%,128px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:8px}
+#screen .compact-home .home-post-copy{gap:5px}
+#screen .compact-home .home-post-copy strong{font-size:15px;font-weight:500;line-height:1.5;-webkit-line-clamp:5;white-space:pre-line}
+#screen .compact-home .home-post-copy time{font-size:12px}
+#screen .compact-home .home-post-arrow{align-self:center}
+#screen .compact-home .home-facebook-post p{font-size:15px;line-height:1.55}
+.accessible-mode #screen .compact-home .home-post-copy strong,.accessible-mode #screen .compact-home .home-facebook-post p{font-size:18px}
+.accessible-mode #screen .compact-home .home-post-copy strong{-webkit-line-clamp:6}
