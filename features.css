@@ -510,3 +510,31 @@
 #screen .connect-select-all[aria-pressed=true]{border-color:var(--connect-accent);background:var(--connect-tint);color:var(--connect-accent)}
 #screen .connect-select-all[aria-pressed=true] span::before{content:"✓ ";font-weight:700}
 #screen .connect-select-all:disabled{opacity:.5;cursor:default}
+
+/* Church Roster: clear separation between browsing and adding members. */
+#members-admin .full-member-roster{padding:15px 16px}
+#members-admin .full-member-roster>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:32px;font-size:17px;font-weight:700}
+#members-admin .full-member-roster>summary::-webkit-details-marker{display:none}
+#members-admin .full-member-roster>summary::marker{content:""}
+#members-admin .roster-chevron{flex:none;opacity:.7}
+#members-admin .full-member-roster[open]>summary .roster-chevron{transform:rotate(180deg)}
+#members-admin .roster-body{display:grid;gap:18px;padding-top:12px}
+#members-admin .roster-description{font-size:13px;line-height:1.55;margin:0}
+#members-admin .roster-list-disclosure{border:1px solid #8799ad40;border-radius:10px;padding:0 12px}
+#members-admin .roster-list-disclosure>summary{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;font-weight:600}
+#members-admin .roster-list-disclosure>summary::-webkit-details-marker{display:none}
+#members-admin .roster-list-disclosure>summary::after{content:"›";font-size:19px;opacity:.75}
+#members-admin .roster-list-disclosure[open]>summary::after{transform:rotate(90deg)}
+#members-admin #all-roster-count{margin-left:auto;font-size:12px;font-weight:400}
+#members-admin #all-roster-members p{border-top:1px solid #8799ad30;padding:10px 0;margin:0;font-size:14px}
+#members-admin #all-roster-members small{font-size:12px;opacity:.8;overflow-wrap:anywhere}
+#members-admin .roster-add{display:grid;gap:8px;border-top:1px solid #8799ad40;padding-top:16px}
+#members-admin .roster-add h3{font-size:15px;margin:0;font-weight:650}
+#members-admin .roster-add .section-note{font-size:12px;margin:0 0 3px}
+#members-admin .roster-add label{font-size:13px;font-weight:600}
+#members-admin .roster-add-controls{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+#members-admin .roster-add-controls .field{flex:1 1 170px;min-width:0;width:auto;margin:0;font-size:14px}
+#members-admin .roster-add-controls .button{margin:0;min-height:44px;font-size:14px;padding:9px 13px}
+.accessible-mode #members-admin .roster-description,.accessible-mode #members-admin .roster-add .section-note{font-size:18px}
+.accessible-mode #members-admin .roster-add-controls{flex-direction:column}
+.accessible-mode #members-admin .roster-add-controls .field{flex:auto;width:100%}
