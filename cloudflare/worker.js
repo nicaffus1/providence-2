@@ -1,7 +1,7 @@
 import {full,permittedScopes,canAccessGroup,canChangeGroup,legacyId} from "../group-access.js";
 import {scopes,allowed,scopedRecipientIds} from "../ministry-permissions.js";
 import {noticeRoute,rosterRoute,nurseryRoute,validDate,weekday,roleId} from "../church-workflows.js";
-import {scheduledAutomations,dispatchQueuedNotice,commitFirestore} from "./automations.js";
+import {scheduledAutomations,dispatchQueuedNotice,commitFirestore,queuedNoticeWrites} from "./automations.js";
 import {saveConnectMessage} from "./connect-notices.js";
 import {settings} from "../automation-config.js";
 import {createRemoteJWKSet,jwtVerify,importPKCS8,SignJWT} from "jose";
@@ -395,8 +395,33 @@ async function facebookPostsResponse(env,origin){
  }
 }
 
+
+// Poll the existing authorized public church feed; do not notify for historical posts.
+async function pollFacebookNotifications(controller,env){
+ const now=new Date(controller.scheduledTime);
+ const response=await fetch("https://pmbc-push-sender.nicholasleewheeler.workers.dev/facebook-posts",{headers:{Origin:ORIGIN},signal:AbortSignal.timeout(10000)});
+ if(!response.ok)return;
+ const feed=await response.json();
+ if(!feed.connected||!Array.isArray(feed.posts))return;
+ const access=await serviceAccess(env),path="automationState/facebook",state=await optionalDoc(access,path);
+ const docName=p=>DATABASE.split("/v1/")[1]+"/"+p;
+ const watermark=field(state,"since");
+ if(!watermark){
+  await commitFirestore(DATABASE,access,[{update:{name:docName(path),fields:{since:{stringValue:now.toISOString()}}},currentDocument:{exists:false}}]);
+  return;
+ }
+ const posts=feed.posts.filter(p=>typeof p.id==="string"&&/^[0-9_]{5,65}$/.test(p.id)&&Number.isFinite(Date.parse(p.createdAt))&&Date.parse(p.createdAt)>Date.parse(watermark)&&Date.parse(p.createdAt)<=now.getTime()).sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt));
+ for(const post of posts){
+  const id="auto-facebook-"+post.id;
+  const notice={title:"New church update",body:String(post.message||"Providence shared a new photo or update.").trim().slice(0,500)||"Providence shared a new update.",kind:"general",linkTab:"home",audience:"members",active:true,createdBy:"system"};
+  if(!await commitFirestore(DATABASE,access,queuedNoticeWrites(docName,id,notice,"facebookPost",now))&&!await optionalDoc(access,"notifications/"+id))throw Error("Facebook notification could not be queued");
+ }
+ // Keep the watermark at the newest observed post, not the poll time (the feed is cached).
+ if(posts.length){const since=new Date(Math.max(...posts.map(p=>Date.parse(p.createdAt)))).toISOString();await commitFirestore(DATABASE,access,[{update:{name:docName(path),fields:{since:{stringValue:since}}},updateMask:{fieldPaths:["since"]},currentDocument:{updateTime:state.updateTime}}]);}
+}
+
 export default{
- async scheduled(controller,env){await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
+ async scheduled(controller,env){try{await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
  async fetch(request,env,context){
   const origin=request.headers.get("Origin")||"";
   if(request.method==="OPTIONS"){
