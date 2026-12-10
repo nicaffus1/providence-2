@@ -451,6 +451,21 @@ async function needChangeNotice(access,uid,profile,input){
  return {queued:true,noticeId};
 }
 
+
+async function deleteArchivedEvent(access,profile,input){
+ if(field(profile,"role")!=="admin")throw deny("Only the main administrator can permanently delete events.");
+ const id=input.id;if(typeof id!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw deny("Invalid event.",400);
+ const event=await optionalDoc(access,"events/"+encode(id));
+ if(!event)throw deny("Event no longer exists.",404);
+ if(field(event,"active")!==false)throw deny("Remove the event before permanently deleting it.",409);
+ const linked=await queryDocs(access,{from:[{collectionId:"helpRequests"}],where:{fieldFilter:{field:{fieldPath:"eventId"},op:"EQUAL",value:{stringValue:id}}},limit:1});
+ if(linked.length)throw deny("This event has linked Church Needs. Keep it archived to preserve volunteer history.",409);
+ if(!event.updateTime)throw Error("Event version unavailable.");
+ const deleted=await commitFirestore(DATABASE,access,[{delete:event.name,currentDocument:{updateTime:event.updateTime}}]);
+ if(!deleted)throw deny("Event changed. Refresh and try again.",409);
+ return {deleted:true};
+}
+
 export default{
  async scheduled(controller,env){try{await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
  async fetch(request,env,context){
@@ -467,7 +482,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -477,6 +492,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
+   if(path==="/event-delete")return cors(json(await deleteArchivedEvent(access,profile,input)),origin);
    if(path==="/need-change"){const result=await needChangeNotice(access,uid,profile,input);if(result.noticeId)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>console.warn("Volunteer delivery deferred",result.noticeId)));return cors(json(result),origin);}
    if(path==="/connect-message"){
     const result=await saveConnectMessage(access,uid,input,{DATABASE,optionalDoc,commit:commitFirestore});
