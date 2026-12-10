@@ -1,3 +1,4 @@
+import {offerVolunteerPhoneAlerts} from "./push-client.js?v=211";
 import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=210";
 // A practical, members-only help board with private volunteer responses.
 import {db} from "./firebase.js";
@@ -94,7 +95,7 @@ async function toggleOffer(id){
  const ref=doc(db,"helpRequests",id,"offers",user.uid);
  try{
   if((responses.get(id)||[]).some(x=>x.memberId===user.uid))await deleteDoc(ref);
-  else await setDoc(ref,{memberId:user.uid,memberName:profile.displayName||"Church Member",createdAt:serverTimestamp()});
+  else {const uid=user.uid;await setDoc(ref,{memberId:uid,memberName:profile.displayName||"Church Member",createdAt:serverTimestamp()});void offerVolunteerPhoneAlerts(uid);}
   message="Your response was updated.";draw();
  }catch(err){message="Could not update response: "+(err.code||"check access");draw();}
 }
