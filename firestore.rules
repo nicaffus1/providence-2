@@ -679,13 +679,67 @@ service cloud.firestore {
     // Member help board; offers are only visible to the requester, admins, or the volunteer.
     match /helpRequests/{requestId} {
       function validHelp(data) {
-        return data.keys().hasOnly(['title','details','category','authorId','authorName','status','createdAt','updatedAt','needDate','needTime','eventId'])
+        return data.keys().hasOnly(['title','details','category','authorId','authorName','status','createdAt','updatedAt','needDate','needTime','eventId','expiresOn'])
           && data.keys().hasAll(['title','details','category','authorId','authorName','status','createdAt','updatedAt'])
           && data.get('eventId','') is string
           && (data.get('eventId','') == '' || data.eventId.matches('^[A-Za-z0-9_-]{1,128}$'))
           && data.get('needDate','') is string && data.get('needTime','') is string
           && (data.get('needDate','') == '' || data.needDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'))
           && (data.get('needTime','') == '' || (data.get('needDate','') != '' && data.needTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+          && data.get('expiresOn','') is string
+          && (data.get('expiresOn','') == '' || data.expiresOn.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) && data.title.size() >= 3 && data.title.size() <= 120
+          && data.details is string && data.details.size() >= 5 && data.details.size() <= 800
+          && data.category in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']
+          && data.authorId is string && data.authorName is string
+          && data.authorName.size() >= 2 && data.authorName.size() <= 80
+          && data.status in ['open','completed','canceled']
+          && data.createdAt is timestamp && data.updatedAt == request.time;
+      }
+      function eventOwner(data) {
+        return data.get('eventId','') != '' &&
+          exists(/databases/$(database)/documents/events/$(data.eventId)) &&
+          get(/databases/$(database)/documents/events/$(data.eventId)).data.createdBy == request.auth.uid;
+      }
+      function canManageNeed(data) {
+        return approvedMember() && (data.authorId == request.auth.uid || canEditPage('needs') || eventOwner(data));
+      }
+      allow get, list: if approvedMember() &&
+        (resource.data.status == 'open' || resource.data.authorId == request.auth.uid || canEditPage('needs') || eventOwner(resource.data));
+      allow create: if approvedMember() && validHelp(request.resource.data)
+        && (request.resource.data.get('eventId','') == '' ||
+          (existsAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)) &&
+           getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.active == true))
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName == get(userPath(request.auth.uid)).data.displayName
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      allow update: if canManageNeed(resource.data)
+        && validHelp(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','details','category','needDate','needTime','expiresOn','status','updatedAt'])
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /offers/{memberId} {
+        function parentHelp() {
+          return get(/databases/$(database)/documents/helpRequests/$(requestId)).data;
+        }
+        allow get, list: if approvedMember() &&
+          (request.auth.uid == memberId || canManageNeed(parentHelp()));
+        allow create: if approvedMember()
+          && request.auth.uid == memberId
+          && parentHelp().status == 'open'
+          && (parentHelp().get('eventId','') == '' || (exists(/databases/$(database)/documents/events/$(parentHelp().eventId)) && get(/databases/$(database)/documents/events/$(parentHelp().eventId)).data.active == true))
+          && request.resource.data.keys().hasOnly(['memberId','memberName','createdAt'])
+          && request.resource.data.keys().hasAll(['memberId','memberName','createdAt'])
+          && request.resource.data.memberId == request.auth.uid
+          && request.resource.data.memberName == get(userPath(request.auth.uid)).data.displayName
+          && request.resource.data.createdAt == request.time;
+        allow delete: if approvedMember() && request.auth.uid == memberId;
+        allow update: if false;
+      }
+    }
+
+))
           && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
           && data.details is string && data.details.size() >= 5 && data.details.size() <= 800
           && data.category in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']
