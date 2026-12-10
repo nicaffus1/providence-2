@@ -1,3 +1,4 @@
+import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import { auth, db } from "./firebase.js";
 import { rosterDefinitions, preferenceGroups, nextService } from "./sunday-roster.js?v=131";
 import { sendPhonePush } from "./notifications.js?v=131";
@@ -55,11 +56,28 @@ export async function mountMembers(root) {
   }
   root.querySelector("#roster-count").textContent=members.size+" approved members";
   rosterList.replaceChildren();
-  const entries=manual.docs.map(d=>({name:d.data().name})).sort((a,b)=>a.name.localeCompare(b.name));
-  for(const p of entries){const row=document.createElement("p"),label=document.createElement("strong"),detail=document.createElement("small");label.textContent=p.name;detail.textContent="No app account";row.append(label,document.createElement("br"),detail);rosterList.append(row);}
-  if(!entries.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No offline members added yet.";rosterList.append(empty);}
-  root.querySelector("#all-roster-count").textContent=entries.length+(entries.length===1?" offline member":" offline members");
-  root.querySelector("#offline-roster-count").textContent=String(entries.length);
+  const entries=manual.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.name.localeCompare(b.name));
+  const active=entries.filter(p=>!p.archived),archived=entries.filter(p=>p.archived);
+  function button(label,action){const b=document.createElement("button");b.type="button";b.className="button outline";b.textContent=label;b.onclick=()=>run(action);return b;}
+  async function offlineAction(p,action,extra={}){const response=await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/offline-member",{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"content-type":"application/json"},body:JSON.stringify({id:p.id,action,...extra})});const result=await response.json();if(!response.ok)throw Error(result.error||"Offline member action failed.");return result;}
+  const describe=c=>c.regular+" regular worship, "+c.substitutes+" upcoming substitutes, "+c.nursery+" upcoming nursery / CC assignments.";
+  function renderOffline(p,container){
+   const row=document.createElement("details"),head=document.createElement("summary"),detail=document.createElement("p"),actions=document.createElement("div");
+   row.className="directory-admin-row";head.textContent=p.name;detail.className="section-note";detail.textContent=p.linkedUid?"Linked to "+(members.get(p.linkedUid)?.displayName||"registered account"):p.archived?"Archived":"No app account";actions.className="directory-admin-actions";row.append(head,detail,actions);
+   if(!p.archived){
+    const input=document.createElement("input");input.className="field";input.value=p.name;input.maxLength=80;input.setAttribute("aria-label","Offline member name");row.append(input);
+    row.append(button("Save name",async()=>{const name=input.value.trim();if(name===p.name)return;if(!name||name.length>80)throw Error("Enter a valid name.");await offlineAction(p,"rename",{name});await refresh();feedback.textContent="Name and current serving assignments updated."; }));
+    actions.append(button("View assignments",async()=>{const result=await offlineAction(p,"inspect");detail.textContent=describe(result.counts);}));
+    actions.append(button("Archive",async()=>{if(!confirm("Archive "+p.name+"? Current assignments must be reassigned first."))return;await offlineAction(p,"archive");await refresh();feedback.textContent="Offline member archived."; }));
+    const link=document.createElement("details"),summary=document.createElement("summary"),select=document.createElement("select"),note=document.createElement("p");summary.textContent="Link registered account";select.className="field";select.setAttribute("aria-label","Registered account to link");select.append(option("","Choose registered member"));for(const [id,m] of members)select.append(option(id,(m.displayName||id)+(m.email?" · "+m.email:"")));note.className="section-note";note.textContent="Only link the same person. Current and future assignments transfer; past records remain unchanged.";link.append(summary,note,select,button("Link account",async()=>{const target=select.value;if(!members.has(target))throw Error("Choose a registered member.");if(!confirm("Link "+p.name+" to "+members.get(target).displayName+"? This transfers current and future assignments and archives the offline entry. This cannot be automatically undone."))return;const result=await offlineAction(p,"link",{target});await refresh();feedback.textContent="Account linked. "+describe(result.counts);}));row.append(link);
+   }else if(!p.linkedUid)actions.append(button("Restore",async()=>{await offlineAction(p,"restore");await refresh();feedback.textContent="Offline member restored.";}));
+   container.append(row);
+  }
+  for(const p of active)renderOffline(p,rosterList);
+  if(!active.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No active offline members.";rosterList.append(empty);}
+  if(archived.length){const archive=document.createElement("details"),heading=document.createElement("summary");heading.textContent="Archived / linked members ("+archived.length+")";archive.append(heading);for(const p of archived)renderOffline(p,archive);rosterList.append(archive);}
+  root.querySelector("#all-roster-count").textContent=active.length+(active.length===1?" offline member":" offline members");
+  root.querySelector("#offline-roster-count").textContent=String(active.length);
   if(members.has(selectedId))member.value=selectedId;else expanded="";member.onchange();drawDirectory();drawPending();
  }
  async function run(action){
@@ -75,7 +93,7 @@ export async function mountMembers(root) {
   if(!name||name.length>80)throw Error("Enter a name (up to 80 characters).");
   const existing=await getDocs(collection(db,"rosterMembers"));
   const normalized=name.toLowerCase();
-  if(existing.docs.some(d=>d.data().name.toLowerCase()===normalized)||[...members.values()].some(p=>(p.displayName||"").trim().toLowerCase()===normalized))throw Error("A member with that name already exists.");
+  if(existing.docs.some(d=>!d.data().archived&&d.data().name.toLowerCase()===normalized)||[...members.values()].some(p=>(p.displayName||"").trim().toLowerCase()===normalized))throw Error("A member with that name already exists.");
   await addDoc(collection(db,"rosterMembers"),{name});
   rosterName.value="";await refresh();feedback.textContent="Scheduling member added.";
  });
