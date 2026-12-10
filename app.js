@@ -1,5 +1,5 @@
-import {mountConnect} from "./connect.js?v=173";
-let stopConnect=()=>{};
+import {mountConnect,watchConnectUnread} from "./connect.js?v=182";
+let stopConnect=()=>{},stopConnectUnread=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js?v=151";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=173";
@@ -429,6 +429,7 @@ async function notifyMembershipRequest(current){
  for(let i=0;i<20;i++){const response=await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/membership-request",{method:"POST",headers:{Authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({offset})});const report=await response.json();if(response.status===409&&report.done)return;if(!response.ok)throw Error(report.error||"Membership alert unavailable");if(report.done||report.nextOffset==null)return;offset=report.nextOffset;}
 }
 async function refreshProfile(current){
+ stopConnectUnread();stopConnectUnread=()=>{};
  if(!current){user=null;profile=null;render();return}
  user=current;
  try {
@@ -436,6 +437,7 @@ async function refreshProfile(current){
   profile=snapshot.exists()?snapshot.data():null;
   if(!profile) accountError="Your account has no membership record. Ask an administrator to check setup.";
  }catch(err){profile=null;accountError=humanError(err)}
+ stopConnectUnread=watchConnectUnread(current,profile);
  render();
 }
 async function loadReview() {
