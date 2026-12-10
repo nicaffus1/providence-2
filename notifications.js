@@ -3,7 +3,7 @@
 import {noticeRoute} from "./church-workflows.js";
 import { auth,db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
-import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=152";
+import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=211";
 import {
  collection,doc,addDoc,setDoc,onSnapshot,serverTimestamp,updateDoc,query,where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
