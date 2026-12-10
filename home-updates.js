@@ -4,7 +4,7 @@ import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=209";
+import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=210";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let approved=false,needs=new Map(),authorName="";
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
