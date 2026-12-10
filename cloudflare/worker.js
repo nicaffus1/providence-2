@@ -521,6 +521,55 @@ async function offlineMemberAction(access,profile,input){
  return {saved:true,counts};
 }
 
+
+async function registeredMemberAction(access,actor,profile,input){
+ if(field(profile,"role")!=="admin")throw deny("Administrator access required.");
+ const {id,action}=input;
+ if(typeof id!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(id)||!["inspect","remove","restore"].includes(action))throw deny("Invalid member action.",400);
+ if(id===actor)throw deny("You cannot remove your own administrator access.",409);
+ const person=await optionalDoc(access,"users/"+encode(id));
+ if(!person)throw deny("Member not found.",404);
+ const str=stringValue=>({stringValue}),bool=booleanValue=>({booleanValue});
+ const patch=(d,fields)=>({update:{name:d.name,fields},updateMask:{fieldPaths:Object.keys(fields)},currentDocument:{updateTime:d.updateTime}});
+ const del=d=>({delete:d.name,currentDocument:{updateTime:d.updateTime}});
+ const filter=(key,value,op="EQUAL")=>({fieldFilter:{field:{fieldPath:key},op,value:str(value)}});
+ const query=(collectionId,where,allDescendants=false)=>queryDocs(access,{from:[{collectionId,...(allDescendants?{allDescendants:true}:{})}],...(where?{where}:{})});
+ if(action==="restore"&&field(person,"status")!=="removed")throw deny("Choose a removed member.",409);
+ if(action!=="restore"&&field(person,"status")!=="approved")throw deny("Choose an approved member.",409);
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ const today=parts.year+"-"+parts.month+"-"+parts.day;
+ const [regular,weekly,months,groups,backups,requests,offers,directory,prefs,alerts,tokens]=await Promise.all([
+ query("sundayRoles",filter("uid",id)),query("roles",filter("substituteUid",id),true),query("nurseryMonths"),query("contactGroups"),query("sundayBackups"),query("sundayRequests",filter("uid",id)),query("offers",filter("memberId",id),true),optionalDoc(access,"memberDirectory/"+encode(id)),optionalDoc(access,"substitutePreferences/"+encode(id)),optionalDoc(access,"volunteerAlertPreferences/"+encode(id)),firestore(DATABASE+"/users/"+encode(id)+":runQuery",access,"POST",{structuredQuery:{from:[{collectionId:"pushTokens"}]}})
+ ]);
+ const futureWeeks=weekly.filter(d=>{const m=d.name.match(/\/sundayWeeks\/([^/]+)\/roles\/[^/]+$/);return m&&m[1]>=today;});
+ const slotMatches=months.flatMap(d=>Object.entries(d.fields?.slots?.mapValue?.fields||{}).filter(([k,v])=>k.slice(0,10)>=today&&v.mapValue?.fields?.uid?.stringValue===id).map(([k])=>({date:k,doc:d})));
+ const groupMatches=groups.filter(d=>strings(d,"memberIds").includes(id)||strings(d,"leaderIds").includes(id));
+ const backupMatches=backups.filter(d=>strings(d,"uids").includes(id));
+ const pending=requests.filter(d=>field(d,"status")==="pending"&&field(d,"date")>=today);
+ const activeOffers=[];
+ for(const o of offers){
+  const m=o.name.match(/\/helpRequests\/([^/]+)\/offers\/[^/]+$/);if(!m)continue;
+  const need=await optionalDoc(access,"helpRequests/"+encode(m[1]));if(field(need,"status")!=="open")continue;
+  const eventId=field(need,"eventId"),event=eventId?await optionalDoc(access,"events/"+encode(eventId)):null;
+  const end=field(event,"endsAt"),date=field(need,"expiresOn")||field(need,"needDate");
+  if(eventId?field(event,"active")===true&&(!end||end>=today):!date||date>=today)activeOffers.push(o);
+ }
+ const counts={regular:regular.length,substitutes:futureWeeks.length,nursery:slotMatches.length,needs:activeOffers.length,groups:groupMatches.length,approvals:backupMatches.length,pending:pending.length};
+ if(action==="inspect")return {counts};
+ if(action==="remove"&&JSON.stringify(input.counts)!==JSON.stringify(counts))throw deny("Assignments changed. Review the updated removal preview.",409);
+ const writes=[patch(person,{status:str(action==="restore"?"approved":"removed"),role:str("member"),pagePermissions:arr([])})];
+ for(const d of regular)writes.push(patch(d,{uid:str(""),name:str("")}));
+ for(const d of futureWeeks)writes.push(patch(d,{unavailable:bool(true),substituteUid:str(""),substituteName:str("")}));
+ for(const d of new Set(slotMatches.map(x=>x.doc))){const slots=structuredClone(d.fields.slots);for(const x of slotMatches.filter(x=>x.doc===d))delete slots.mapValue.fields[x.date];writes.push(patch(d,{slots}));}
+ for(const d of groupMatches){const fields={memberIds:arr(strings(d,"memberIds").filter(x=>x!==id))};if(d.fields?.leaderIds)fields.leaderIds=arr(strings(d,"leaderIds").filter(x=>x!==id));writes.push(patch(d,fields));}
+ for(const d of backupMatches)writes.push(patch(d,{uids:arr(strings(d,"uids").filter(x=>x!==id))}));
+ for(const d of pending)writes.push(patch(d,{status:str("declined")}));
+ for(const d of [...activeOffers,directory,prefs,alerts,...tokens.flatMap(x=>x.document?[x.document]:[])].filter(Boolean))writes.push(del(d));
+ if(writes.length>450)throw deny("Too many records to safely update at once. Contact the administrator.",409);
+ if(!await commitFirestore(DATABASE,access,writes))throw deny("A record changed. Review and try again.",409);
+ return {saved:true,counts};
+}
+
 export default{
  async scheduled(controller,env){try{await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
  async fetch(request,env,context){
@@ -537,7 +586,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -547,6 +596,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
+   if(path==="/registered-member")return cors(json(await registeredMemberAction(access,uid,profile,input)),origin);
    if(path==="/offline-member")return cors(json(await offlineMemberAction(access,profile,input)),origin);
    if(path==="/event-delete")return cors(json(await deleteArchivedEvent(access,profile,input)),origin);
    if(path==="/need-change"){const result=await needChangeNotice(access,uid,profile,input);if(result.noticeId)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>console.warn("Volunteer delivery deferred",result.noticeId)));return cors(json(result),origin);}
