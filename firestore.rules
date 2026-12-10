@@ -857,7 +857,7 @@ service cloud.firestore {
     function rosterPerson(uid, name) {
       return uid is string && name is string &&
         ((uid == '' && name == '') ||
-          (uid.matches('^roster:[A-Za-z0-9]+$') && exists(rosterEntryPath(uid)) && get(rosterEntryPath(uid)).data.name == name) ||
+          (uid.matches('^roster:[A-Za-z0-9]+$') && exists(rosterEntryPath(uid)) && get(rosterEntryPath(uid)).data.get('archived',false) == false && get(rosterEntryPath(uid)).data.name == name) ||
           (uid != '' && exists(userPath(uid)) &&
             get(userPath(uid)).data.status == 'approved' &&
             get(userPath(uid)).data.displayName == name));
