@@ -2,13 +2,14 @@ import {mountGroupRequests} from "./group-requests.js?v=173";
 import {db} from "./firebase.js";
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import {
-  collection, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, where
+  collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, startAfter, where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[char]));
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 25;
+const MAX_LOADED_MESSAGES = 100;
 const INBOX_PAGE = 25;
 const MAX_RECIPIENTS = 25;
 const icons = {
@@ -66,12 +67,13 @@ export function mountConnect(root, user, profile) {
   const people = new Map(), groups = new Map(), direct = new Map(), groupActivity = new Map();
   const receipts = new Map(), savingReceipts = new Map();
   let loading = true, rosterFailed = false, inboxFailed = false;
-  let current = null, stopMessages = null, messageLimit = PAGE_SIZE;
+  let current = null, stopMessages = null;
   let filter = "all", composeMode = "", active = true, visibleCount = INBOX_PAGE;
   let announcementBusy = false;
   const selected = new Set(), previews = new Map();
   let messages = [], listening = false, sentBusy = false, threadVersion = 0;
   let hasOlder=false, previousTop=0, restoringHistory=false;
+  let messageDocs=[], latestDocs=[], latestHasOlder=false, historyMode=false, loadingOlder=false, historyEpoch=0;
 
   root.innerHTML = `
     <section data-connect-inbox aria-label="Message inbox">
@@ -265,6 +267,7 @@ export function mountConnect(root, user, profile) {
   }
 
   function markRead() {
+    if(historyMode)return;
     const latest = messages.at(-1)?.sentAt;
     if (!latest || !current || document.visibilityState === "hidden") return;
     const key = current.kind+"-"+current.id;
@@ -282,16 +285,19 @@ export function mountConnect(root, user, profile) {
     hasOlder=hasMore;
     const older=thread.querySelector("[data-connect-older]");
     const oldHeight=history.scrollHeight,oldTop=history.scrollTop;
-    older.hidden=true;
+    const anchor=[...history.querySelectorAll("[data-message-id]")].find(el=>el.offsetTop+el.offsetHeight>=history.scrollTop+history.offsetTop);
+    const anchorId=anchor?.dataset.messageId,anchorY=anchor?.getBoundingClientRect().top;
+    older.hidden=!(hasMore&&historyMode&&history.scrollTop<=32);
+    thread.querySelector("[data-connect-latest]").hidden=!historyMode;
     const follow = !history.children.length || history.scrollHeight-history.scrollTop-history.clientHeight < 72;
-    history.innerHTML = messages.length ? messages.map(message=>{
+    history.innerHTML = messages.length ? messages.map((message,index)=>{
       const author = message.sender===uid?"You":people.get(message.sender)?.name||"Church member";
-      return `<article class="connect-message ${message.sender===uid?"connect-message-own":""}">
+      return `<article data-message-id="${escape(messageDocs[index]?.id||"")}" class="connect-message ${message.sender===uid?"connect-message-own":""}">
         <small>${message.kind==="announcement"?"Announcement · ":""}${escape(author)}${message.sentAt?" · "+escape(dateLabel(message.sentAt)):""}</small>
         <p>${escape(message.text)}</p>
       </article>`;
     }).join("") : '<p class="section-note">No messages yet.</p>';
-    if(restoringHistory){history.scrollTop=oldTop+history.scrollHeight-oldHeight;restoringHistory=false;}else if(follow)history.scrollTop=history.scrollHeight;
+    if(restoringHistory){const match=[...history.querySelectorAll("[data-message-id]")].find(el=>el.dataset.messageId===anchorId);history.scrollTop=match&&anchorY!=null?history.scrollTop+match.getBoundingClientRect().top-anchorY:Math.max(0,oldTop+history.scrollHeight-oldHeight);restoringHistory=false;}else if(follow)history.scrollTop=history.scrollHeight;
     previousTop=history.scrollTop;
     markRead();
   }
@@ -301,10 +307,12 @@ export function mountConnect(root, user, profile) {
     listening = true;
     const version = threadVersion;
     const ref = collection(parentRef(current),"messages");
-    stopMessages = onSnapshot(query(ref,orderBy("sentAt","desc"),limit(messageLimit+1)), snapshot=>{
+    stopMessages = onSnapshot(query(ref,orderBy("sentAt","desc"),limit(PAGE_SIZE+1)), snapshot=>{
       if (!active || version!==threadVersion) return;
-      messages = snapshot.docs.slice(0,messageLimit).map(record=>record.data()).reverse();
-      renderHistory(snapshot.size>messageLimit);
+      latestDocs=snapshot.docs.slice(0,PAGE_SIZE).reverse();latestHasOlder=snapshot.size>PAGE_SIZE;
+      if(historyMode)return;
+      messageDocs=latestDocs.slice();messages=messageDocs.map(d=>d.data());
+      renderHistory(latestHasOlder);
     }, error=>{
       if (!active || version!==threadVersion) return;
       const history = thread.querySelector("[data-connect-history]");
@@ -316,12 +324,39 @@ export function mountConnect(root, user, profile) {
     });
   }
 
+
+  function jumpLatest(){
+    historyEpoch++;historyMode=false;loadingOlder=false;restoringHistory=false;
+    messageDocs=latestDocs.slice();messages=messageDocs.map(d=>d.data());
+    renderHistory(latestHasOlder);
+    const history=thread.querySelector("[data-connect-history]");history.scrollTop=history.scrollHeight;previousTop=history.scrollTop;
+    setThreadStatus("");
+  }
+  async function loadOlder(){
+    if(!current||!hasOlder||loadingOlder||!messageDocs.length)return;
+    const version=threadVersion,epoch=++historyEpoch,oldest=messageDocs[0];
+    const button=thread.querySelector("[data-connect-older]");
+    loadingOlder=true;historyMode=true;button.disabled=true;
+    thread.querySelector("[data-connect-latest]").hidden=false;
+    try{
+      const snapshot=await getDocs(query(collection(parentRef(current),"messages"),orderBy("sentAt","desc"),startAfter(oldest),limit(PAGE_SIZE+1)));
+      if(!active||version!==threadVersion||epoch!==historyEpoch)return;
+      const older=snapshot.docs.slice(0,PAGE_SIZE).reverse();
+      const existing=new Set(messageDocs.map(d=>d.id));
+      messageDocs=[...older.filter(d=>!existing.has(d.id)),...messageDocs].slice(0,MAX_LOADED_MESSAGES);
+      messages=messageDocs.map(d=>d.data());restoringHistory=true;
+      renderHistory(snapshot.size>PAGE_SIZE);
+      setThreadStatus("");
+    }catch(error){if(active&&version===threadVersion&&epoch===historyEpoch){setThreadStatus("Could not load earlier messages. Please retry.");button.hidden=false;}}
+    finally{if(active&&version===threadVersion&&epoch===historyEpoch){loadingOlder=false;button.disabled=false;}}
+  }
+
   function openThread(kind, id, peer) {
     stopMessages?.();
     stopMessages = null;
     listening = false;
-    messageLimit = PAGE_SIZE;
     hasOlder=false;previousTop=0;restoringHistory=false;
+    messageDocs=[];latestDocs=[];latestHasOlder=false;historyMode=false;loadingOlder=false;historyEpoch++;
     messages = [];
     sentBusy = false;
     threadVersion++;
@@ -332,6 +367,7 @@ export function mountConnect(root, user, profile) {
     thread.innerHTML = `<button type="button" class="button outline" data-connect-back>‹ Inbox</button>
       <h2 tabindex="-1" data-connect-title>${escape(name||"Church member")}</h2>
       <button type="button" class="connect-older-link" data-connect-older hidden>Load earlier messages</button>
+      <button type="button" class="connect-older-link" data-connect-latest hidden>Back to latest messages</button>
       <div class="connect-history" data-connect-history role="log" aria-label="Messages"></div>
       <form class="connect-compose">
         <label for="connect-message">Message</label>
@@ -433,6 +469,7 @@ export function mountConnect(root, user, profile) {
       await postMessage(current,content);
       if (!active || version!==threadVersion) return;
       input.value = "";
+      if(historyMode)jumpLatest();
       setThreadStatus("");
       renderList();
     } catch (error) {
@@ -461,13 +498,9 @@ export function mountConnect(root, user, profile) {
       renderList();
       inbox.querySelector('[aria-pressed="true"]')?.focus();
     } else if (button.hasAttribute("data-connect-older")) {
-      if(!hasOlder)return;
-      restoringHistory=true;
-      button.hidden=true;
-      messageLimit += PAGE_SIZE;
-      stopMessages?.();
-      listening = false;
-      watchMessages();
+      loadOlder();
+    } else if (button.hasAttribute("data-connect-latest")) {
+      jumpLatest();
     } else if (button.dataset.connectFilter) {
       filter = button.dataset.connectFilter;
       visibleCount = INBOX_PAGE;
