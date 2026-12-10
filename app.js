@@ -157,8 +157,8 @@ function facebookUpdates(){
 }
 function home() {
  return `<div class="compact-home"><section class="card hero home-welcome">
-   <h1>Welcome</h1>
-   <p>Worship. Pray. Connect. Serve.</p>
+   <h1>Welcome${user&&profile?.displayName?.trim()?", "+escapeHTML(profile.displayName.trim().split(/\s+/)[0]):""}</h1>
+   <p>Living together for the glory of God.</p>
  </section>
 
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
@@ -169,8 +169,8 @@ function home() {
  <a href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><path d="M16 4v4m-2-2h4M2 13h4l4-2h4a2 2 0 0 1 0 4h-3m-9-2v7h4l5 1 10-5a2 2 0 0 0-2-3l-3 1M6 13v7"/></svg><strong>Giving</strong><span aria-hidden="true">↗</span></a>
  </section>
  <div id="updates-notice" class="notice" hidden></div>
- <section class="card home-updates" aria-label="Church updates">
-   <div class="home-heading"><h2>Events</h2>
+ <section class="card home-updates home-upcoming-events" aria-label="Upcoming events">
+   <div class="home-heading"><h2>Upcoming Events</h2>
      ${isAdmin()?`<details class="home-create" data-panel="create-event">
       <summary>+ Add</summary>
       <form class="stack update-editor" data-update-form="event">
