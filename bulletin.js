@@ -53,7 +53,7 @@ function scripturePicker(form,key){
  const input=form.elements.namedItem(key==="reading"?"scripture":"worship_"+key),trigger=form.querySelector('[data-scripture-key="'+key+'"]');
  if(!input||!trigger)return;
  const dialog=document.createElement("dialog");dialog.style.cssText="width:min(92vw,420px);max-height:80dvh;overflow:auto;padding:16px;border:1px solid #8799ad66;border-radius:16px;background:Canvas;color:CanvasText";
- const title=key==="reading"?"Scripture Reading":worshipFields.find(f=>f[0]===key)?.[1]||"Scripture";
+ const title=key==="reading"?"Sermon Scripture":worshipFields.find(f=>f[0]===key)?.[1]||"Scripture";
  let book=-1,chapter=0,start=0,end=0,step="book";
  const existing=input.value.match(/^(.+?)\s+(\d+):(\d+)(?:[-–](\d+))?$/);
  if(existing){const i=scriptureBooks.findIndex(b=>b[0].toLowerCase()===existing[1].toLowerCase());if(i>=0&&scriptureBooks[i][1][Number(existing[2])-1]>=Number(existing[3])){book=i;chapter=Number(existing[2]);start=Number(existing[3]);end=Math.min(scriptureBooks[i][1][chapter-1],Math.max(start,Number(existing[4]||start)));}}
@@ -112,12 +112,12 @@ function draw(){
  (!data||(!data.published&&!admin)?'<article class="card"><p>The bulletin has not been published yet. Check back before the next service.</p></article>':
  '<article class="card bulletin-paper" id="printBulletin"><p class="bulletin-print-title">Providence Missionary Baptist Church</p><p class="eyebrow">'+escapeHTML(data.date||"Sunday Worship")+'</p>'+
  '<h2 class="bulletin-theme">'+escapeHTML(data.theme||"Worship Service")+'</h2>'+
- item("Scripture Reading",data.scripture)+worshipDisplay(data.order)+
+ (data.scripture?'<p class="bulletin-scripture-subtitle">'+escapeHTML(data.scripture)+'</p>':"")+worshipDisplay(data.order)+
  item("Announcements",data.announcements)+item("Sermon Notes",data.notes)+'</article>')+
  (admin?'<button type="button" class="button outline bulletin-print" id="printBulletinButton">Print bulletin</button><details class="card bulletin-editor" open><summary>Edit current bulletin</summary><form id="bulletinForm" class="stack">'+
  '<label>Service date<input class="field" type="date" style="box-sizing:border-box;width:100%;max-width:100%;min-width:0;display:block;-webkit-appearance:none" name="date" value="'+escapeHTML(data?.date||upcoming())+'" required></label>'+
  '<label>Service theme / title<input class="field" name="theme" maxlength="120" value="'+escapeHTML(data?.theme||"")+'" placeholder="Sunday Worship"></label>'+
- scriptureField("reading","Scripture Reading",data?.scripture||"")+
+ scriptureField("reading","Sermon Scripture",data?.scripture||"")+
  structuredEditor(data?.order||"")+
  '<label>Announcements<textarea class="field" name="announcements" rows="5" maxlength="2500"></textarea></label>'+
  '<label>Sermon notes<textarea class="field" name="notes" rows="5" maxlength="2500"></textarea></label>'+
@@ -132,7 +132,7 @@ function draw(){
  form.querySelector("#addBulletinSong").onclick=()=>{if(songs.children.length>=10)return;dirty=true;songs.insertAdjacentHTML("beforeend",songRow());songs.lastElementChild.querySelector("input").focus();};
  songs.addEventListener("click",e=>{const b=e.target.closest("[data-remove-song]");if(b){dirty=true;b.closest(".bulletin-song-row").remove();}});
  form.querySelector("#clearBulletinFields").onclick=()=>{if(!confirm("Clear the worship fields for a new service? Announcements and notes will remain."))return;dirty=true;for(const el of form.querySelectorAll('[name^="worship_"]'))el.value="";for(const b of form.querySelectorAll("[data-scripture-key]"))if(b.dataset.scriptureKey!=="reading")b.textContent="Select Scripture";songs.innerHTML=songRow()+songRow()+songRow();const legacy=form.elements.namedItem("useLegacy");if(legacy)legacy.checked=false;form.elements.namedItem("date").value=upcoming();};
- root.querySelector("#printBulletinButton").onclick=()=>{const record=readRecord(form);const paper=document.createElement("article");paper.className="bulletin-print-only";paper.innerHTML="<h1>Providence Missionary Baptist Church</h1><p>"+escapeHTML(record.date)+"</p><h2 class=\"bulletin-theme\">"+escapeHTML(record.theme||"Sunday Worship")+"</h2>"+item("Scripture Reading",record.scripture)+worshipDisplay(record.order)+item("Announcements",record.announcements)+item("Sermon Notes",record.notes);document.querySelectorAll(".bulletin-print-only").forEach(el=>el.remove());document.body.append(paper);window.addEventListener("afterprint",()=>paper.remove(),{once:true});window.print();};
+ root.querySelector("#printBulletinButton").onclick=()=>{const record=readRecord(form);const paper=document.createElement("article");paper.className="bulletin-print-only";paper.innerHTML="<h1>Providence Missionary Baptist Church</h1><p>"+escapeHTML(record.date)+"</p><h2 class=\"bulletin-theme\">"+escapeHTML(record.theme||"Sunday Worship")+"</h2>"+(record.scripture?'<p class="bulletin-scripture-subtitle">'+escapeHTML(record.scripture)+'</p>':"")+worshipDisplay(record.order)+item("Announcements",record.announcements)+item("Sermon Notes",record.notes);document.querySelectorAll(".bulletin-print-only").forEach(el=>el.remove());document.body.append(paper);window.addEventListener("afterprint",()=>paper.remove(),{once:true});window.print();};
  form.addEventListener("submit",save);
 }
 async function save(e){
