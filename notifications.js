@@ -4,9 +4,6 @@ import {noticeRoute} from "./church-workflows.js";
 import { auth,db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
 import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=152";
-import { mountSubstitutePreferences } from "./sunday-roster.js?v=157";
-let stopPreferences=()=>{};
-let settingsMounted=false;
 import {
  collection,doc,addDoc,setDoc,onSnapshot,serverTimestamp,updateDoc,query,where
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -182,7 +179,6 @@ function click(event){
 }
 export function unmountNotifications(){
  if(root){const dialog=root.querySelector(".activity-volunteer-dialog");if(dialog?.open)dialog.close();root.removeEventListener("click",click);root.querySelector("#notificationForm")?.removeEventListener("submit",submit);}
- stopPreferences();stopPreferences=()=>{};settingsMounted=false;
  if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=0;}visibleLimit=40;
  seq++;
  for(const stop of stops){try{stop();}catch{}}
@@ -200,24 +196,15 @@ export function mountNotifications(container,user,profile){
   return;
  }
  root.classList.add("p2-activity");
- root.innerHTML='<div class="activity-heading"><h1>Activity</h1></div>'+
-  '<section class="activity-alert-card"><div class="notification-phone-setting" id="notification-push"><label class="theme-toggle-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span><strong>Phone Alerts</strong><small class="section-note" role="status">Checking this device…</small></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label></div><button type="button" class="activity-volunteer-button" data-open-volunteer><span>Volunteer Alerts</span><span aria-hidden="true">›</span></button></section><dialog class="activity-volunteer-dialog" aria-labelledby="volunteerDialogTitle"><div class="activity-dialog-heading"><h2 id="volunteerDialogTitle">Volunteer Alerts</h2><button type="button" data-close-volunteer aria-label="Close volunteer alerts">×</button></div><div class="activity-dialog-body" id="substitute-preferences"></div></dialog><div id="notification-inbox-panel">'+
+ root.innerHTML='<div class="activity-heading"><h1>Activity</h1><a class="activity-settings-button" href="#account?view=settings&focus=notifications" aria-label="Notification settings" title="Notification settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4-3 1-1 3-3 3-4-1-1-3-3-1-3-3 1-4 3-1Z"/></svg></a></div>'+
+  '<div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
   '<div id="notification-items" aria-live="polite"><p class="muted">Loading activity…</p></div></section></div>';
- const target=root,dialog=target.querySelector(".activity-volunteer-dialog"),opener=target.querySelector("[data-open-volunteer]");
- const openVolunteer=()=>{if(!target.isConnected||dialog.open)return;dialog.showModal();if(!settingsMounted){settingsMounted=true;stopPreferences=mountSubstitutePreferences(target.querySelector("#substitute-preferences"),user,profile)||(()=>{});}};
- opener.addEventListener("click",openVolunteer);
- dialog.querySelector("[data-close-volunteer]").addEventListener("click",()=>dialog.close());
- dialog.addEventListener("close",()=>{if(target.isConnected)opener.focus();});
- dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
  root.addEventListener("click",click);
- const settingsToken=seq;
- requestAnimationFrame(()=>{if(settingsToken===seq&&target.isConnected)mountPushPreferences(target.querySelector("#notification-push"),user,profile);});
- if(["serve","alerts"].includes(new URLSearchParams(location.hash.split("?")[1]||"").get("panel")))openVolunteer();
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;
  const jobs=admin?[["all",query(collection(db,"notifications"),where("audience","in",["members","admins","targeted","person"]))],["targeted",query(collection(db,"notifications"),where("recipientIds","array-contains",uid))]]:
