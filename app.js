@@ -157,7 +157,7 @@ function facebookUpdates(){
 }
 function home() {
  return `<div class="compact-home"><section class="card hero home-welcome">
-   <h1>Welcome${user&&profile?.displayName?.trim()?", "+escapeHTML(profile.displayName.trim().split(/\s+/)[0]):""}</h1>
+   <h1>Welcome to Providence</h1>
    <p>Living together for the glory of God.</p>
  </section>
 
