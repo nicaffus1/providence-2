@@ -1,4 +1,4 @@
-import {mountGroupRequests} from "./group-requests.js?v=173";
+import {mountGroupRequests} from "./group-requests.js?v=194";
 import {auth,db} from "./firebase.js";
 import {collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {managed} from "./ministry-permissions.js";
