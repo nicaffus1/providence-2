@@ -4,7 +4,7 @@ import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=210";
+import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=213";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let approved=false,needs=new Map(),authorName="";
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
@@ -107,7 +107,7 @@ function eventNeeds(id){
  return linked.length?'<section class="home-event-needs"><h3>Church needs <span>'+linked.length+'</span></h3>'+linked.map(([key,n])=>'<a class="home-event-need" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+'</small></span><span class="home-event-need-arrow" aria-hidden="true">›</span></a>').join("")+'</section>':"";
 }
 function eventSnapshot(f){return JSON.stringify([Object.fromEntries(new FormData(f)),Array.from(f.querySelectorAll("[data-event-need-draft]"),row=>Array.from(row.querySelectorAll("input,textarea,select"),el=>el.value))]);}
-function trackEventForm(f){if(f.hasUnsavedEventChanges)return;let initial=eventSnapshot(f);f.hasUnsavedEventChanges=()=>eventSnapshot(f)!==initial;f.markEventSaved=()=>{initial=eventSnapshot(f);};}
+function trackEventForm(f){if(f.hasUnsavedEventChanges)return;let initial=eventSnapshot(f);f.eventOriginal=events.get(f.dataset.recordId)||null;f.hasUnsavedEventChanges=()=>eventSnapshot(f)!==initial;f.markEventSaved=()=>{initial=eventSnapshot(f);};}
 function draw(){
  if(!root)return;
  const opened=new Set(),drafts=new Map(),liveForms=new Map();
@@ -184,7 +184,7 @@ async function save(event){
  try{
   const path=kind==="event"?"events":"announcements";
   let volunteerResult="";
-  if(kind==="event"){const saved=await saveEventWithNeeds({id,values,drafts,uid,authorName,onResult:value=>volunteerResult=value});if(saved===null){f.closest("details").open=false;f.markEventSaved?.();draw();return;}f.querySelector("[data-event-drafts]")?.replaceChildren();f.markEventSaved?.();}
+  if(kind==="event"){const saved=await saveEventWithNeeds({id,values,drafts,uid,authorName,before:f.eventOriginal,onSaving:()=>{submit.textContent="Saving…";},onResult:value=>volunteerResult=value});if(saved===null){f.closest("details").open=false;f.markEventSaved?.();draw();return;}f.querySelector("[data-event-drafts]")?.replaceChildren();f.markEventSaved?.();}
   else if(id)await updateDoc(doc(db,path,id),values);
   else await addDoc(collection(db,path),{...values,active:true,createdBy:uid,createdAt:serverTimestamp()});
   // Close the form after a successful save; live snapshots refresh the list.
@@ -192,8 +192,8 @@ async function save(event){
   if(panel)panel.open=false;
   notice(volunteerResult||((kind==="event"?"Event":"Announcement")+(id?" updated.":" published.")));
   if(!id){f.reset();f.markEventSaved?.();}
- }catch(err){notice("Could not save ("+(err.code||"error")+"). Check the published Firebase rules.",true);}
- finally{writing.delete(lock);if(submit.isConnected)submit.disabled=false;}
+ }catch(err){notice(err.message?.startsWith("This event changed")?err.message:"Could not save ("+(err.code||"error")+"). Check the published Firebase rules.",true);}
+ finally{writing.delete(lock);if(submit.isConnected){submit.disabled=false;submit.textContent=id?"Save changes":"Publish "+kind;}}
 }
 async function toggle(kind,id,active){
  if(!admin||!["announcement","event"].includes(kind))return;
