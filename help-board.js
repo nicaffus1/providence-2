@@ -31,7 +31,7 @@ function draw(){
  '<p class="section-note">Please avoid posting sensitive personal details.</p><button class="button" type="submit">Post need</button></form></details>'+
  (message?'<p class="notice" role="status">'+esc(message)+'</p>':"")+
  ('<section class="help-list"><div class="help-list-heading"><h2>Open needs</h2><span class="muted">'+items.filter(([,r])=>effective(r)==="open").length+'</span></div>'+(items.filter(([,r])=>effective(r)==="open").map(([id,r])=>card(id,r)).join("")||'<p class="muted help-empty">There are no open needs right now.</p>')+'</section>'+(items.some(([,r])=>effective(r)!=="open")?'<details class="help-completed" '+(completedOpen?"open":"")+'><summary>Need history</summary>'+items.filter(([,r])=>effective(r)!=="open").map(([id,r])=>card(id,r)).join("")+'</details>':"")+'</section>'));
- for(const el of root.querySelectorAll("details[data-need]"))if(expanded.has(el.dataset.need)||el.dataset.need===requestedId)el.open=true;
+ for(const el of root.querySelectorAll("details[data-need]"))if(expanded.has(el.dataset.need)||el.dataset.need===requestedId||el.dataset.need===editing)el.open=true;
  const form=root.querySelector("#newNeedForm");if(form&&draftValues){for(const [k,v] of Object.entries(draftValues))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;if(creating)form.closest("details").open=true;}
  if(form&&eventId&&events.has(eventId)&&!prefillUsed){form.elements.eventId.value=eventId;form.closest("details").open=params.get("create")==="1";prefillUsed=true;}
  if(form){const choose=()=>{const linked=events.get(form.elements.eventId.value);form.elements.needDate.disabled=!!linked;form.elements.expiresOn.disabled=!!linked;if(linked)form.elements.needDate.value=linked.startsAt.slice(0,10);};form.elements.eventId.addEventListener("change",choose);choose();}
@@ -108,7 +108,7 @@ async function saveEdit(e){e.preventDefault();const r=requests.get(editing);if(!
 export function mountHelpBoard(target,currentUser,currentProfile,options={}){
  unmountHelpBoard();root=target;user=currentUser;profile=currentProfile;embedded=!!options.embedded;draw();
  if(!approved())return;
- timer=setInterval(draw,60000);
+ timer=setInterval(()=>{if(!root?.contains(document.activeElement)||!document.activeElement?.matches("input,textarea,select"))draw();},60000);
  stops.push(onSnapshot(query(collection(db,"events"),where("active","==",true)),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));eventsReady=true;draw();},()=>{}));
  const all=collection(db,"helpRequests");
  const qs=admin()?[all]:[query(all,where("status","==","open")),query(all,where("authorId","==",user.uid))];
