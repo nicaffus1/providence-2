@@ -1,6 +1,6 @@
 import {mountConnect,watchConnectUnread} from "./connect.js?v=196";
 let stopConnect=()=>{},stopConnectUnread=()=>{};
-import {mountCalendarAdmin} from "./calendar-admin.js?v=213";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=214";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=194";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=207";
