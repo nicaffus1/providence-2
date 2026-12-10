@@ -451,8 +451,3 @@
 .group-management-card #unifiedList{min-width:0}
 #unifiedEditor{scroll-margin-top:12px}
 #unifiedStatus:empty{display:none}
-
-/* Shared compact member directory and quiet conversation history control. */
-#directoryRoster .member-row-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:7px 2px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
-#directoryRoster .compact-member-row{padding:0;margin:0}#directoryRoster .member-row-name{font-weight:600;font-size:14px;overflow-wrap:anywhere}#directoryRoster .directory-admin-actions{padding:0 2px 8px}.directory-pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.directory-pager:empty{display:none}
-.connect-older-link{display:block;margin:2px auto;padding:5px 10px;background:transparent;border:0;color:inherit;opacity:.75;font-size:12px;cursor:pointer}.connect-older-link[hidden]{display:none!important}

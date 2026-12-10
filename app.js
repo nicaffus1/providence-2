@@ -1,14 +1,14 @@
-import {mountConnect} from "./connect.js?v=174";
+import {mountConnect} from "./connect.js?v=173";
 let stopConnect=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js?v=151";
 import {managed} from "./ministry-permissions.js";
-import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=174";
+import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=173";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2account162";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=166";
-import {mountDirectory,unmountDirectory} from "./member-directory.js?v=175";
+import {mountDirectory,unmountDirectory} from "./member-directory.js";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
-import { membersPage, mountMembers } from "./member-admin.js?v=174";
+import { membersPage, mountMembers } from "./member-admin.js?v=131";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
