@@ -541,3 +541,18 @@
 
 #members-admin .offline-roster-title{flex:1;min-width:0}
 #members-admin .offline-roster-count{flex:none;font-size:12px;font-weight:600;border:1px solid #8799ad40;border-radius:20px;padding:3px 9px;color:inherit}
+
+/* Personal account avatar. */
+#screen .my-initial{overflow:hidden}
+#screen .my-initial img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#screen .account-avatar-editor{display:grid;gap:14px}
+#screen .account-avatar-heading{display:flex;align-items:center;gap:14px}
+#screen .account-avatar-preview{flex:0 0 72px;height:72px}
+#screen .account-avatar-heading h2{margin:0 0 4px;font-size:18px}
+#screen .account-avatar-heading p{margin:0}
+#screen .account-avatar-actions{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+#screen .account-avatar-actions .button{margin:0;cursor:pointer}
+#screen .account-avatar-actions input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#screen .account-avatar-actions:focus-within .account-avatar-choose{outline:2px solid #168a94;outline-offset:2px}
+#screen .account-avatar-actions:has(input:disabled) .account-avatar-choose{opacity:.5;cursor:default}
+#screen .account-avatar-actions [hidden],#screen [data-avatar-status]:empty{display:none!important}
