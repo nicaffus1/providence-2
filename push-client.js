@@ -1,5 +1,5 @@
 // PMBC opt-in browser push registration. Never stores server credentials in the client.
-import { firebaseApp,db } from "./firebase.js";
+import { firebaseApp,db,auth } from "./firebase.js";
 import { PUBLIC_VAPID_KEY } from "./push-config.js";
 import { doc,setDoc,getDoc,deleteDoc,serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getMessaging,getToken,isSupported,deleteToken } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
@@ -95,3 +95,29 @@ export function mountPushPreferences(root,user,profile){
  toggle.onchange=async()=>{const on=toggle.checked;toggle.disabled=true;try{if(on)await enablePush(user.uid);else await disablePush(user.uid);if(root.isConnected)status.textContent=on?"Phone alerts enabled.":"Phone alerts disabled for this account on this device.";}catch(e){if(root.isConnected){toggle.checked=!on;status.textContent=e.message||"Unable to change phone alerts.";}}finally{if(root.isConnected)toggle.disabled=false;}};
  refresh();
 }
+
+ // Offer opt-in only after a successful personal volunteer commitment.
+ let volunteerPromptBusy=false;
+ export async function offerVolunteerPhoneAlerts(uid){
+  if(!uid||auth.currentUser?.uid!==uid||volunteerPromptBusy)return;
+  volunteerPromptBusy=true;
+  try{
+   if(await devicePushEnabled(uid))return;
+   const support=await pushSupport();
+   if(auth.currentUser?.uid!==uid||document.querySelector("dialog[open]"))return;
+   const dialog=document.createElement("dialog");dialog.className="account-alert-intro";dialog.setAttribute("aria-labelledby","volunteerPhoneTitle");
+   const canEnable=support.ready&&Notification.permission!=="denied";
+   dialog.innerHTML='<div class="alert-intro-symbol"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div><h2 id="volunteerPhoneTitle">You\u2019re signed up!</h2><p>Enable Phone Alerts to receive important updates and reminders about your volunteer commitments.</p>'+(canEnable?'<button type="button" class="button" data-enable>Enable Phone Alerts</button>':'<p class="section-note">'+(support.ready?"Notifications are blocked on this device. Allow them in your device settings, then enable Phone Alerts in My Providence.":"Open Providence from your Home Screen on a supported device to enable Phone Alerts.")+'</p>')+'<button type="button" class="button outline" data-dismiss>Not now</button><p class="section-note" role="status"></p>';
+   document.body.append(dialog);
+   await new Promise(resolve=>{
+    const enable=dialog.querySelector("[data-enable]"),dismiss=dialog.querySelector("[data-dismiss]"),status=dialog.querySelector("[role=status]");
+    let saving=false,finished=false;
+    const close=()=>{if(finished)return;finished=true;dialog.remove();resolve();};
+    dismiss.onclick=close;
+    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!saving)close();});
+    if(enable)enable.onclick=async()=>{if(saving)return;if(auth.currentUser?.uid!==uid){close();return;}saving=true;enable.disabled=dismiss.disabled=true;try{await enablePush(uid);status.textContent="Phone Alerts enabled on this device.";enable.remove();dismiss.textContent="Done";}catch(e){status.textContent=e.message||"Unable to enable Phone Alerts. Try again in Account Settings.";enable.disabled=false;}finally{saving=false;dismiss.disabled=false;}};
+    try{dialog.showModal();}catch{close();}
+   });
+  }catch{ /* A failed permission check must never undo a successful signup. */ }
+  finally{volunteerPromptBusy=false;}
+ }
