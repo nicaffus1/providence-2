@@ -61,7 +61,8 @@ export function mountConnect(root, user, profile) {
   const uid = user.uid;
   const request = new AbortController();
   const pendingSends = new Map();
-  let linkedThread = new URLSearchParams(location.hash.split("?")[1]).get("thread");
+  const routeParams=new URLSearchParams(location.hash.split("?")[1]);
+  let linkedThread=routeParams.get("thread"),linkedPeer=routeParams.get("peer"),olderAvailable=false,loadingOlder=false;
   const listeners = [];
   const people = new Map(), groups = new Map(), direct = new Map(), groupActivity = new Map();
   const receipts = new Map(), savingReceipts = new Map();
@@ -278,7 +279,9 @@ export function mountConnect(root, user, profile) {
 
   function renderHistory(hasMore) {
     const history = thread.querySelector("[data-connect-history]");
-    thread.querySelector("[data-connect-older]").hidden = !hasMore;
+    olderAvailable=hasMore;
+    const older=thread.querySelector("[data-connect-older]");
+    const previousHeight=history.scrollHeight,previousTop=history.scrollTop;
     const follow = !history.children.length || history.scrollHeight-history.scrollTop-history.clientHeight < 72;
     history.innerHTML = messages.length ? messages.map(message=>{
       const author = message.sender===uid?"You":people.get(message.sender)?.name||"Church member";
@@ -287,7 +290,8 @@ export function mountConnect(root, user, profile) {
         <p>${escape(message.text)}</p>
       </article>`;
     }).join("") : '<p class="section-note">No messages yet.</p>';
-    if (follow && messageLimit===PAGE_SIZE) history.scrollTop=history.scrollHeight;
+    if(loadingOlder){history.scrollTop=previousTop+Math.max(0,history.scrollHeight-previousHeight);loadingOlder=false;}else if(follow)history.scrollTop=history.scrollHeight;
+    older.hidden=true;older.style.display="none";
     markRead();
   }
 
@@ -316,6 +320,7 @@ export function mountConnect(root, user, profile) {
     stopMessages = null;
     listening = false;
     messageLimit = PAGE_SIZE;
+    olderAvailable=false;loadingOlder=false;
     messages = [];
     sentBusy = false;
     threadVersion++;
@@ -325,7 +330,7 @@ export function mountConnect(root, user, profile) {
     const name = kind==="group"?groups.get(id)?.name:people.get(peer)?.name;
     thread.innerHTML = `<button type="button" class="button outline" data-connect-back>‹ Inbox</button>
       <h2 tabindex="-1" data-connect-title>${escape(name||"Church member")}</h2>
-      <button type="button" class="button outline" data-connect-older hidden>Load earlier messages</button>
+      <button type="button" class="connect-older-link" data-connect-older hidden style="display:none">Load earlier messages</button>
       <div class="connect-history" data-connect-history role="log" aria-label="Messages"></div>
       <form class="connect-compose">
         <label for="connect-message">Message</label>
@@ -333,6 +338,9 @@ export function mountConnect(root, user, profile) {
         <button type="submit" class="button">Send</button>
       </form>
       <p class="section-note" role="status" data-connect-status></p>`;
+    const history=thread.querySelector("[data-connect-history]"),older=thread.querySelector("[data-connect-older]");
+    const reveal=()=>{const show=olderAvailable&&!loadingOlder&&history.scrollTop<=40;older.hidden=!show;older.style.display=show?"":"none";};
+    history.addEventListener("scroll",reveal,{passive:true});history.addEventListener("touchmove",reveal,{passive:true});history.addEventListener("wheel",e=>{if(e.deltaY<0)reveal();},{passive:true});
     thread.querySelector("[data-connect-title]").focus();
     if (kind==="direct"&&!direct.has(id)) renderHistory(false);
     watchMessages();
@@ -360,7 +368,9 @@ export function mountConnect(root, user, profile) {
   }
 
   function openLinkedThread() {
-    if (!linkedThread||current) return;
+    if(current)return;
+    if(linkedPeer&&people.has(linkedPeer)&&linkedPeer!==uid){const peer=linkedPeer;linkedPeer=null;linkedThread=null;openThread("direct",pair(uid,peer).join("~"),peer);return;}
+    if(!linkedThread)return;
     const row = inboxRows().find(item=>rowKey(item)===linkedThread);
     if (!row) return;
     linkedThread=null;
@@ -453,6 +463,8 @@ export function mountConnect(root, user, profile) {
       renderList();
       inbox.querySelector('[aria-pressed="true"]')?.focus();
     } else if (button.hasAttribute("data-connect-older")) {
+      if(!olderAvailable||loadingOlder)return;
+      loadingOlder=true;button.hidden=true;button.style.display="none";
       messageLimit += PAGE_SIZE;
       stopMessages?.();
       listening = false;
