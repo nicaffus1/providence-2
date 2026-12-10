@@ -11,7 +11,7 @@ const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 const PAGE_SIZE = 25;
 const MAX_LOADED_MESSAGES = 100;
 const INBOX_PAGE = 25;
-const MAX_RECIPIENTS = 25;
+const MAX_RECIPIENTS = 25; // Manual selection limit; administrators may select the full approved roster.
 const icons = {
   search:'<circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4.3 4.3"/>',
   compose:'<path d="M12 5H5v14h14v-7M10 14l.7-3.3L17 4.4a1.7 1.7 0 0 1 2.4 2.4L13 13z"/>',
@@ -69,7 +69,9 @@ export function mountConnect(root, user, profile) {
   let loading = true, rosterFailed = false, inboxFailed = false;
   let current = null, stopMessages = null;
   let filter = "all", composeMode = "", active = true, visibleCount = INBOX_PAGE;
-  let announcementBusy = false;
+  let announcementBusy = false, allAnnouncement = false;
+  const canBroadcastAll = profile.role === "admin";
+  const allPeers = () => [...people.keys()].filter(id=>id!==uid);
   const selected = new Set(), previews = new Map();
   let messages = [], listening = false, sentBusy = false, threadVersion = 0;
   let hasOlder=false, previousTop=0, restoringHistory=false;
@@ -188,7 +190,7 @@ export function mountConnect(root, user, profile) {
   }
 
   function showCompose() {
-    selected.clear();
+    selected.clear(); allAnnouncement=false;
     composeMode = "choose";
     sheetTitle.textContent = "New message";
     sheetBody.innerHTML = `
@@ -205,10 +207,11 @@ export function mountConnect(root, user, profile) {
   }
 
   function chooseRecipients(mode) {
-    selected.clear();
+    selected.clear(); allAnnouncement=false;
     composeMode = mode;
     sheetTitle.textContent = mode==="announcement"?"Announcement recipients":"Start a conversation";
     sheetBody.innerHTML = `<input class="field" data-connect-recipient-search type="search" aria-label="Find recipients" placeholder="Search members${mode==="conversation"?" and groups":""}" maxlength="80">
+      ${mode==="announcement"&&canBroadcastAll?'<button type="button" class="connect-select-all" data-connect-all aria-pressed="false" disabled><span>All members</span><small data-connect-all-count></small></button>':""}
       <div class="connect-recipient-list" data-connect-recipients></div>
       ${mode==="announcement"?'<div class="connect-picker-footer"><span data-connect-selected role="status"></span><button type="button" class="button" data-connect-next disabled>Next</button></div>':""}`;
     renderRecipients();
@@ -222,6 +225,8 @@ export function mountConnect(root, user, profile) {
       target.innerHTML = '<p class="connect-empty">'+(rosterFailed?"Could not load recipients. Reopen Connect to retry.":"Loading recipients…")+'</p>';
       return;
     }
+    const allButton=sheetBody.querySelector("[data-connect-all]");
+    if(allButton){const ids=allPeers();allButton.disabled=!ids.length;allButton.setAttribute("aria-pressed",String(ids.length>0&&ids.every(id=>selected.has(id))));allButton.querySelector("small").textContent=ids.length+" members";}
     const needle = sheetBody.querySelector("input").value.trim().toLocaleLowerCase();
     const visible = item=>item.name.toLocaleLowerCase().includes(needle);
     const peopleRows = [...people.values()].filter(person=>person.id!==uid&&visible(person)).sort(sorted);
@@ -238,7 +243,7 @@ export function mountConnect(root, user, profile) {
       +(!groupRows.length&&!peopleRows.length?'<p class="connect-empty">No matching recipients.</p>':"");
     const counter = sheetBody.querySelector("[data-connect-selected]");
     if (counter) {
-      counter.textContent = selected.size+" selected"+(selected.size===MAX_RECIPIENTS?" · limit reached":"");
+      counter.textContent = selected.size+" selected"+(!canBroadcastAll&&selected.size===MAX_RECIPIENTS?" · limit reached":"");
       sheetBody.querySelector("[data-connect-next]").disabled = !selected.size;
     }
   }
@@ -254,7 +259,7 @@ export function mountConnect(root, user, profile) {
       <button type="submit" class="button">Send announcement</button>
     </form>`;
     sheetBody.querySelector("[data-connect-announcement-to]").textContent =
-      "To "+[...selected].map(id=>people.get(id)?.name||"Church member").join(", ");
+      allAnnouncement?"To all members ("+selected.size+")":"To "+[...selected].map(id=>people.get(id)?.name||"Church member").join(", ");
     sheetBody.querySelector("textarea").focus();
   }
 
@@ -419,20 +424,23 @@ export function mountConnect(root, user, profile) {
     const report = form.querySelector("[data-connect-send-report]");
     const button = form.querySelector('button[type="submit"]');
     const dismiss = dialog.querySelector("[data-connect-dismiss]");
+    if(allAnnouncement&&!confirm("Send this announcement privately to all "+selected.size+" members?"))return;
     announcementBusy = true;
     input.readOnly = true;
     button.disabled = true;
     dismiss.disabled = true;
     report.textContent = "Sending private copies…";
     let delivered = 0;
+    const total=selected.size;
     for (const peer of [...selected]) {
       try {
         await postMessage({kind:"direct",id:pair(uid,peer).join("~"),peer},content,"announcement");
         selected.delete(peer);
         delivered++;
       } catch { /* Keep failed recipients selected so a retry sends only to them. */ }
+      if(active)report.textContent=delivered+" of "+total+" sent…";
     }
-    announcementBusy = false;
+    announcementBusy = false; allAnnouncement=false;
     dismiss.disabled = false;
     if (!active || !dialog.open) return;
     if (!selected.size) {
@@ -520,6 +528,8 @@ export function mountConnect(root, user, profile) {
       if (!announcementBusy) dialog.close();
     } else if (button.dataset.connectCompose) {
       chooseRecipients(button.dataset.connectCompose);
+    } else if(button.hasAttribute("data-connect-all")&&canBroadcastAll&&composeMode==="announcement"&&!loading&&!rosterFailed){
+      const ids=allPeers();const already=ids.length>0&&ids.every(id=>selected.has(id));selected.clear();if(!already)ids.forEach(id=>selected.add(id));allAnnouncement=!already;renderRecipients();
     } else if (button.hasAttribute("data-connect-next")) {
       if (selected.size) writeAnnouncement();
     } else if (button.dataset.connectGroup) {
@@ -529,12 +539,14 @@ export function mountConnect(root, user, profile) {
       const peer = button.dataset.connectPeer;
       if (composeMode==="announcement") {
         if (selected.has(peer)) selected.delete(peer);
-        else if (selected.size<MAX_RECIPIENTS) selected.add(peer);
+        else if (canBroadcastAll||selected.size<MAX_RECIPIENTS) selected.add(peer);
+        allAnnouncement=canBroadcastAll&&allPeers().length>0&&allPeers().every(id=>selected.has(id));
         button.setAttribute("aria-pressed",String(selected.has(peer)));
         button.querySelector(".connect-avatar").textContent = selected.has(peer)?"✓":initials(people.get(peer)?.name||"");
         const footer = sheetBody.querySelector("[data-connect-selected]");
-        footer.textContent = selected.size+" selected"+(selected.size===MAX_RECIPIENTS?" · limit reached":"");
+        footer.textContent = selected.size+" selected"+(!canBroadcastAll&&selected.size===MAX_RECIPIENTS?" · limit reached":"");
         sheetBody.querySelector("[data-connect-next]").disabled = !selected.size;
+        const allButton=sheetBody.querySelector("[data-connect-all]");if(allButton)allButton.setAttribute("aria-pressed",String(allAnnouncement));
       } else {
         dialog.close();
         openThread("direct",pair(uid,peer).join("~"),peer);
