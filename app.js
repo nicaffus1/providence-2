@@ -179,10 +179,10 @@ function home() {
        <label>Event title<input class="field" name="title" minlength="2" maxlength="100" required></label>
        <label>Details (optional)<textarea class="field" name="description" maxlength="1200" rows="3"></textarea></label>
        <label>Date<input class="field" name="date" type="date" required></label>
-       <label>Start time (Central)<select class="field" name="time"></select></label>
-       <label>Duration<select class="field" name="duration"></select></label>
+       <label>Start time (Central)<input class="field" type="time" name="time" value="09:00" required></label>
+       <label>Duration (minutes)<input class="field" type="number" name="duration" min="1" max="10080" value="60" required></label>
        <label>Location (optional)<input class="field" name="location" maxlength="160"></label>
-       <p class="section-note">Times are in 30-minute steps. Event disappears when it ends.</p>
+       <p class="section-note">Event disappears from Upcoming Events when it ends.</p>
        <button class="button" type="submit">Publish event</button>
       </form>
      </details>`:""}
