@@ -1,6 +1,6 @@
 import {mountConnect,watchConnectUnread} from "./connect.js?v=196";
 let stopConnect=()=>{},stopConnectUnread=()=>{};
-import {mountCalendarAdmin} from "./calendar-admin.js?v=210";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=212";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=194";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=207";
@@ -20,7 +20,7 @@ import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meeti
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=211";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=211";
-import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=210";
+import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=212";
 import { mountNotifications, unmountNotifications } from "./notifications.js?v=206";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=211";
@@ -407,7 +407,12 @@ function adminView() {
  ${list || '<p class="muted">No pending membership requests.</p>'}`;
 }
 const views = {beliefs,members:()=>isAdmin()?membersPage():"<p>Administrator access required.</p>",connect, home, prayer, serve, more, notifications, bulletin, visitor, missions, studies, groups, hymns, business, help, care, admin:adminHub,"ministry-admin":()=>'<a href="#admin-groups">Open Groups</a>',"admin-groups":()=>'<div id="unified-admin-root"></div>',"admin-communications":()=>'<div id="unified-admin-root"></div>',"admin-scheduling":()=>categoryMarkup(profile,"scheduling"),"admin-content":()=>categoryMarkup(profile,"content"),"admin-automations":()=>isAdmin()?'<a href="#admin">‹ Management Hub</a><h1>Automations</h1><div id="automation-page">'+automationHubMarkup()+'</div>':"<p>Administrator access required.</p>", answered, calendar:()=>'<div id="church-calendar"></div><div id="calendar-admin"></div>',directory:()=>'<div id="member-directory"></div>', account:accountPage};
+let acceptedRoute=location.hash.slice(1), restoringRoute=false;
+function hasUnsavedEventChanges(){return [...screen.querySelectorAll("form")].some(f=>typeof f.hasUnsavedEventChanges==="function"&&f.hasUnsavedEventChanges());}
 function navigate(next) {
+ if(restoringRoute){restoringRoute=false;return;}
+ if(next!==acceptedRoute&&hasUnsavedEventChanges()&&!confirm("You have unsaved event changes. Leave without saving?")){restoringRoute=true;location.hash=acceptedRoute;return;}
+ acceptedRoute=next;
  const params=new URLSearchParams(next.split("?")[1]||"");
  if(next.split("?")[0]==="notifications"&&["serve","alerts"].includes(params.get("panel"))){location.hash="account?view=settings&focus=volunteer";return;}
  const route = next.split("?")[0];
@@ -540,6 +545,7 @@ async function decide(uid,status) {
  catch(err){accountError=humanError(err);render()}
 }
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
+window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preventDefault();e.returnValue="";}});
 navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
