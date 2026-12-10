@@ -432,11 +432,13 @@ async function needChangeNotice(access,uid,profile,input){
  const needs=type==="need"?[record]:await queryDocs(access,{from:[{collectionId:"helpRequests"}],where:{fieldFilter:{field:{fieldPath:"eventId"},op:"EQUAL",value:{stringValue:id}}}});
  const eligible=needs.filter(n=>type==="need"||field(n,"status")==="open");
  const recipients=new Set();
- // Query offers once; only volunteers attached to the changed records receive the notice.
- const keys=new Set(eligible.map(n=>n.name.split("/").at(-1)));
- if(!keys.size)return {queued:false};
- const offers=await queryDocs(access,{from:[{collectionId:"offers",allDescendants:true}],limit:1000});
- for(const o of offers){const m=o.name.match(/\/helpRequests\/([^/]+)\/offers\/([^/]+)$/);if(m&&keys.has(m[1]))recipients.add(m[2]);}
+ // Read offers directly beneath each affected need, avoiding a collection-group index and global limit.
+ for(const n of eligible){
+  const key=n.name.split("/").at(-1);
+  const results=await firestore(DATABASE+"/helpRequests/"+encode(key)+":runQuery",access,"POST",{structuredQuery:{from:[{collectionId:"offers"}]}});
+  if(!Array.isArray(results))throw Error("Volunteer lookup failed.");
+  for(const row of results){const o=row.document;if(o){const member=field(o,"memberId")||o.name.split("/").at(-1);if(member)recipients.add(member);}}
+ }
  if(!recipients.size)return {queued:false};
  const canceled=type==="event"?field(record,"active")===false:field(record,"status")==="canceled";
  const version=String(record.updateTime||"");if(!version)throw Error("Missing record version");
@@ -444,8 +446,9 @@ async function needChangeNotice(access,uid,profile,input){
  const noticeId="need-change-"+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
  const notice={title:canceled?(type==="event"?"Church event canceled":"Church need canceled"):(type==="event"?"Church event updated":"Church need updated"),body:String(field(record,"title")||"Church activity")+" — "+(canceled?"This commitment has been canceled.":"Please review the updated details."),kind:"serve",linkTab:type==="event"?"calendar":"serve",linkRoute:type==="event"?"calendar":"serve?section=needs&need="+id,audience:"targeted",recipientIds:[...recipients],active:true,createdBy:"system"};
  const docName=p=>DATABASE.split("/v1/")[1]+"/"+p;
- await commitFirestore(DATABASE,access,queuedNoticeWrites(docName,noticeId,notice,"needChange",new Date()));
- return {queued:true};
+ const committed=await commitFirestore(DATABASE,access,queuedNoticeWrites(docName,noticeId,notice,"needChange",new Date()));
+ if(!committed&&!await optionalDoc(access,"automationOutbox/"+noticeId))throw Error("Volunteer notification queue commit failed.");
+ return {queued:true,noticeId};
 }
 
 export default{
@@ -474,7 +477,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
-   if(path==="/need-change")return cors(json(await needChangeNotice(access,uid,profile,input)),origin);
+   if(path==="/need-change"){const result=await needChangeNotice(access,uid,profile,input);if(result.noticeId)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>console.warn("Volunteer delivery deferred",result.noticeId)));return cors(json(result),origin);}
    if(path==="/connect-message"){
     const result=await saveConnectMessage(access,uid,input,{DATABASE,optionalDoc,commit:commitFirestore});
     if(result.noticeId){
