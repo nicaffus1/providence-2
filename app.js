@@ -5,7 +5,7 @@ import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=174";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2account162";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=166";
-import {mountDirectory,unmountDirectory} from "./member-directory.js?v=174";
+import {mountDirectory,unmountDirectory} from "./member-directory.js?v=175";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
 import { membersPage, mountMembers } from "./member-admin.js?v=174";
