@@ -8,7 +8,7 @@ function draw(){
  const permitted=!!sessionUser&&sessionProfile?.status==="approved";
  root.innerHTML='<header class="resource-intro directory-intro"><h1>Member Directory</h1><p class="muted">Members share contact details by choice.</p></header>'+
  (!permitted?'<article class="card">Sign in with an approved church account to view or join the directory.</article>':
- '<div class="card directory-preferences"><details class="directory-editor"><summary>My directory listing</summary>'+
+ '<div class="directory-preferences"><details class="directory-editor"><summary>My directory listing</summary>'+
  '<form id="directoryForm" class="stack">'+
  '<label>Display name<input class="field" name="displayName" minlength="2" maxlength="80" required value="'+esc(mine?.displayName||sessionProfile?.displayName||"")+'"></label>'+
  '<label>Phone (optional)<input class="field" name="phone" type="tel" maxlength="30" value="'+esc(mine?.phone||"")+'"></label>'+
@@ -17,10 +17,10 @@ function draw(){
  '<label class="resource-publish"><input type="checkbox" name="showEmail" '+(mine?.showEmail?"checked":"")+'> Show my email to other approved members</label>'+
  '<label class="resource-publish"><input type="checkbox" name="visible" '+(mine?.visible?"checked":"")+'> Include me in the member directory</label>'+
  '<button class="button" type="submit">Save my preferences</button><p role="status" class="section-note"></p></form></details></div>'+
- (loaded?'<div class="card directory-compact-list">'+(rows.filter(r=>r.visible).length?rows.filter(r=>r.visible).sort((a,b)=>a.displayName.localeCompare(b.displayName)).map(r=>
+ (loaded?'<div class="directory-compact-list">'+(rows.filter(r=>r.visible).length?rows.filter(r=>r.visible).sort((a,b)=>a.displayName.localeCompare(b.displayName)).map(r=>
  '<article class="directory-person"><strong>'+esc(r.displayName)+'</strong>'+
- (r.showPhone&&r.phone?'<p><a href="tel:'+esc(r.phone.replace(/[^+0-9]/g,""))+'">'+esc(r.phone)+'</a></p>':"")+
- (r.showEmail&&r.contactEmail?'<p><a href="mailto:'+encodeURIComponent(r.contactEmail)+'">'+esc(r.contactEmail)+'</a></p>':"")+
+ (r.showPhone&&r.phone?'<p class="directory-contact"><a href="tel:'+esc(r.phone.replace(/[^+0-9]/g,""))+'">'+esc(r.phone)+'</a></p>':"")+
+ (r.showEmail&&r.contactEmail?'<p class="directory-contact"><a href="mailto:'+encodeURIComponent(r.contactEmail)+'">'+esc(r.contactEmail)+'</a></p>':"")+
  '</article>').join(""):'<p class="section-note">No members have opted into the directory yet.</p>')+'</div>':'<p class="muted">Loading directory…</p>'));
  root.querySelector("#directoryForm")?.addEventListener("submit",save);
 }
