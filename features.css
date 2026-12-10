@@ -606,3 +606,28 @@
 .dark-mode #screen .compact-home .home-post-arrow{color:#91dce5}
 .accessible-mode #screen .compact-home .home-post-copy strong{font-size:19px}
 .accessible-mode #screen .compact-home .home-post-copy time{font-size:16px}
+
+/* Account notification preferences and first-run opt-in. */
+#screen .account-alert-settings{padding:14px 16px;scroll-margin-top:12px}
+#screen .account-alert-settings>h2{margin:0 0 8px;font-size:18px}
+#screen .account-alert-settings .theme-toggle-row,#screen .account-alert-settings .activity-volunteer-button{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 0;margin:0;width:100%;text-align:left}
+#screen .account-alert-settings .activity-volunteer-button{border:0;border-top:1px solid #8799ad40;background:transparent;color:inherit;border-radius:0}
+#screen .account-alert-settings .theme-toggle-row>svg,#screen .account-alert-settings .activity-volunteer-button>svg{flex:none;color:#28798a}
+.dark-mode #screen .account-alert-settings .theme-toggle-row>svg,.dark-mode #screen .account-alert-settings .activity-volunteer-button>svg{color:#a1e4ed}
+#screen .account-alert-settings .theme-toggle-row>span,#screen .account-alert-settings .activity-volunteer-button>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}
+#screen .account-alert-settings strong{font-size:15px}
+#screen .account-alert-settings small{font-size:12px;font-weight:400;margin:0;line-height:1.4}
+#screen .account-alert-settings .activity-volunteer-button>span:last-child{font-size:22px}
+#screen .activity-settings-button{text-decoration:none}
+.account-alert-intro{box-sizing:border-box;width:min(390px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid #cbdce5;border-radius:20px;padding:24px;background:#fff;color:#182838;text-align:center}
+.dark-mode .account-alert-intro{background:#192a3c;border-color:#344b5e;color:#eaf3fa}
+.account-alert-intro::backdrop{background:rgba(5,14,24,.72)}
+.account-alert-intro h2{margin:12px 0 8px;font-size:23px}
+.account-alert-intro p{margin:0 0 18px;line-height:1.55}
+.account-alert-intro .button{display:block;width:100%;margin:8px 0 0;min-height:44px}
+.account-alert-intro [role=status]{margin:10px 0 0}
+.account-alert-intro [role=status]:empty{display:none}
+.alert-intro-symbol{display:grid;place-items:center;margin:auto;width:64px;height:64px;border-radius:50%;background:#e1f3f5;color:#176b7a}
+.dark-mode .alert-intro-symbol{background:#234650;color:#a1e4ed}
+.accessible-mode #screen .account-alert-settings strong{font-size:18px}
+.accessible-mode #screen .account-alert-settings small{font-size:16px}
