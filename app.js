@@ -158,7 +158,7 @@ function facebookUpdates(){
 function home() {
  return `<div class="compact-home"><section class="card hero home-welcome">
    <h1>Welcome to Providence</h1>
-   <p>Living together for the glory of God.</p>
+   <p>Glorifying God and making His wonder known.</p>
  </section>
 
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
