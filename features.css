@@ -451,3 +451,8 @@
 .group-management-card #unifiedList{min-width:0}
 #unifiedEditor{scroll-margin-top:12px}
 #unifiedStatus:empty{display:none}
+
+/* Bulletin title: centered, modestly larger than the order of service. */
+.bulletin-paper>.bulletin-theme{font-size:22px;text-align:center}
+.bulletin-head h1{text-align:center;font-size:1.85rem}
+@media print{body>.bulletin-print-only .bulletin-theme{text-align:center;font-size:17pt}}
