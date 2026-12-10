@@ -420,6 +420,34 @@ async function pollFacebookNotifications(controller,env){
  if(posts.length){const since=new Date(Math.max(...posts.map(p=>Date.parse(p.createdAt)))).toISOString();await commitFirestore(DATABASE,access,[{update:{name:docName(path),fields:{since:{stringValue:since}}},updateMask:{fieldPaths:["since"]},currentDocument:{updateTime:state.updateTime}}]);}
 }
 
+
+async function needChangeNotice(access,uid,profile,input){
+ const type=input.type,id=input.id;
+ if(!["event","need"].includes(type)||typeof id!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw Object.assign(Error("Invalid record"),{status:400});
+ const record=await optionalDoc(access,(type==="event"?"events/":"helpRequests/")+id);
+ if(!record)throw Object.assign(Error("Record unavailable"),{status:404});
+ const linked=type==="need"&&field(record,"eventId")?await optionalDoc(access,"events/"+encode(field(record,"eventId"))):null;
+ const allowed=type==="event"?workerAllowed(profile,"calendar"):workerAllowed(profile,"needs")||field(record,"authorId")===uid||field(linked,"createdBy")===uid;
+ if(!allowed)throw Object.assign(Error("Permission required"),{status:403});
+ const needs=type==="need"?[record]:await queryDocs(access,{from:[{collectionId:"helpRequests"}],where:{fieldFilter:{field:{fieldPath:"eventId"},op:"EQUAL",value:{stringValue:id}}}});
+ const eligible=needs.filter(n=>type==="need"||field(n,"status")==="open");
+ const recipients=new Set();
+ // Query offers once; only volunteers attached to the changed records receive the notice.
+ const keys=new Set(eligible.map(n=>n.name.split("/").at(-1)));
+ if(!keys.size)return {queued:false};
+ const offers=await queryDocs(access,{from:[{collectionId:"offers",allDescendants:true}],limit:1000});
+ for(const o of offers){const m=o.name.match(/\/helpRequests\/([^/]+)\/offers\/([^/]+)$/);if(m&&keys.has(m[1]))recipients.add(m[2]);}
+ if(!recipients.size)return {queued:false};
+ const canceled=type==="event"?field(record,"active")===false:field(record,"status")==="canceled";
+ const version=String(record.updateTime||"");if(!version)throw Error("Missing record version");
+ const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(type+":"+id+":"+version));
+ const noticeId="need-change-"+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
+ const notice={title:canceled?(type==="event"?"Church event canceled":"Church need canceled"):(type==="event"?"Church event updated":"Church need updated"),body:String(field(record,"title")||"Church activity")+" — "+(canceled?"This commitment has been canceled.":"Please review the updated details."),kind:"serve",linkTab:type==="event"?"calendar":"serve",linkRoute:type==="event"?"calendar":"serve?section=needs&need="+id,audience:"targeted",recipientIds:[...recipients],active:true,createdBy:"system"};
+ const docName=p=>DATABASE.split("/v1/")[1]+"/"+p;
+ await commitFirestore(DATABASE,access,queuedNoticeWrites(docName,noticeId,notice,"needChange",new Date()));
+ return {queued:true};
+}
+
 export default{
  async scheduled(controller,env){try{await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
  async fetch(request,env,context){
@@ -436,7 +464,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -446,6 +474,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
+   if(path==="/need-change")return cors(json(await needChangeNotice(access,uid,profile,input)),origin);
    if(path==="/connect-message"){
     const result=await saveConnectMessage(access,uid,input,{DATABASE,optionalDoc,commit:commitFirestore});
     if(result.noticeId){
