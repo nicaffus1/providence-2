@@ -1,6 +1,8 @@
 // PMBC native Facebook Page post cards.
 // Read-only; tokens remain private in Cloudflare.
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
+// The original worker holds the authorized church Page token. Reuse only its read-only public feed; never send Firebase credentials to it.
+const FACEBOOK_FEED_URL="https://pmbc-push-sender.nicholasleewheeler.workers.dev/facebook-posts";
 const PAGE="https://www.facebook.com/providencembccenter/";
 const escapeHTML=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let active=0,controller=null;
@@ -44,12 +46,9 @@ export function mountFacebookPosts(){
  const requestId=active;
  if(cached&&Date.now()-updatedAt<15*60*1000){show(cached);return;}
  controller=new AbortController();
- fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/facebook-posts",{signal:controller.signal})
-  .then(async response=>{
-   const data=await response.json();
-   if(!response.ok)throw Error(data.message||"Could not load Facebook posts");
-   cached=data;
-   updatedAt=Date.now();
+ (async()=>{const primary=PUSH_SENDER_URL.replace(/\/$/,"")+"/facebook-posts";for(const endpoint of [primary,FACEBOOK_FEED_URL]){try{const response=await fetch(endpoint,{signal:controller.signal,credentials:"omit"});const data=await response.json();if(response.ok&&data.connected&&Array.isArray(data.posts))return data;}catch(e){if(e.name==="AbortError")throw e;}}return {connected:false,posts:[]};})()
+  .then(data=>{
+   if(data.connected){cached=data;updatedAt=Date.now();}
    if(requestId===active)show(data);
   })
   .catch(e=>{
