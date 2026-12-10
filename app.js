@@ -23,7 +23,7 @@ import { mountServe, unmountServe } from "./serve.js?v=p2serve166";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=149";
 import { mountNotifications, unmountNotifications } from "./notifications.js?v=157";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
-import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=112";
+import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=200";
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, onAuthStateChanged, sendPasswordResetEmail, sendEmailVerification
