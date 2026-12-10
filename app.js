@@ -21,7 +21,9 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=166";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=p2serve166";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=149";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=157";
+import { mountNotifications, unmountNotifications } from "./notifications.js?v=206";
+import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=152";
+import {mountSubstitutePreferences} from "./sunday-roster.js?v=157";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=200";
 import {
@@ -293,6 +295,49 @@ function appearanceCard(){
  </section>
 `;
 }
+
+let stopAlertSettings=()=>{}, onboardingChecking=false, onboardingDialog=null;
+const onboardingSeen=new Set();
+const alertIcon='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>';
+const volunteerIcon='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h4l4 3h4a2 2 0 0 0 0-4h-3M3 20h12l6-5M12 8l-3-3a2 2 0 0 1 3-3 2 2 0 0 1 3 3Z"/></svg>';
+function alertSettingsMarkup(){return '<section class="card account-alert-settings" id="account-notification-settings" tabindex="-1"><h2>Notifications</h2><div id="account-phone-setting"><label class="theme-toggle-row">'+alertIcon+'<span><strong>Phone Alerts</strong><small class="section-note" role="status">Checking this device…</small></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label></div><button type="button" class="activity-volunteer-button" data-account-volunteer>'+volunteerIcon+'<span><strong>Volunteer Alerts</strong><small>Choose serving opportunities to follow.</small></span><span aria-hidden="true">›</span></button><dialog class="activity-volunteer-dialog" aria-labelledby="accountVolunteerTitle"><div class="activity-dialog-heading"><h2 id="accountVolunteerTitle">Volunteer Alerts</h2><button type="button" data-close-volunteer aria-label="Close volunteer alerts">×</button></div><div class="activity-dialog-body" id="substitute-preferences"></div></dialog></section>';}
+function mountAccountAlerts(){
+ const root=screen.querySelector("#account-notification-settings");if(!root||!isApproved()||!user)return;
+ mountPushPreferences(root.querySelector("#account-phone-setting"),user,profile);
+ const dialog=root.querySelector("dialog"),opener=root.querySelector("[data-account-volunteer]");
+ let dispose=()=>{},mounted=false;
+ const open=()=>{if(!root.isConnected||dialog.open)return;dialog.showModal();if(!mounted){mounted=true;dispose=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile)||(()=>{});}};
+ opener.onclick=open;dialog.querySelector("[data-close-volunteer]").onclick=()=>dialog.close();
+ dialog.addEventListener("close",()=>{if(root.isConnected)opener.focus();});
+ dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+ stopAlertSettings=()=>{dispose();if(dialog.open)dialog.close();};
+ const focus=new URLSearchParams(location.hash.split("?")[1]||"").get("focus");
+ if(focus==="notifications"||focus==="volunteer"){requestAnimationFrame(()=>{if(root.isConnected){root.scrollIntoView({block:"start"});if(focus==="volunteer")open();}});}
+}
+function installedApp(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
+function rememberAlertPrompt(uid){onboardingSeen.add(uid);try{localStorage.setItem("pmbc-alert-intro-"+uid,"1");}catch{}}
+function closeAlertIntro(){if(onboardingDialog){const d=onboardingDialog;onboardingDialog=null;d.remove();}}
+async function maybeOfferAlerts(){
+ if(onboardingChecking||onboardingDialog||!user||!isApproved()||!installedApp()||!("Notification" in window)||Notification.permission==="denied")return;
+ const uid=user.uid;if(onboardingSeen.has(uid))return;
+ try{if(localStorage.getItem("pmbc-alert-intro-"+uid))return;}catch{}
+ onboardingChecking=true;
+ try{
+  const supported=await pushSupport();if(!supported.ready||await devicePushEnabled(uid))return;
+  if(auth.currentUser?.uid!==uid||!isApproved()||onboardingDialog)return;
+  // Avoid covering a settings dialog or the member approval review.
+  if(document.querySelector("dialog[open]")||review)return;
+  const d=document.createElement("dialog");d.className="account-alert-intro";d.setAttribute("aria-labelledby","alertIntroTitle");
+  d.innerHTML='<div class="alert-intro-symbol"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div><h2 id="alertIntroTitle">Stay Connected</h2><p>Receive church updates, prayer requests, messages and serving reminders directly on your phone.</p><button type="button" class="button" data-enable-intro>Enable Notifications</button><button type="button" class="button outline" data-dismiss-intro>Maybe later</button><p class="section-note" role="status"></p>';
+  document.body.append(d);onboardingDialog=d;
+  const enable=d.querySelector("[data-enable-intro]"),dismiss=d.querySelector("[data-dismiss-intro]"),status=d.querySelector("[role=status]");
+  dismiss.onclick=()=>{rememberAlertPrompt(uid);closeAlertIntro();};
+  d.addEventListener("cancel",e=>{e.preventDefault();if(!enable.disabled){rememberAlertPrompt(uid);closeAlertIntro();}});
+  enable.onclick=async()=>{enable.disabled=dismiss.disabled=true;try{await enablePush(uid);rememberAlertPrompt(uid);closeAlertIntro();if(auth.currentUser?.uid===uid&&section==="account")render();}catch(e){if(d.isConnected){status.textContent=e.message||"Unable to enable alerts. You can try again in Account Settings.";enable.disabled=dismiss.disabled=false;}}};
+  d.showModal();
+ }catch{}finally{onboardingChecking=false;}
+}
+
 function accountPage() {
  const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");
  if(isApproved()&&!review&&view!=="settings"){if(["groups","prayers","help"].includes(view))return '<div class="account-page my-providence">'+personalDetailMarkup(view)+'</div>';return '<div class="account-page my-providence">'+dashboardMarkup(profile)+'</div>';}
@@ -300,6 +345,7 @@ function accountPage() {
  ${accountError ? `<p role="alert" class="error">${escapeHTML(accountError)}</p>` : ""}
  ${isApproved()&&!review?'<a class="my-back" href="#account">‹ My Providence</a>':""}
  ${user ? (review && isAdmin()? adminView() : account()) : form()}
+ ${isApproved()&&!review?alertSettingsMarkup():""}
  ${appearanceCard()}
 
  </div>`;
@@ -362,11 +408,14 @@ function adminView() {
 }
 const views = {beliefs,members:()=>isAdmin()?membersPage():"<p>Administrator access required.</p>",connect, home, prayer, serve, more, notifications, bulletin, visitor, missions, studies, groups, hymns, business, help, care, admin:adminHub,"ministry-admin":()=>'<a href="#admin-groups">Open Groups</a>',"admin-groups":()=>'<div id="unified-admin-root"></div>',"admin-communications":()=>'<div id="unified-admin-root"></div>',"admin-scheduling":()=>categoryMarkup(profile,"scheduling"),"admin-content":()=>categoryMarkup(profile,"content"),"admin-automations":()=>isAdmin()?'<a href="#admin">‹ Management Hub</a><h1>Automations</h1><div id="automation-page">'+automationHubMarkup()+'</div>':"<p>Administrator access required.</p>", answered, calendar:()=>'<div id="church-calendar"></div><div id="calendar-admin"></div>',directory:()=>'<div id="member-directory"></div>', account:accountPage};
 function navigate(next) {
+ const params=new URLSearchParams(next.split("?")[1]||"");
+ if(next.split("?")[0]==="notifications"&&["serve","alerts"].includes(params.get("panel"))){location.hash="account?view=settings&focus=volunteer";return;}
  const route = next.split("?")[0];
  section = Object.hasOwn(views,route)?route:"home";if(section==="account"&&new URLSearchParams(next.split("?")[1]||"").get("review")!=="membership")review=null;render();
  if(section==="account"&&new URLSearchParams(next.split("?")[1]).get("review")==="membership"&&isAdmin())loadReview();
 }
 function render(){
+ stopAlertSettings();stopAlertSettings=()=>{};
  const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};for(const stop of [stopCalendar,stopResponsibilities]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
  unmountPrayer();
  unmountBulletin();
@@ -419,7 +468,8 @@ function render(){
  screen.querySelector("#contactForm")?.addEventListener("submit",submitContact);
  const af=screen.querySelector("#authForm");
  if(af)af.addEventListener("submit",submitAuth);
- if(section==="account")mountAccountAvatar();
+ if(section==="account"){mountAccountAvatar();mountAccountAlerts();}
+ if(isApproved())maybeOfferAlerts();else closeAlertIntro();
  screen.querySelector("#signOut")?.addEventListener("click",async()=>{await signOut(auth);review=null;accountError="";});
  screen.querySelector("#reviewBtn")?.addEventListener("click",loadReview);
  screen.querySelector("#backToAccount")?.addEventListener("click",()=>{review=null;render()});
