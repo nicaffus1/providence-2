@@ -34,7 +34,7 @@ export async function dispatchQueuedNotice(access,q,cfg,api){
  const patch=(path,obj,doc)=>({update:{name:DATABASE.split("/v1/")[1]+"/"+path,fields:fields(obj)},
   updateMask:{fieldPaths:Object.keys(obj)},currentDocument:{updateTime:doc.updateTime}});
   const id=idOf(q),job=data(q),notice=await get("notifications/"+id),n=data(notice);
-  const alwaysSend=job.type==="connectMessage"||job.type==="facebookPost";
+  const alwaysSend=job.type==="connectMessage"||job.type==="facebookPost"||job.type==="needChange";
   if(!notice||n.active!==true||(!alwaysSend&&!cfg[job.type])){await commit([patch("automationOutbox/"+id,{state:"cancelled"},q)]);return;}
   let recipients=n.recipientIds||[];
   if(job.type==="connectMessage"&&n.groupId){const group=data(await get("contactGroups/"+n.groupId));recipients=recipients.filter(uid=>group.memberIds?.includes(uid));}
