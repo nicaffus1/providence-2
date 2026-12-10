@@ -584,3 +584,9 @@
 #screen .home-upcoming-events .home-heading{padding-bottom:8px;margin-bottom:3px;border-bottom:1px solid #8799ad40}
 #screen .home-upcoming-events .home-event-summary-copy>.itemtitle{color:#236b7a;font-weight:600}
 .dark-mode #screen .home-upcoming-events .home-event-summary-copy>.itemtitle{color:#a1e4ed}
+
+/* Expanded Facebook posts show the full image and text once, not a duplicate thumbnail. */
+#screen .compact-home .home-facebook-post[open] .home-post-thumb{display:none}
+#screen .compact-home .home-facebook-post[open]>summary{min-height:44px;padding:8px 0 4px}
+#screen .compact-home .home-facebook-post[open] .home-post-preview{align-items:center}
+#screen .compact-home .home-facebook-post[open] .facebook-post-photos img:only-child{aspect-ratio:auto;max-height:none;object-fit:contain;height:auto;width:100%}
