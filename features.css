@@ -456,3 +456,8 @@
 .bulletin-paper>.bulletin-theme{font-size:22px;text-align:center}
 .bulletin-head h1{text-align:center;font-size:1.85rem}
 @media print{body>.bulletin-print-only .bulletin-theme{text-align:center;font-size:17pt}}
+
+/* Sermon scripture sits directly beneath the bulletin title. */
+.bulletin-paper>.bulletin-theme:has(+.bulletin-scripture-subtitle),.bulletin-print-only>.bulletin-theme:has(+.bulletin-scripture-subtitle){margin-bottom:5px}
+.bulletin-paper>.bulletin-scripture-subtitle,.bulletin-print-only>.bulletin-scripture-subtitle{text-align:center;font-size:15px;font-weight:500;line-height:1.4;margin:0 0 20px;color:var(--bulletin-ink,inherit);white-space:pre-line;overflow-wrap:anywhere}
+@media print{body>.bulletin-print-only .bulletin-scripture-subtitle{font-size:11pt;margin-bottom:14pt}}
