@@ -63,6 +63,7 @@ export function mountConnect(root, user, profile) {
   const request = new AbortController();
   const pendingSends = new Map();
   let linkedThread = new URLSearchParams(location.hash.split("?")[1]).get("thread");
+  let linkedPeer = new URLSearchParams(location.hash.split("?")[1]).get("peer");
   const listeners = [];
   const people = new Map(), groups = new Map(), direct = new Map(), groupActivity = new Map();
   const receipts = new Map(), savingReceipts = new Map();
@@ -409,6 +410,8 @@ export function mountConnect(root, user, profile) {
   }
 
   function openLinkedThread() {
+    if(current)return;
+    if(linkedPeer&&!loading&&!rosterFailed){const peer=linkedPeer;linkedPeer=null;if(peer!==uid&&people.has(peer)){openThread("direct",pair(uid,peer).join("~"),peer);return;}const status=inbox.querySelector("[data-connect-delivery]");status.hidden=false;status.textContent="This member is not available for messaging.";}
     if (!linkedThread||current) return;
     const row = inboxRows().find(item=>rowKey(item)===linkedThread);
     if (!row) return;
