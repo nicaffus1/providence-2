@@ -590,3 +590,19 @@
 #screen .compact-home .home-facebook-post[open]>summary{min-height:44px;padding:8px 0 4px}
 #screen .compact-home .home-facebook-post[open] .home-post-preview{align-items:center}
 #screen .compact-home .home-facebook-post[open] .facebook-post-photos img:only-child{aspect-ratio:auto;max-height:none;object-fit:contain;height:auto;width:100%}
+
+/* Church Updates shares the Upcoming Events visual hierarchy. */
+#screen .compact-home .home-facebook-section{padding:10px 14px}
+#screen .compact-home .home-facebook-section .home-heading{padding-bottom:8px;margin:0 0 3px;gap:8px;border-bottom:1px solid #8799ad40;align-items:center}
+#screen .compact-home .home-facebook-section .home-heading h2{font-size:21px;letter-spacing:-.035em;font-weight:750;margin:0}
+#screen .compact-home #facebook-post-list{margin:0}
+#screen .compact-home .home-facebook-post>summary{padding:8px 0;min-height:44px}
+#screen .compact-home .home-post-preview{gap:8px;align-items:center}
+#screen .compact-home .home-post-copy{gap:3px}
+#screen .compact-home .home-post-copy strong{color:#236b7a;font-weight:600;font-size:17px;line-height:1.35;grid-row:1}
+#screen .compact-home .home-post-copy time{font-weight:500;line-height:1.4;grid-row:2}
+#screen .compact-home .home-post-arrow{font-size:23px;line-height:1;flex-shrink:0;color:#528c98}
+.dark-mode #screen .compact-home .home-post-copy strong{color:#a1e4ed}
+.dark-mode #screen .compact-home .home-post-arrow{color:#91dce5}
+.accessible-mode #screen .compact-home .home-post-copy strong{font-size:19px}
+.accessible-mode #screen .compact-home .home-post-copy time{font-size:16px}
