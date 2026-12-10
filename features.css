@@ -502,3 +502,11 @@
 #screen .connect-group-request [data-requests]:empty,#screen .connect-group-request [data-status]:empty{display:none}
 #screen .connect-group-request .group-proposal,#screen .connect-group-request [data-status]:not(:empty){border-top:1px solid var(--connect-border);padding:10px 13px;margin:0;overflow-wrap:anywhere}
 .accessible-mode #screen .connect-request-title,.accessible-mode #screen .connect-request-form label{font-size:18px}
+
+/* Select the complete approved member roster for announcements. */
+#screen .connect-select-all{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:8px 0 4px;padding:10px 13px;border:1px solid var(--connect-border);border-radius:10px;background:var(--connect-surface);color:inherit;font:inherit;text-align:left;cursor:pointer}
+#screen .connect-select-all span{font-weight:650}
+#screen .connect-select-all small{color:var(--connect-muted)}
+#screen .connect-select-all[aria-pressed=true]{border-color:var(--connect-accent);background:var(--connect-tint);color:var(--connect-accent)}
+#screen .connect-select-all[aria-pressed=true] span::before{content:"✓ ";font-weight:700}
+#screen .connect-select-all:disabled{opacity:.5;cursor:default}
