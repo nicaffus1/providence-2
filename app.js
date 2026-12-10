@@ -1,8 +1,8 @@
-import {mountConnect,watchConnectUnread} from "./connect.js?v=184";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=194";
 let stopConnect=()=>{},stopConnectUnread=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js?v=151";
 import {managed} from "./ministry-permissions.js";
-import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=193";
+import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=194";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=p2account162";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=166";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
