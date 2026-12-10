@@ -64,4 +64,4 @@ export function mountDirectory(target,user,profile){
  stops.push(onSnapshot(me,s=>{mine=s.exists()?s.data():null;draw();},()=>{if(root)root.innerHTML='<p class="error">Unable to read your directory preferences.</p>';}));
  stops.push(onSnapshot(query(collection(db,"memberDirectory"),where("visible","==",true)),s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;drawRoster();},()=>{if(root)root.innerHTML='<p class="error">Directory permission unavailable. Check the Firestore rules.</p>';}));
 }
-export function unmountDirectory(){stops.forEach(s=>s());stops=[];root=null;rows=[];mine=null;loaded=false;sessionUser=null;sessionProfile=null;}
+export function unmountDirectory(){stops.forEach(s=>s());stops=[];root=null;rows=[];mine=null;loaded=false;sessionUser=null;sessionProfile=null;people=[];searchText="";page=0;expanded="";rosterLoaded=false;session++;}
