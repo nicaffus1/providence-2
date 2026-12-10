@@ -30,7 +30,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp, collection, query,
-  where, limit, getDocs, updateDoc
+  where, limit, getDocs, updateDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const REGISTRATION_ENABLED = true; // Enabled after the owner confirmed secure Firestore rules were published.
@@ -235,8 +235,43 @@ function form() {
  <button data-authmode="reset" type="button">Forgot Password?</button></div>`;
  return state;
 }
+// Private, account-owned JPEG avatar. Re-encoding strips original file metadata.
+function avatarRef(uid){return doc(db,"users",uid,"privateProfile","avatar");}
+function validAvatar(value){return typeof value==="string"&&value.length<=100000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);}
+async function encodeAvatar(file){
+ if(!file||!file.type.startsWith("image/")||file.size>20*1024*1024)throw Error("Choose an image smaller than 20 MB.");
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  if(!image.naturalWidth||!image.naturalHeight)throw Error("This image could not be opened.");
+  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+  if(!ctx)throw Error("Image processing is unavailable.");
+  canvas.width=canvas.height=256;
+  const side=Math.min(image.naturalWidth,image.naturalHeight);
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,256,256);
+  ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,256,256);
+  for(const quality of [.86,.72,.55,.4,.25]){
+   const encoded=canvas.toDataURL("image/jpeg",quality);if(validAvatar(encoded))return encoded;
+  }
+  throw Error("This image could not be compressed. Choose a different picture.");
+ }finally{URL.revokeObjectURL(url);}
+}
+function accountAvatarMarkup(){return '<section class="card account-avatar-editor"><div class="account-avatar-heading"><span class="my-initial account-avatar-preview" data-personal-avatar aria-hidden="true">'+escapeHTML(Array.from(profile?.displayName||"Member")[0].toUpperCase())+'</span><div><h2>Profile picture</h2><p class="section-note">Personal picture for your My Providence account.</p></div></div><div class="account-avatar-actions"><label class="button outline account-avatar-choose" for="accountAvatarFile">Choose photo</label><input id="accountAvatarFile" type="file" accept="image/*" aria-label="Choose profile picture"><button type="button" class="button outline" id="accountAvatarRemove" hidden>Remove photo</button></div><p class="section-note" data-avatar-status role="status"></p></section>';}
+function mountAccountAvatar(){
+ const avatar=screen.querySelector("[data-personal-avatar]");if(!avatar||!user||!isApproved())return;
+ const uid=user.uid,ref=avatarRef(uid),file=screen.querySelector("#accountAvatarFile"),remove=screen.querySelector("#accountAvatarRemove"),status=screen.querySelector("[data-avatar-status]");
+ const initial=avatar.textContent;let busy=false,revision=0;
+ const active=()=>avatar.isConnected&&auth.currentUser?.uid===uid;
+ const show=value=>{if(!active())return;avatar.replaceChildren();if(validAvatar(value)){const img=document.createElement("img");img.src=value;img.alt="";avatar.append(img);}else avatar.textContent=initial;if(remove)remove.hidden=!validAvatar(value);};
+ const tell=message=>{if(active()&&status)status.textContent=message;};
+ const toggle=on=>{busy=on;if(file)file.disabled=on;if(remove)remove.disabled=on;};
+ getDoc(ref).then(s=>{if(!revision)show(s.data()?.image);}).catch(()=>{if(!revision&&file)tell("Profile picture is unavailable. Check that the latest Firebase rules are published.");});
+ if(file)file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen||busy||!active())return;revision++;toggle(true);tell("Saving picture…");try{const image=await encodeAvatar(chosen);if(!active())return;await setDoc(ref,{image,updatedAt:serverTimestamp()});show(image);tell("Profile picture saved.");}catch(err){tell(err?.code==="permission-denied"?"Picture could not be saved. Updated Firebase rules must be published.":err?.message||"Unable to save picture.");}finally{toggle(false);file.value="";}};
+ if(remove)remove.onclick=async()=>{if(busy||!active()||!confirm("Remove your profile picture?"))return;revision++;toggle(true);try{await deleteDoc(ref);show(null);tell("Profile picture removed.");}catch{tell("Unable to remove picture.");}finally{toggle(false);}};
+}
 function account() {
  return `<span class="eyebrow">Your account</span><h1>${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</h1>
+ ${isApproved()?accountAvatarMarkup():""}
  <div class="card stack"><div><span class="muted">Email</span><p>${escapeHTML(user?.email)}</p></div>
  <div><span class="muted">Membership Status</span><p>${badge(isApproved()?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</p></div>
  ${!isApproved()?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':''}
@@ -384,6 +419,7 @@ function render(){
  screen.querySelector("#contactForm")?.addEventListener("submit",submitContact);
  const af=screen.querySelector("#authForm");
  if(af)af.addEventListener("submit",submitAuth);
+ if(section==="account")mountAccountAvatar();
  screen.querySelector("#signOut")?.addEventListener("click",async()=>{await signOut(auth);review=null;accountError="";});
  screen.querySelector("#reviewBtn")?.addEventListener("click",loadReview);
  screen.querySelector("#backToAccount")?.addEventListener("click",()=>{review=null;render()});
