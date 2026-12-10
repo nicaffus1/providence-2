@@ -4,7 +4,7 @@ import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,notifyNeedChange} from "./event-needs-editor.js?v=208";
+import {needsEditorMarkup,bindNeedsEditor,readNeedDrafts,saveEventWithNeeds,chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=209";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let approved=false,needs=new Map(),authorName="";
 let root=null,admin=false,uid="",generation=0,subscriptions=[],timer=null;
@@ -181,13 +181,14 @@ async function save(event){
  const submit=f.querySelector('[type="submit"]');writing.add(lock);submit.disabled=true;
  try{
   const path=kind==="event"?"events":"announcements";
-  if(kind==="event"){await saveEventWithNeeds({id,values,drafts,uid,authorName});f.querySelector("[data-event-drafts]")?.replaceChildren();}
+  let volunteerResult="";
+  if(kind==="event"){const saved=await saveEventWithNeeds({id,values,drafts,uid,authorName,onResult:value=>volunteerResult=value});if(saved===null){f.closest("details").open=false;draw();return;}f.querySelector("[data-event-drafts]")?.replaceChildren();}
   else if(id)await updateDoc(doc(db,path,id),values);
   else await addDoc(collection(db,path),{...values,active:true,createdBy:uid,createdAt:serverTimestamp()});
   // Close the form after a successful save; live snapshots refresh the list.
   const panel=f.closest("details");
   if(panel)panel.open=false;
-  notice((kind==="event"?"Event":"Announcement")+(id?" updated.":" published."));
+  notice(volunteerResult||((kind==="event"?"Event":"Announcement")+(id?" updated.":" published.")));
   if(!id)f.reset();
  }catch(err){notice("Could not save ("+(err.code||"error")+"). Check the published Firebase rules.",true);}
  finally{writing.delete(lock);if(submit.isConnected)submit.disabled=false;}
@@ -196,14 +197,15 @@ async function toggle(kind,id,active){
  if(!admin||!["announcement","event"].includes(kind))return;
  const store=kind==="event"?events:announcements;
  const item=store.get(id);if(!item||item.active===active)return;
- if(!active&&!window.confirm("Remove this "+kind+" from Home? Its record will be preserved."))return;
+ if(kind!=="event"&&!active&&!window.confirm("Remove this "+kind+" from Home? Its record will be preserved."))return;
  const lock=kind+":"+id;if(writing.has(lock))return;writing.add(lock);
  try{
+  const notify=kind==="event"?await chooseVolunteerNotification():false;if(notify===null)return;
   await updateDoc(doc(db,kind==="event"?"events":"announcements",id),{active});
-  if(kind==="event"){try{await notifyNeedChange("event",id);}catch{notice("Event saved, but volunteer notification could not be queued.",true);return;}}
+  const volunteerResult=kind==="event"?await volunteerNoticeResult("event",id,notify):"";
   store.set(id,{...item,active});
   draw();
-  notice((kind==="event"?"Event":"Announcement")+(active?" restored.":" removed."));
+  notice(volunteerResult||((kind==="event"?"Event":"Announcement")+(active?" restored.":" removed.")));
  }catch(err){notice("Could not change this "+kind+" ("+(err.code||"error")+").",true);}
  finally{writing.delete(lock);}
 }
