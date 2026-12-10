@@ -483,8 +483,6 @@
 #member-directory .directory-main-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:48px;padding:6px 0}
 #member-directory .directory-main-row strong{font-size:16px;line-height:1.35;flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
 #member-directory .directory-phone{font-size:16px;line-height:1.4;white-space:nowrap;max-width:100%;padding:6px 0}
-#member-directory .directory-email-toggle{flex:0 0 32px;min-height:40px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:20px;cursor:pointer}
-#member-directory .directory-email-detail{padding:0 0 12px;overflow-wrap:anywhere;font-size:16px}
-#member-directory .directory-email-detail[hidden]{display:none!important}
-.accessible-mode #member-directory .directory-main-row strong,.accessible-mode #member-directory .directory-phone,.accessible-mode #member-directory .directory-email-detail{font-size:18px!important}
 .accessible-mode #member-directory .directory-main-row{min-height:56px}
+
+.accessible-mode #member-directory .directory-main-row strong,.accessible-mode #member-directory .directory-phone{font-size:18px!important}
