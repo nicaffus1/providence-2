@@ -48,6 +48,7 @@ export async function mountMembers(root) {
   ]);
   preferences=new Map(prefs.docs.map(d=>[d.id,d.data().roles||[]]));approvals=new Map(backups.docs.map(d=>[d.id,d.data().uids||[]]));roles=rosterDefinitions(new Map(templates.docs.map(d=>[d.id,d.data()]))).filter(r=>{const date=nextService(["teachers","meals"].includes(r.group)?3:0);return (!r.start||r.start<=date)&&(!r.end||date<r.end);});
   members = new Map(people.docs.map(d=>[d.id,d.data()]).sort((a,b)=>(a[1].displayName||"").localeCompare(b[1].displayName||"")));
+  const removed=await getDocs(query(collection(db,"users"),where("status","==","removed")));const removedList=root.querySelector("#removed-members-list");removedList.replaceChildren();root.querySelector("#removed-members-count").textContent=String(removed.size);for(const d of removed.docs){const p=d.data(),row=document.createElement("div"),label=document.createElement("p"),button=document.createElement("button");row.className="directory-admin-row";label.textContent=p.displayName||p.email||d.id;button.type="button";button.className="button outline";button.textContent="Restore membership";button.onclick=()=>run(async()=>{if(!confirm("Restore "+label.textContent+" as a regular member? Previous assignments and permissions will not be restored."))return;await registeredAction(d.id,"restore");await refresh();feedback.textContent="Membership restored. New permissions and assignments require approval.";});row.append(label,button);removedList.append(row);}if(!removed.size)removedList.textContent="No removed members.";
   const selectedId=member.value;
   member.replaceChildren(option("","Choose a member"));
   for(const [id,p] of members){
@@ -97,18 +98,25 @@ export async function mountMembers(root) {
   await addDoc(collection(db,"rosterMembers"),{name});
   rosterName.value="";await refresh();feedback.textContent="Scheduling member added.";
  });
+ async function registeredAction(id,action,extra={}){
+  const response=await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/registered-member",{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"content-type":"application/json"},body:JSON.stringify({id,action,...extra})});
+  const result=await response.json();if(!response.ok)throw Error(result.error||"Member action failed.");return result;
+ }
  root.querySelector("#remove-member").onclick=()=>run(async()=>{
-  const id=member.value,p=members.get(id);
-  if(!p)throw Error("Choose a member first.");
-  const ownAccount = id === auth.currentUser.uid;
-  const warning = ownAccount ? " You will immediately lose administrator access. If you are the last administrator, restoring access will require the Firebase console." : p.role === "admin" ? " This also revokes their administrator access." : "";
-  if(!confirm("Remove "+p.displayName+" ("+p.email+") from app membership and the directory? They will lose member access."+warning))return;
-  const batch=writeBatch(db);
-  batch.update(doc(db,"users",id),{status:"removed"});
-  batch.delete(doc(db,"memberDirectory",id));
-  await batch.commit();
-  if (ownAccount) { location.reload(); return; }
-  await refresh(); feedback.textContent="Member access removed.";
+  const id=member.value,p=members.get(id);if(!p)throw Error("Choose a member first.");
+  if(id===auth.currentUser.uid)throw Error("You cannot remove your own administrator access.");
+  feedback.textContent="Checking assignments and memberships…";
+  const {counts}=await registeredAction(id,"inspect");
+  const dialog=document.createElement("dialog");dialog.className="account-alert-intro";
+  const heading=document.createElement("h2");heading.textContent="Remove member access?";
+  const name=document.createElement("p");name.textContent=p.displayName||p.email;
+  const summary=document.createElement("div");summary.style.textAlign="left";
+  for(const [key,label] of Object.entries({regular:"Regular worship assignments",substitutes:"Upcoming substitute assignments",nursery:"Nursery & CC assignments",needs:"Church Needs commitments",groups:"Group memberships",approvals:"Substitute approvals",pending:"Pending substitute requests"})){const line=document.createElement("p");line.textContent=label+": "+counts[key];summary.append(line);}
+  const note=document.createElement("p");note.textContent="Future assignments will be released. Permissions, group membership and phone alerts will be revoked. Past dated records are preserved.";
+  const yes=document.createElement("button"),no=document.createElement("button");yes.type=no.type="button";yes.className="button";no.className="button outline";yes.textContent="Remove member access";no.textContent="Cancel";dialog.append(heading,name,summary,note,yes,no);document.body.append(dialog);
+  const accepted=await new Promise(resolve=>{const close=v=>{dialog.remove();resolve(v);};yes.onclick=()=>close(true);no.onclick=()=>close(false);dialog.addEventListener("cancel",e=>{e.preventDefault();close(false);});dialog.showModal();});
+  if(!accepted){feedback.textContent="Removal canceled.";return;}
+  await registeredAction(id,"remove",{counts});await refresh();feedback.textContent="Member access removed and future assignments released.";
  });
  try{await refresh();controls.disabled=false;}catch(e){feedback.textContent="Unable to load member management: "+e.message;}
 }
@@ -117,5 +125,6 @@ export function membersPage(){
  return `<a class="workflow-row" href="#admin">‹ Management Hub</a><h1>Members</h1><a class="button outline" href="#account?review=membership">Review membership requests</a><div id="members-admin"><p role="status" aria-live="polite"></p><fieldset disabled>
  <section class="card compact-directory"><h2>Member Directory</h2><div class="member-directory-counts"><small id="roster-count"></small><small id="substitute-pending-count"></small></div><input class="field" id="member-directory-search" type="search" placeholder="Search name or email" aria-label="Search member directory"><select class="field" id="member-directory-filter" aria-label="Filter members"><option value="all">All members</option><option value="admin">Administrators</option><option value="pending">Pending substitute approvals</option></select><div id="member-directory-list"></div><div id="member-directory-pager"></div><select id="member-choice" hidden aria-label="Selected member"></select><div id="member-editor-parking"><div id="member-profile-editor" hidden> <details class="page-permission-editor"><summary>Assign page permissions</summary><p class="section-note">Editors can manage only their assigned pages. Prayer editors cannot access other members’ leadership-only requests.</p><div id="page-permission-options"></div><button type="button" class="button" id="save-page-permissions">Save permissions</button></details><details class="page-permission-editor" id="substitute-permission-editor"><summary>Approved substitute positions</summary><p class="section-note">Approve or revoke positions for the selected member. Requested positions are marked below.</p><div id="substitute-permission-options"></div><button type="button" class="button" id="save-substitute-permissions">Save substitute permissions</button></details><button type="button" class="button outline" id="remove-member">Remove member access</button></div></div></section>
  <details class="card member-collapsible full-member-roster"><summary><span class="offline-roster-title">Offline Members</span><span id="offline-roster-count" class="offline-roster-count" aria-label="Offline member count"></span><svg class="roster-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="roster-body"><p class="muted roster-description">Add church members who do not use the app. They can be assigned to serving positions, but cannot receive app messages. Registered members are already listed in the Member Directory above.</p><details class="roster-list-disclosure"><summary><span>View offline members</span><span id="all-roster-count" class="muted"></span></summary><div id="all-roster-members"></div></details><div class="roster-add"><h3>Add an offline member</h3><label for="new-roster-name">Full name</label><div class="roster-add-controls"><input class="field" id="new-roster-name" maxlength="80" placeholder="Enter full name"><button type="button" class="button" id="add-roster-member">Add member</button></div></div></div></details>
+<details class="card member-collapsible"><summary>Removed Members <span id="removed-members-count" class="muted"></span></summary><div id="removed-members-list"></div></details>
 </fieldset></div>`;
 }
