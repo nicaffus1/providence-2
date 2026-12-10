@@ -18,11 +18,14 @@ function draw(){
  '<label class="resource-publish"><input type="checkbox" name="visible" '+(mine?.visible?"checked":"")+'> Include me in the member directory</label>'+
  '<button class="button" type="submit">Save my preferences</button><p role="status" class="section-note"></p></form></details></div>'+
  (loaded?'<div class="directory-compact-list">'+(rows.filter(r=>r.visible).length?rows.filter(r=>r.visible).sort((a,b)=>a.displayName.localeCompare(b.displayName)).map(r=>
- '<article class="directory-person"><strong>'+esc(r.displayName)+'</strong>'+
- (r.showPhone&&r.phone?'<p class="directory-contact"><a href="tel:'+esc(r.phone.replace(/[^+0-9]/g,""))+'">'+esc(r.phone)+'</a></p>':"")+
- (r.showEmail&&r.contactEmail?'<p class="directory-contact"><a href="mailto:'+encodeURIComponent(r.contactEmail)+'">'+esc(r.contactEmail)+'</a></p>':"")+
+ '<article class="directory-person"><div class="directory-main-row"><strong>'+esc(r.displayName)+'</strong>'+
+ (r.showPhone&&r.phone?'<a class="directory-phone" href="tel:'+esc(r.phone.replace(/[^+0-9]/g,""))+'">'+esc(r.phone)+'</a>':"")+
+ (r.showEmail&&r.contactEmail?'<button type="button" class="directory-email-toggle" aria-expanded="false" aria-label="Show email for '+esc(r.displayName)+'">⌄</button>':"")+
+ '</div>'+
+ (r.showEmail&&r.contactEmail?'<div class="directory-email-detail" hidden><a href="mailto:'+encodeURIComponent(r.contactEmail)+'">'+esc(r.contactEmail)+'</a></div>':"")+
  '</article>').join(""):'<p class="section-note">No members have opted into the directory yet.</p>')+'</div>':'<p class="muted">Loading directory…</p>'));
  root.querySelector("#directoryForm")?.addEventListener("submit",save);
+ for(const button of root.querySelectorAll(".directory-email-toggle"))button.onclick=()=>{const detail=button.closest(".directory-person").querySelector(".directory-email-detail");if(!detail)return;detail.hidden=!detail.hidden;button.setAttribute("aria-expanded",String(!detail.hidden));button.textContent=detail.hidden?"⌄":"⌃";};
 }
 async function save(e){
  e.preventDefault();if(!sessionUser||sessionProfile?.status!=="approved")return;
