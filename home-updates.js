@@ -1,3 +1,4 @@
+import {needStatus} from "./automation-config.js?v=207";
 // Home announcements and events — public viewing, administrator-managed Firestore records.
 import { db } from "./firebase.js";
 import { collection,doc,addDoc,updateDoc,onSnapshot,serverTimestamp,query,where }
@@ -102,7 +103,7 @@ function row(kind,id,item){
    '</details>':"")+(event?'</div></details>':'</article>');
 }
 function eventNeeds(id){
- const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&n.status==="open");
+ const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&needStatus(n,events.get(id))==="open");
  return linked.length?'<section class="home-event-needs"><h3>Church needs <span>'+linked.length+'</span></h3>'+linked.map(([key,n])=>'<a class="home-event-need" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+'</small></span><span class="home-event-need-arrow" aria-hidden="true">›</span></a>').join("")+'</section>':"";
 }
 function draw(){
