@@ -29,3 +29,14 @@ export const defaultVolunteerInterests=["nursery","cc"];
 export function volunteerInterests(pref){return Array.isArray(pref?.interests)?pref.interests:defaultVolunteerInterests;}
 export function nurseryAlertRecipients(users,prefs,openSlots){const kinds=new Set(openSlots.map(id=>id.endsWith("_cc")?"cc":"nursery"));return [...users].filter(([id,u])=>u.status==="approved"&&volunteerInterests(prefs.get(id)).some(k=>kinds.has(k))).map(([id])=>id);}
 export function needsAlertRecipients(users,prefs,needs,now){const categories=new Set(needs.filter(n=>n.status==="open"&&Number.isFinite(Date.parse(n.createdAt))&&Date.parse(n.createdAt)>now-86400000&&Date.parse(n.createdAt)<=now).map(n=>"need:"+n.category));return [...users].filter(([id,u])=>u.status==="approved"&&volunteerInterests(prefs.get(id)).some(k=>categories.has(k))).map(([id])=>id);}
+
+ // Effective status is derived from the current event, never a stale copied date.
+ export function centralMinute(now=new Date()){const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
+ export function needStatus(need,event,now=new Date()){
+  if(need.status!=="open")return need.status;
+  const stamp=centralMinute(now),day=stamp.slice(0,10);
+  if(need.eventId){if(!event||event.active!==true)return "canceled";if(event.endsAt&&event.endsAt<=stamp)return "expired";}
+  else if(need.expiresOn&&need.expiresOn<day)return "expired";
+  else if(need.needDate&&need.needDate<day)return "expired";
+  return "open";
+ }
