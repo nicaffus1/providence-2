@@ -106,6 +106,8 @@ function eventNeeds(id){
  const linked=[...needs.entries()].filter(([,n])=>n.eventId===id&&needStatus(n,events.get(id))==="open");
  return linked.length?'<section class="home-event-needs"><h3>Church needs <span>'+linked.length+'</span></h3>'+linked.map(([key,n])=>'<a class="home-event-need" href="#serve?section=needs&need='+esc(key)+'"><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.needTime?fmtTime(n.needTime):"During event")+'</small></span><span class="home-event-need-arrow" aria-hidden="true">›</span></a>').join("")+'</section>':"";
 }
+function eventSnapshot(f){return JSON.stringify([Object.fromEntries(new FormData(f)),Array.from(f.querySelectorAll("[data-event-need-draft]"),row=>Array.from(row.querySelectorAll("input,textarea,select"),el=>el.value))]);}
+function trackEventForm(f){if(f.hasUnsavedEventChanges)return;let initial=eventSnapshot(f);f.hasUnsavedEventChanges=()=>eventSnapshot(f)!==initial;f.markEventSaved=()=>{initial=eventSnapshot(f);};}
 function draw(){
  if(!root)return;
  const opened=new Set(),drafts=new Map(),liveForms=new Map();
@@ -142,7 +144,7 @@ function draw(){
    const control=f.elements.namedItem(name);if(control)control.value=value;
   }
  }
- for(const f of root.querySelectorAll('form[data-update-form="event"]'))bindNeedsEditor(f);
+ for(const f of root.querySelectorAll('form[data-update-form="event"]')){bindNeedsEditor(f);trackEventForm(f);}
 }
 function notice(message,error=false){
  const box=root?.querySelector("#updates-notice");
@@ -182,14 +184,14 @@ async function save(event){
  try{
   const path=kind==="event"?"events":"announcements";
   let volunteerResult="";
-  if(kind==="event"){const saved=await saveEventWithNeeds({id,values,drafts,uid,authorName,onResult:value=>volunteerResult=value});if(saved===null){f.closest("details").open=false;draw();return;}f.querySelector("[data-event-drafts]")?.replaceChildren();}
+  if(kind==="event"){const saved=await saveEventWithNeeds({id,values,drafts,uid,authorName,onResult:value=>volunteerResult=value});if(saved===null){f.closest("details").open=false;f.markEventSaved?.();draw();return;}f.querySelector("[data-event-drafts]")?.replaceChildren();f.markEventSaved?.();}
   else if(id)await updateDoc(doc(db,path,id),values);
   else await addDoc(collection(db,path),{...values,active:true,createdBy:uid,createdAt:serverTimestamp()});
   // Close the form after a successful save; live snapshots refresh the list.
   const panel=f.closest("details");
   if(panel)panel.open=false;
   notice(volunteerResult||((kind==="event"?"Event":"Announcement")+(id?" updated.":" published.")));
-  if(!id)f.reset();
+  if(!id){f.reset();f.markEventSaved?.();}
  }catch(err){notice("Could not save ("+(err.code||"error")+"). Check the published Firebase rules.",true);}
  finally{writing.delete(lock);if(submit.isConnected)submit.disabled=false;}
 }
@@ -232,7 +234,7 @@ export function mountHomeUpdates(container,user,profile){
  const eventForm=root.querySelector('form[data-update-form="event"]:not([data-record-id])');
  if(eventForm){
    eventForm.elements.namedItem("time").value="09:00";
-   eventForm.elements.namedItem("duration").value="60";bindNeedsEditor(eventForm);
+   eventForm.elements.namedItem("duration").value="60";bindNeedsEditor(eventForm);trackEventForm(eventForm);
  }
  const token=generation;
  for(const [kind,path] of [["event","events"]]){
