@@ -486,3 +486,19 @@
 .accessible-mode #member-directory .directory-main-row{min-height:56px}
 
 .accessible-mode #member-directory .directory-main-row strong,.accessible-mode #member-directory .directory-phone{font-size:18px!important}
+
+/* Compact group request disclosure in Connect. */
+#screen .connect-group-request{border:1px solid var(--connect-border);border-radius:12px;background:var(--connect-surface);margin:4px 0 12px;padding:0}
+#screen .connect-request-disclosure>summary{display:flex;align-items:center;gap:11px;min-height:54px;padding:10px 13px;cursor:pointer;list-style:none}
+#screen .connect-request-disclosure>summary::-webkit-details-marker{display:none}
+#screen .connect-request-disclosure>summary::marker{content:""}
+#screen .connect-request-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--connect-tint);color:var(--connect-accent)}
+#screen .connect-request-title{flex:1;min-width:0;font-size:14px;color:inherit}
+#screen .connect-request-chevron{flex:0 0 18px;color:var(--connect-muted);transition:transform .15s}
+#screen .connect-request-disclosure[open]>summary .connect-request-chevron{transform:rotate(180deg)}
+#screen .connect-request-form{border-top:1px solid var(--connect-border);padding:14px;gap:12px}
+#screen .connect-request-form label{display:grid;gap:5px;font-size:13px;font-weight:600}
+#screen .connect-request-form .field{margin:0;width:100%;min-width:0}
+#screen .connect-group-request [data-requests]:empty,#screen .connect-group-request [data-status]:empty{display:none}
+#screen .connect-group-request .group-proposal,#screen .connect-group-request [data-status]:not(:empty){border-top:1px solid var(--connect-border);padding:10px 13px;margin:0;overflow-wrap:anywhere}
+.accessible-mode #screen .connect-request-title,.accessible-mode #screen .connect-request-form label{font-size:18px}
