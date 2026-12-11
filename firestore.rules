@@ -59,7 +59,7 @@ service cloud.firestore {
         && request.resource.data.displayName.size() <= 80
         && request.resource.data.createdAt == request.time;
 
-      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 12 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','sermons','groups','hymns','worship','nursery','cc','needs','calendar']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && resource.data.status != 'removed' && request.resource.data.status != 'removed';
+      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 13 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','sermons','groups','hymns','worship','nursery','cc','needs','calendar','business']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && resource.data.status != 'removed' && request.resource.data.status != 'removed';
       allow delete: if false;
     }
 
@@ -979,8 +979,8 @@ service cloud.firestore {
     }
 
     match /businessMeetings/{month} {
-      allow read: if approvedMember();
-      allow create, update: if isAdmin()
+      allow read: if canEditPage('business');
+      allow create, update: if canEditPage('business')
         && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
         && request.resource.data.keys().hasOnly(['benevolence','oldBusiness','newBusiness','updatedAt','discussionNotes','preBenevolence','preMaintenance','preFinances','preMinistries','preOldBusiness','preNewBusiness','preOther'])
         && request.resource.data.keys().hasAll(['benevolence','oldBusiness','newBusiness','updatedAt'])
@@ -999,10 +999,10 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Structured business meeting drafts are private to administrators.
+    // Structured business meeting drafts are private to designated meeting managers.
     match /businessMeetingDrafts/{month} {
-      allow read: if isAdmin();
-      allow create, update: if isAdmin()
+      allow read: if canEditPage('business');
+      allow create, update: if canEditPage('business')
         && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
         && request.resource.data.keys().hasOnly(['record','updatedAt'])
         && request.resource.data.keys().hasAll(['record','updatedAt'])
@@ -1014,7 +1014,7 @@ service cloud.firestore {
     // Only explicitly published agenda and minutes are visible to members.
     match /businessMeetingRecords/{month} {
       allow read: if approvedMember();
-      allow create, update: if isAdmin()
+      allow create, update: if canEditPage('business')
         && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
         && request.resource.data.keys().hasOnly(['agenda','minutes','status','approvalNote','updatedAt'])
         && request.resource.data.keys().hasAll(['agenda','minutes','status','approvalNote','updatedAt'])
