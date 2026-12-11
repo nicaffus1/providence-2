@@ -1,8 +1,20 @@
 # PMBC — Church Community App
 
-Mobile-first Progressive Web App, hosted on GitHub Pages at https://nicaffus1.github.io/pmbc/ and backed by Firebase project `pmbc-d6d17`.
+Mobile-first Progressive Web App, hosted on GitHub Pages at https://nicaffus1.github.io/providence-2/ and backed by Firebase project `providence-2`.
 
-## Implemented
+## Providence 2 launch notes (December 2026)
+
+This repository is the Providence 2 app. The historical development notes below are retained for reference and are not a current feature inventory. Current features include prayer, bulletin, calendar, events and church needs, volunteer scheduling, nursery and children's church, messaging, push notifications, directory, and business meeting preparation/recording/published minutes.
+
+### Before congregation rollout
+- Publish the current repository Firestore rules and indexes to the **providence-2** Firebase project. A Pages deployment does not deploy Firebase rules.
+- Assign Business Meetings page access only to trusted meeting managers. They can read private meeting drafts, record meetings and publish minutes without full administrator privileges. Ordinary approved members read only explicitly published meeting records. Older legacy meeting documents may mix private notes and minutes; managers must manually publish any appropriate historical minutes into the new records before ordinary members can see them. Do not copy confidential notes into public records.
+- Confirm member, pending member, page manager and full administrator permissions using separate dummy accounts. Verify private prayers, meeting drafts, group access, opt-in directory and notification recipient boundaries.
+- Test push notifications on actual phones, with the app open and closed, and confirm the Cloudflare sender configuration, reminders and subscription cleanup.
+- Confirm backups and remove only verified test content. Do not delete actual church records.
+- Run a small leadership pilot before inviting the entire congregation.
+
+## Historical implementation notes
 - Member registration, email/password sign-in and password reset
 - Administrator-approved membership; administrator account-review controls
 - Real Firestore Prayer Wall (not sample data):
@@ -17,7 +29,7 @@ Mobile-first Progressive Web App, hosted on GitHub Pages at https://nicaffus1.gi
 ## IMPORTANT: Publish the updated prayer security rules before using Prayer Wall
 The `firestore.rules` file in this repository is a **source copy**. Committing it does not update Firebase permissions.
 
-1. Open Firebase Console → project `pmbc-d6d17` → Firestore Database → **Rules**.
+1. Open Firebase Console → project `providence-2` → Firestore Database → **Rules**.
 2. Copy the **entire** current file `firestore.rules` from this repo, replace the rules in Firebase, then select **Publish**.
 3. Test with *non-sensitive dummy content* and two different accounts:
    - Pending account cannot read or write prayers.
