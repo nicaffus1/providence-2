@@ -1,7 +1,7 @@
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
 import { auth, db } from "./firebase.js";
 import { rosterDefinitions, preferenceGroups, nextService } from "./sunday-roster.js?v=233";
-import { sendPhonePush } from "./notifications.js?v=233";
+import { sendPhonePush } from "./notifications.js?v=235";
 import { collection, doc, getDocs, setDoc, addDoc, writeBatch, serverTimestamp, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 import {ministryPermissions} from "./ministry-permissions.js";
