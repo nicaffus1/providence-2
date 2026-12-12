@@ -680,3 +680,7 @@
 #screen [data-connect-status]{flex:none;margin:0}
 #screen [data-connect-status]:empty{display:none}
 .accessible-mode #screen .connect-message small{font-size:14px}
+
+/* Give the conversation composer the navigation space while typing. */
+.app:has([data-connect-thread]:not([hidden]) .connect-compose textarea:focus) > .bottom{display:none}
+.app:has([data-connect-thread]:not([hidden]) .connect-compose textarea:focus){grid-template-rows:auto minmax(0,1fr)}
