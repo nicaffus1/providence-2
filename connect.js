@@ -69,7 +69,7 @@ export function mountConnect(root, user, profile) {
   const receipts = new Map(), savingReceipts = new Map();
   let loading = true, rosterFailed = false, inboxFailed = false;
   let current = null, stopMessages = null;
-  let filter = "all", composeMode = "", active = true, visibleCount = INBOX_PAGE;
+  let filter = new URLSearchParams(location.hash.split("?")[1]||"").get("filter")==="group"?"group":"all", composeMode = "", active = true, visibleCount = INBOX_PAGE;
   let announcementBusy = false, allAnnouncement = false;
   const canBroadcastAll = profile.role === "admin";
   const allPeers = () => [...people.keys()].filter(id=>id!==uid);
