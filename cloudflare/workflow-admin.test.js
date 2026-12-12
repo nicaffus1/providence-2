@@ -74,3 +74,26 @@ test("delegated approval center exposes only authorized ministry requests",async
  assert.equal(result.sections[0].items[0].id,key);
  await assert.rejects(h.api.provOverview("access",admins["users/volunteer"]),/Administrator access required/);
 });
+
+test("published legacy slots with missing allowedSlots or empty assignment are requestable and repaired on approval",async()=>{
+ const legacy=doc("nurseryMonths/2027-01",{published:bool(true),allowedSlots:arr([]),slots:{mapValue:{fields:{[slot]:{mapValue:{fields:{uid:str(""),name:str("")}}}}}}});
+ const h=harness({...admins,"nurseryMonths/2027-01":legacy,["nurseryRequests/"+key]:pending});
+ const fresh=harness({...admins,"nurseryMonths/2027-01":legacy});
+ assert.equal((await fresh.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot})).saved,true);
+ await h.api.provNurseryRequests("access","cc-admin",admins["users/cc-admin"],{action:"approve",id:key});
+ const saved=h.commits[0][1].update.fields;
+ assert.ok(saved.allowedSlots.arrayValue.values.some(v=>v.stringValue===slot));
+ assert.equal(saved.slots.mapValue.fields[slot].mapValue.fields.uid.stringValue,"volunteer");
+});
+test("unpublished months and invalid CC dates cannot be requested",async()=>{
+ const h=harness({...admins,"nurseryMonths/2027-01":doc("nurseryMonths/2027-01",{published:bool(false)})});
+ await assert.rejects(h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot}),/not open/);
+ await assert.rejects(h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot:"2027-01-10_cc"}),/upcoming slot/);
+});
+test("member can see own request history, never another member's history",async()=>{
+ const other=doc("nurseryRequests/other",{uid:str("admin"),slot:str(slot),status:str("pending")});
+ const declined=doc("nurseryRequests/declined",{uid:str("volunteer"),slot:str("2027-01-10_nursery"),status:str("declined")});
+ const h=harness({...admins,["nurseryRequests/"+key]:pending,"nurseryRequests/other":other,"nurseryRequests/declined":declined});
+ const v=await h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"list"});
+ assert.equal(v.requests.length,1);assert.equal(v.history.length,2);assert.ok(v.history.some(x=>x.status==="declined"));
+});
