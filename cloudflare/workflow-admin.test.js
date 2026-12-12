@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {randomUUID} from "node:crypto";
-import {validDate,weekday,rosterRoute,nurseryRoute} from "../church-workflows.js";
+import {validDate,weekday,roleId,rosterRoute,nurseryRoute} from "../church-workflows.js";
 import {allowed} from "../ministry-permissions.js";
 const source=readFileSync(new URL("./worker.js",import.meta.url),"utf8");
 const from=source.indexOf("/* Verified administrative workflows"),to=source.indexOf("export default{",from);
@@ -19,12 +19,12 @@ function harness(initial={}){
  const field=(d,k)=>d?.fields?.[k]?.stringValue??d?.fields?.[k]?.booleanValue??null;
  const strings=(d,k)=>(d?.fields?.[k]?.arrayValue?.values||[]).map(v=>v.stringValue);
  const workerAllowed=(p,k)=>allowed({role:field(p,"role"),status:field(p,"status"),pagePermissions:strings(p,"pagePermissions")},k);
- const context=vm.createContext({DATABASE:"https://firestore.googleapis.com/v1/"+prefix.slice(0,-1),field,strings,workerAllowed,validDate,weekday,rosterRoute,nurseryRoute,central:()=>({date:"2026-12-12"}),crypto:{randomUUID},deny:(m,status=403)=>Object.assign(Error(m),{status}),
+ const context=vm.createContext({DATABASE:"https://firestore.googleapis.com/v1/"+prefix.slice(0,-1),field,strings,workerAllowed,validDate,weekday,roleId,rosterRoles:{adult:"Adult Sunday School",piano:"Piano Player","wed-teacher":"Wednesday Teacher"},rosterRoute,nurseryRoute,central:()=>({date:"2026-12-12"}),crypto:{randomUUID},deny:(m,status=403)=>Object.assign(Error(m),{status}),
  optionalDoc:async(_,p)=>store.get(p)||null,
  queryDocs:async(_,q)=>{const c=q.from[0].collectionId;const filter=q.where?.fieldFilter;return [...store.entries()].filter(([path,d])=>path.split("/").length===2&&path.startsWith(c+"/")&&(!filter||field(d,filter.field.fieldPath)===filter.value.stringValue)).map(([,d])=>d);},
  commitFirestore:async(_,__,writes)=>{commits.push(writes);return true;},
  queuedNoticeWrites:(name,id,notice,type)=>[{update:{name:name("notifications/"+id),fields:{notice,type}},currentDocument:{exists:false}},{update:{name:name("automationOutbox/"+id),fields:{type}},currentDocument:{exists:false}}]});
- vm.runInContext(source.slice(from,to)+"\nglobalThis.api={provWorkflowEvent,provNurseryRequests,provOverview};",context);
+ vm.runInContext(source.slice(from,to)+"\nglobalThis.api={provWorkflowEvent,provNurseryRequests,provOverview,coverageAction};",context);
  return {api:context.api,commits,store};
 }
 const admins={"users/admin":account("admin","admin"),"users/cc-admin":account("cc-admin","member",["cc"]),"users/needs-admin":account("needs-admin","member",["needs"]),"users/prayer-admin":account("prayer-admin","member",["prayer"]),"users/volunteer":account("volunteer")};
@@ -96,4 +96,22 @@ test("member can see own request history, never another member's history",async(
  const h=harness({...admins,["nurseryRequests/"+key]:pending,"nurseryRequests/other":other,"nurseryRequests/declined":declined});
  const v=await h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"list"});
  assert.equal(v.requests.length,1);assert.equal(v.history.length,2);assert.ok(v.history.some(x=>x.status==="declined"));
+});
+
+test("regular member reports absence, interested members and worship admins receive alert, no automatic coverage",async()=>{
+ const reg=doc("sundayRoles/adult",{uid:str("volunteer"),name:str("Volunteer")});
+ const h=harness({...admins,"sundayRoles/adult":reg,"substitutePreferences/cc-admin":doc("substitutePreferences/cc-admin",{roles:arr(["adult"])})});
+ const result=await h.api.coverageAction("access","volunteer",admins["users/volunteer"],{action:"absent",date:"2026-12-20",role:"adult"});
+ assert.equal(result.queued,true);const writes=h.commits[0];assert.equal(writes[1].update.fields.unavailable.booleanValue,true);assert.equal(writes[1].update.fields.substituteUid.stringValue,"");assert.deepEqual([...writes[2].update.fields.notice.recipientIds].sort(),["admin","cc-admin"]);
+});
+test("offer requires approval, and approval cannot be performed by volunteer",async()=>{
+ const date="2026-12-20",role="adult",reg=doc("sundayRoles/adult",{uid:str("admin")}),week=doc("sundayWeeks/"+date+"/roles/adult",{unavailable:bool(true),substituteUid:str(""),substituteName:str("")}),request=doc("sundayRequests/"+date+"_adult_volunteer",{uid:str("volunteer"),role:str(role),date:str(date),status:str("pending")});
+ const initial={...admins,"sundayRoles/adult":reg,["sundayWeeks/"+date+"/roles/adult"]:week};
+ const h=harness(initial);
+ const offered=await h.api.coverageAction("access","volunteer",admins["users/volunteer"],{action:"offer",date,role});
+ assert.equal(offered.queued,true);assert.equal(h.commits[0][2].update.fields.status.stringValue,"pending");
+ const k=harness({...initial,["sundayRequests/"+date+"_adult_volunteer"]:request});
+ await assert.rejects(k.api.coverageAction("access","volunteer",admins["users/volunteer"],{action:"approve",date,role,target:"volunteer"}),/administrator/);
+ await k.api.coverageAction("access","admin",admins["users/admin"],{action:"approve",date,role,target:"volunteer"});
+ assert.equal(k.commits[0][1].update.fields.substituteUid.stringValue,"volunteer");assert.equal(k.commits[0][2].update.fields.status.stringValue,"approved");
 });
