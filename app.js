@@ -1,26 +1,27 @@
-import {mountConnect,watchConnectUnread} from "./connect.js?v=232";
+import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=236";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=236";
 let stopConnect=()=>{},stopConnectUnread=()=>{};
-import {mountCalendarAdmin} from "./calendar-admin.js?v=214";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=236";
 import {managed} from "./ministry-permissions.js";
-import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=194";
+import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=236";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=217";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=217";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
-import { membersPage, mountMembers } from "./member-admin.js?v=235";
+import { membersPage, mountMembers } from "./member-admin.js?v=236";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
-import { mountPrayer, unmountPrayer } from "./prayer.js?v=156";
+import { mountPrayer, unmountPrayer } from "./prayer.js?v=236";
 import { mountBulletin, unmountBulletin } from "./bulletin.js?v=181";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=227";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=213";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=236";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=233";
-import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=213";
+import { mountServe, unmountServe } from "./serve.js?v=236";
+import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=236";
 import { mountNotifications, unmountNotifications } from "./notifications.js?v=235";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=233";
@@ -39,7 +40,7 @@ const REGISTRATION_ENABLED = true; // Enabled after the owner confirmed secure F
 const screen = document.getElementById("screen");
 const navTabs = [...document.querySelectorAll("[data-tab]")];
 let user = null, profile = null, accountError = "", authBusy = false;
-let section = "home", authMode = "login", review = null;
+let section = "home", authMode = "login", review = null, reviewFeedback="";
 
 const THEME_KEY="pmbc-color-theme";
 function savedTheme(){
@@ -201,7 +202,7 @@ function hymns(){return '<div id="resource-root"></div>';}
 function business(){return '<div id="business-root"></div>';}
 function help(){return '<div id="help-root"></div>';}
 function care(){return '<div id="care-root"></div>';}
-function adminHub(){return hubMarkup(profile,isAdmin()?'<section class="card management-section"><h2>Needs attention</h2><div id="management-attention" class="management-metrics"></div></section>':"");}
+function adminHub(){return hubMarkup(profile,managed(profile).length?managementWorkflowMarkup():"")+(isAdmin()?healthMarkup():"");}
 function visitor(){return `<section class="visitor-intro"><span class="eyebrow">Welcome to Providence</span><h1>Plan Your Visit</h1><p>We would be glad to worship with you at Providence Missionary Baptist Church in Center, Texas.</p></section>
  <article class="card"><h2>Come Visit</h2><p><strong>Providence Missionary Baptist Church</strong></p>
  <p>1129 CR 1265, Center, TX</p>
@@ -403,7 +404,7 @@ function adminView() {
  <div class="button-row"><button class="button" data-approve="${escapeHTML(m.id)}">Approve</button>
  <button class="button outline" data-reject="${escapeHTML(m.id)}">Decline</button></div></article>`).join("");
  return `<span class="eyebrow">Admin · Membership</span><h2>Pending Requests</h2>
- <button class="button outline" id="backToAccount">Back to Account</button>
+ <a class="workflow-row" href="#admin">‹ Management Hub</a><p role="status">${escapeHTML(reviewFeedback)}</p>
  ${list || '<p class="muted">No pending membership requests.</p>'}`;
 }
 const views = {beliefs,members:()=>isAdmin()?membersPage():"<p>Administrator access required.</p>",connect, home, prayer, serve, more, notifications, bulletin, visitor, missions, studies, groups, hymns, business, help, care, admin:adminHub,"ministry-admin":()=>'<a href="#admin-groups">Open Groups</a>',"admin-groups":()=>'<div id="unified-admin-root"></div>',"admin-communications":()=>'<div id="unified-admin-root"></div>',"admin-scheduling":()=>categoryMarkup(profile,"scheduling"),"admin-content":()=>categoryMarkup(profile,"content"),"admin-automations":()=>isAdmin()?'<a href="#admin">‹ Management Hub</a><h1>Automations</h1><div id="automation-page">'+automationHubMarkup()+'</div>':"<p>Administrator access required.</p>", answered, calendar:()=>'<div id="church-calendar"></div><div id="calendar-admin"></div>',directory:()=>'<div id="member-directory"></div>', account:accountPage};
@@ -442,7 +443,7 @@ function render(){
  if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true});mountPersonalDetails(screen,user,["groups","prayers","help"].includes(view)?view:"");}}
  if(section==="admin-groups"||section==="admin-communications")mountUnifiedAdmin(screen.querySelector("#unified-admin-root"),user,profile,section==="admin-groups"?"groups":"communications");
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
- if(section==="admin"&&isAdmin())mountAutomationHub(screen.querySelector(".compact-management-hub"));
+ if(section==="admin"&&managed(profile).length)mountManagementWorkflows(screen,user,profile);
  if(section==="members" && isAdmin()) mountMembers(screen.querySelector("#members-admin"));
  if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts(); }
  if(section==="bulletin") mountBulletin(screen.querySelector("#bulletin-root"),canEditPage("bulletin"),isApproved());
@@ -541,7 +542,7 @@ async function loadReview() {
 async function decide(uid,status) {
  if(!isAdmin() || !review?.some(x=>x.id===uid))return;
  if(!window.confirm(status==="approved"?"Approve this member for private church access?":"Decline this membership request?"))return;
- try {await updateDoc(doc(db,"users",uid),{status});await loadReview();}
+ try {await updateDoc(doc(db,"users",uid),{status});reviewFeedback=status==="approved"?"Membership approved. "+await workflowNotice("membership-decision",uid):"Membership declined. The member can see their status when signing in.";await loadReview();}
  catch(err){accountError=humanError(err);render()}
 }
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
