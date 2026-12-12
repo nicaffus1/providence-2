@@ -1,6 +1,6 @@
 // PMBC Notifications — in-app inbox and administrator notices.
 // Device push delivery and scheduled reminder jobs require a trusted backend.
-import {noticeRoute} from "./church-workflows.js?v=233";
+import {noticeRoute} from "./church-workflows.js?v=235";
 import { auth,db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
 import { enablePush,pushSupport,mountPushPreferences } from "./push-client.js?v=211";
