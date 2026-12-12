@@ -1,3 +1,4 @@
+import {workflowNotice} from "./workflow-client.js?v=236";
 // PMBC Prayer Wall — real Cloud Firestore data, no sample requests.
 import { db } from "./firebase.js";
 import {
@@ -277,13 +278,13 @@ async function submitPrayer(e){
      resetEdit();
      setNotice(status==="active"?"Your prayer request was updated.":"Request removed from the active prayer list.");
    }else{
-     await addDoc(collection(db,"prayers"),{
+     const posted=await addDoc(collection(db,"prayers"),{
        text,subjectName,visibility,category,beginDate,answeredDate:"",answerText:"",status:"active",authorId:currentUser.uid,
        authorName:currentProfile.displayName,
        createdAt:serverTimestamp(),updatedAt:serverTimestamp()
      });
      resetEdit();
-     setNotice("Your prayer request was posted to the prayer list.");
+     setNotice("Your prayer request was posted. "+await workflowNotice("prayer-created",posted.id));
    }
  }catch(err){
    setNotice("Couldn't save the request ("+(err.code||"unknown error")+
