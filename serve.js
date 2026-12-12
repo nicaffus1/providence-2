@@ -1,6 +1,7 @@
-import {mountResponsibilities} from "./church-schedule.js?v=238";
+import {mountServingRoles} from "./serving-roles.js?v=239";
+import {mountResponsibilities} from "./church-schedule.js?v=239";
 let stopResponsibilities=()=>{};
-import { mountSundayRoster } from "./sunday-roster.js?v=238";
+import { mountSundayRoster } from "./sunday-roster.js?v=239";
 import { mountNursery } from "./nursery.js?v=238";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=238";
 let stopSundayRoster=()=>{},stopNursery=()=>{}, helpMounted=false;
@@ -759,9 +760,9 @@ export function mountServe(container,user,userProfile){
   if(section==="mine"){location.hash="account";return;}
   else if(section==="needs"){helpMounted=true;mountHelpBoard(panel,account,profile,{embedded:true});}
   else if(section==="nursery")stopNursery=mountNursery(panel,account,profile);
-  else stopSundayRoster=mountSundayRoster(panel,account,profile);
+  else {const manage=new URLSearchParams(location.hash.split("?")[1]||"").get("manage")==="roles"&&(profile.role==="admin"||profile.pagePermissions?.includes("worship"));stopSundayRoster=manage?mountSundayRoster(panel,account,profile):mountServingRoles(panel,account,profile,"open");}
  };
- for(const b of root.querySelectorAll("[data-serve-section]"))b.addEventListener("click",()=>{if(b.getAttribute("aria-pressed")!=="true")selectSection(b.dataset.serveSection);});
+ for(const b of root.querySelectorAll("[data-serve-section]"))b.addEventListener("click",()=>{if(b.getAttribute("aria-pressed")!=="true")location.hash="serve?section="+b.dataset.serveSection;});
  const params=new URLSearchParams(location.hash.split("?")[1]);const requested=params.get("section");const initial=["needs","worship","nursery","mine"].includes(requested)?requested:(params.has("service")||params.has("date")||params.has("role")?"worship":"needs");
  selectSection(initial);
 }
