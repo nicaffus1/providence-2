@@ -41,4 +41,4 @@ jobs:
           PY
 
       - name: Test scheduling and routing helpers
-        run: node --test cloudflare/automations.test.js cloudflare/church-workflows.test.js cloudflare/ministry-permissions.test.js
+        run: node --test cloudflare/automations.test.js cloudflare/church-workflows.test.js cloudflare/ministry-permissions.test.js cloudflare/workflow-admin.test.js
