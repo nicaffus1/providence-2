@@ -1,15 +1,16 @@
-import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=238";
+import {mountServingRoles} from "./serving-roles.js?v=239";
+import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=239";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=238";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
 import {mountCalendarAdmin} from "./calendar-admin.js?v=236";
 import {managed} from "./ministry-permissions.js";
-import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=236";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=238";
-import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=238";
+import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=239";
+import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
-let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
-import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
-import { membersPage, mountMembers } from "./member-admin.js?v=236";
+let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
+import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=239";
+import { membersPage, mountMembers } from "./member-admin.js?v=239";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
@@ -20,11 +21,11 @@ import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=227";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=238";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=238";
+import { mountServe, unmountServe } from "./serve.js?v=239";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=236";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
-import {mountSubstitutePreferences} from "./sunday-roster.js?v=238";
+import {mountSubstitutePreferences} from "./sunday-roster.js?v=239";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=200";
 import {
@@ -422,7 +423,7 @@ function navigate(next) {
 }
 function render(){
  stopAlertSettings();stopAlertSettings=()=>{};
- const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};for(const stop of [stopCalendar,stopResponsibilities]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
+ const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities,stopRoles=stopMyRoles;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};stopMyRoles=()=>{};for(const stop of [stopCalendar,stopResponsibilities,stopRoles]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
  unmountPrayer();
  unmountBulletin();
  unmountResourceHub();
@@ -440,7 +441,7 @@ function render(){
  if(section==="connect")stopConnect=mountConnect(screen.querySelector("#connect-root"),user,profile);
  if(section==="calendar"){stopChurchCalendar=mountChurchCalendar(screen.querySelector("#church-calendar"),user,profile);mountCalendarAdmin(screen.querySelector("#calendar-admin"),user,profile);}
  if(section==="directory")mountDirectory(screen.querySelector("#member-directory"),user,profile);
- if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true});mountPersonalDetails(screen,user,["groups","prayers","help","requests"].includes(view)?view:"");}}
+ if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true,nonWorship:true});stopMyRoles=mountServingRoles(screen.querySelector("#my-serving-roles"),user,profile,"mine");mountPersonalDetails(screen,user,["groups","prayers","help","requests"].includes(view)?view:"");}}
  if(section==="admin-groups"||section==="admin-communications")mountUnifiedAdmin(screen.querySelector("#unified-admin-root"),user,profile,section==="admin-groups"?"groups":"communications");
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
  if(section==="admin"&&managed(profile).length)mountManagementWorkflows(screen,user,profile);
