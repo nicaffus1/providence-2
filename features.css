@@ -684,3 +684,8 @@
 /* Give the conversation composer the navigation space while typing. */
 .app:has([data-connect-thread]:not([hidden]) .connect-compose textarea:focus) > .bottom{display:none}
 .app:has([data-connect-thread]:not([hidden]) .connect-compose textarea:focus){grid-template-rows:auto minmax(0,1fr)}
+
+/* Use spare room below the composer and allow longer drafts to grow upward. */
+#screen:has([data-connect-thread]:not([hidden]) .connect-compose textarea:focus){padding-bottom:10px}
+#screen .connect-compose{align-items:end}
+#screen .connect-compose textarea{min-height:48px;max-height:144px;overflow-y:auto;line-height:1.4}
