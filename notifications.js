@@ -185,6 +185,20 @@ export function unmountNotifications(){
  stops=[];root=null;uid="";approved=false;admin=false;notices=new Map();reads=new Map();
  streams=new Map();message="";error=false;waiting=false;deviceToken="";inboxFilter="all";
 }
+// Activity badge and inbox use the same recipient-scoped queries.
+function activityQueries(userId,isFullAdmin){
+ const c=collection(db,"notifications");
+ return [[isFullAdmin?"leadership":"members",isFullAdmin?query(c,where("audience","in",["members","admins"])):query(c,where("audience","==","members"))],["targeted",query(c,where("recipientIds","array-contains",userId))],["personal",query(c,where("recipientId","==",userId))]];
+}
+export function watchActivityUnread(user,profile){
+ const badge=document.querySelector("#notificationBell .notification-dot");if(badge)badge.hidden=true;
+ if(!user||profile?.status!=="approved")return ()=>{};
+ const streams=new Map();let reads=new Set(),ready=false,active=true;
+ const draw=()=>{if(!active||!ready||!badge)return;badge.hidden=![...streams.values()].some(records=>records.some(([id,v])=>v.active!==false&&v.kind!=="connect"&&v.audience!=="connect"&&!reads.has(id)));};
+ const stops=activityQueries(user.uid,profile.role==="admin").map(([key,ref])=>onSnapshot(ref,snap=>{streams.set(key,snap.docs.map(d=>[d.id,d.data()]));draw();},()=>{}));
+ stops.push(onSnapshot(collection(db,"users",user.uid,"notificationReads"),snap=>{reads=new Set(snap.docs.map(d=>d.id));ready=true;draw();},()=>{}));
+ return ()=>{active=false;stops.forEach(stop=>stop());if(badge)badge.hidden=true;};
+}
 export function mountNotifications(container,user,profile){
  unmountNotifications();root=container;uid=user?.uid||"";
  approved=Boolean(uid&&profile?.status==="approved");
@@ -207,10 +221,7 @@ export function mountNotifications(container,user,profile){
  root.addEventListener("click",click);
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;
- const jobs=admin?[["all",query(collection(db,"notifications"),where("audience","in",["members","admins","targeted","person"]))],["targeted",query(collection(db,"notifications"),where("recipientIds","array-contains",uid))]]:
-  [["members",query(collection(db,"notifications"),where("audience","==","members"))],
-   ["targeted",query(collection(db,"notifications"),where("recipientIds","array-contains",uid))],
-   ["personal",query(collection(db,"notifications"),where("recipientId","==",uid))]];
+ const jobs=activityQueries(uid,admin);
  for(const [key,ref] of jobs){
   stops.push(onSnapshot(ref,snap=>{
    if(token!==seq)return;
