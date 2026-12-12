@@ -1,5 +1,6 @@
+import {workflowNotice} from "./workflow-client.js?v=236";
 import {offerVolunteerPhoneAlerts} from "./push-client.js?v=211";
-import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=213";
+import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=236";
 // A practical, members-only help board with private volunteer responses.
 import {db} from "./firebase.js";
 import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -87,7 +88,7 @@ async function createNeed(e){
  if(eventId&&(!linked||linked.endsAt<=centralMinute())){message="Choose an available event.";draw();return;}
  if(title.length<3||details.length<5)return;
  if((needDate&&!validDate(needDate))||(needTime&&(!needDate||!/^([01]\d|2[0-3]):[0-5]\d$/.test(needTime)))){message="Choose a valid date before adding a time.";draw();return;}
- try{await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",...(needDate?{needDate,needTime}:{}),...(!eventId&&expiresOn?{expiresOn}:{}),...(eventId?{eventId}:{}),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();}
+ try{const posted=await addDoc(collection(db,"helpRequests"),{title,details,category,authorId:user.uid,authorName:profile.displayName||"Church Member",status:"open",...(needDate?{needDate,needTime}:{}),...(!eventId&&expiresOn?{expiresOn}:{}),...(eventId?{eventId}:{}),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});const live=root?.querySelector("#newNeedForm");if(live){live.reset();live.closest("details").open=false;}message="Your request has been posted.";draw();const result=await workflowNotice("need-created",posted.id);message="Need posted. "+result;draw();}
  catch(err){message="Could not post: "+(err.code||"check access");draw();}
 }
 async function toggleOffer(id){
