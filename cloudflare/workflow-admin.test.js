@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+import {randomUUID} from "node:crypto";
+import {validDate,weekday,rosterRoute,nurseryRoute} from "../church-workflows.js";
+import {allowed} from "../ministry-permissions.js";
+const source=readFileSync(new URL("./worker.js",import.meta.url),"utf8");
+const from=source.indexOf("/* Verified administrative workflows"),to=source.indexOf("export default{",from);
+assert.ok(from>=0&&to>from,"workflow helpers exist");
+const str=stringValue=>({stringValue}),bool=booleanValue=>({booleanValue});
+const arr=a=>({arrayValue:{values:a.map(str)}});
+const prefix="projects/providence-2/databases/(default)/documents/";
+const doc=(path,fields)=>({name:prefix+path,fields,updateTime:"2026-12-12T18:00:00Z"});
+const account=(id,role="member",pagePermissions=[])=>doc("users/"+id,{displayName:str(id),status:str("approved"),role:str(role),pagePermissions:arr(pagePermissions)});
+const slot="2027-01-03_cc",key=slot+"_volunteer";
+function harness(initial={}){
+ const store=new Map(Object.entries(initial)),commits=[];
+ const field=(d,k)=>d?.fields?.[k]?.stringValue??d?.fields?.[k]?.booleanValue??null;
+ const strings=(d,k)=>(d?.fields?.[k]?.arrayValue?.values||[]).map(v=>v.stringValue);
+ const workerAllowed=(p,k)=>allowed({role:field(p,"role"),status:field(p,"status"),pagePermissions:strings(p,"pagePermissions")},k);
+ const context=vm.createContext({DATABASE:"https://firestore.googleapis.com/v1/"+prefix.slice(0,-1),field,strings,workerAllowed,validDate,weekday,rosterRoute,nurseryRoute,central:()=>({date:"2026-12-12"}),crypto:{randomUUID},deny:(m,status=403)=>Object.assign(Error(m),{status}),
+ optionalDoc:async(_,p)=>store.get(p)||null,
+ queryDocs:async(_,q)=>{const c=q.from[0].collectionId;const filter=q.where?.fieldFilter;return [...store.entries()].filter(([path,d])=>path.split("/").length===2&&path.startsWith(c+"/")&&(!filter||field(d,filter.field.fieldPath)===filter.value.stringValue)).map(([,d])=>d);},
+ commitFirestore:async(_,__,writes)=>{commits.push(writes);return true;},
+ queuedNoticeWrites:(name,id,notice,type)=>[{update:{name:name("notifications/"+id),fields:{notice,type}},currentDocument:{exists:false}},{update:{name:name("automationOutbox/"+id),fields:{type}},currentDocument:{exists:false}}]});
+ vm.runInContext(source.slice(from,to)+"\nglobalThis.api={provWorkflowEvent,provNurseryRequests,provOverview};",context);
+ return {api:context.api,commits,store};
+}
+const admins={"users/admin":account("admin","admin"),"users/cc-admin":account("cc-admin","member",["cc"]),"users/needs-admin":account("needs-admin","member",["needs"]),"users/prayer-admin":account("prayer-admin","member",["prayer"]),"users/volunteer":account("volunteer")};
+const schedule=doc("nurseryMonths/2027-01",{published:bool(true),allowedSlots:arr([slot]),slots:{mapValue:{fields:{}}}});
+const pending=doc("nurseryRequests/"+key,{uid:str("volunteer"),name:str("Volunteer"),slot:str(slot),status:str("pending")});
+test("new need alerts only full and relevant delegated admins; forged author rejected",async()=>{
+ const h=harness({...admins,"helpRequests/need1":doc("helpRequests/need1",{authorId:str("volunteer"),status:str("open")})});
+ await assert.rejects(h.api.provWorkflowEvent("access","cc-admin",admins["users/cc-admin"],{type:"need-created",id:"need1"}),/Only the author/);
+ const r=await h.api.provWorkflowEvent("access","volunteer",admins["users/volunteer"],{type:"need-created",id:"need1"});
+ assert.equal(r.queued,true);
+ const notice=h.commits[0][0].update.fields.notice;
+ assert.deepEqual([...notice.recipientIds].sort(),["admin","needs-admin"]);assert.equal(notice.linkRoute,"serve?section=needs&need=need1");
+});
+test("leadership-only prayer request does not alert delegated prayer admin",async()=>{
+ const h=harness({...admins,"prayers/prayer1":doc("prayers/prayer1",{authorId:str("volunteer"),status:str("active"),visibility:str("leadership")})});
+ await h.api.provWorkflowEvent("access","volunteer",admins["users/volunteer"],{type:"prayer-created",id:"prayer1"});
+ const notice=h.commits[0][0].update.fields.notice;assert.deepEqual([...notice.recipientIds],["admin"]);assert.ok(!notice.body.includes("volunteer"));
+});
+test("nursery request creates pending row plus inbox and outbox in one commit",async()=>{
+ const h=harness({...admins,"nurseryMonths/2027-01":schedule});
+ const r=await h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot});
+ assert.equal(r.queued,true);assert.equal(h.commits.length,1);assert.equal(h.commits[0].length,3);
+ assert.equal(h.commits[0][0].update.fields.status.stringValue,"pending");
+ const notice=h.commits[0][1].update.fields.notice;assert.deepEqual([...notice.recipientIds].sort(),["admin","cc-admin"]);
+});
+test("only authorized admin approves and schedule changes atomically with decision",async()=>{
+ const h=harness({...admins,"nurseryMonths/2027-01":schedule,["nurseryRequests/"+key]:pending});
+ await assert.rejects(h.api.provNurseryRequests("access","needs-admin",admins["users/needs-admin"],{action:"approve",id:key}),/permission/);
+ await assert.rejects(h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"approve",id:key}),/permission/);
+ const r=await h.api.provNurseryRequests("access","cc-admin",admins["users/cc-admin"],{action:"approve",id:key});
+ assert.equal(r.queued,true);const writes=h.commits[0];assert.equal(writes.length,4);
+ assert.equal(writes[0].update.fields.status.stringValue,"approved");
+ assert.equal(writes[1].update.fields.slots.mapValue.fields[slot].mapValue.fields.uid.stringValue,"volunteer");
+ assert.equal(writes[1].currentDocument.updateTime,schedule.updateTime);
+ assert.deepEqual([...writes[2].update.fields.notice.recipientIds],["volunteer"]);
+});
+test("occupied slots cannot be approved a second time",async()=>{
+ const occupied=doc("nurseryMonths/2027-01",{...schedule.fields,slots:{mapValue:{fields:{[slot]:{mapValue:{fields:{uid:str("another")}}}}}}});
+ const h=harness({...admins,"nurseryMonths/2027-01":occupied,["nurseryRequests/"+key]:pending});
+ await assert.rejects(h.api.provNurseryRequests("access","admin",admins["users/admin"],{action:"approve",id:key}),/no longer open/);
+ assert.equal(h.commits.length,0);
+});
+test("delegated approval center exposes only authorized ministry requests",async()=>{
+ const h=harness({...admins,["nurseryRequests/"+key]:pending});
+ const result=await h.api.provOverview("access",admins["users/cc-admin"]);
+ assert.deepEqual([...result.sections.map(s=>s.label)],["Nursery & Children’s Church"]);
+ assert.equal(result.sections[0].items[0].id,key);
+ await assert.rejects(h.api.provOverview("access",admins["users/volunteer"]),/Administrator access required/);
+});
