@@ -1,4 +1,4 @@
-import {mountServingRoles} from "./serving-roles.js?v=239";
+import {mountServingRoles} from "./serving-roles.js?v=240";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=239";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=238";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
@@ -21,7 +21,7 @@ import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=227";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=238";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=239";
+import { mountServe, unmountServe } from "./serve.js?v=240";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=236";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
