@@ -1,4 +1,4 @@
-import {mountServingRoles} from "./serving-roles.js?v=240";
+import {mountServingRoles} from "./serving-roles.js?v=241";
 import {mountResponsibilities} from "./church-schedule.js?v=239";
 let stopResponsibilities=()=>{};
 import { mountSundayRoster } from "./sunday-roster.js?v=239";
