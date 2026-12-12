@@ -252,7 +252,7 @@ async function eligibleTokens(access,audience,recipients){
  return [...unique].sort();
 }
 async function sendOne(access,token,notice,id){
- const tab=noticeRoute({title:field(notice,"title"),linkTab:field(notice,"linkTab"),linkRoute:field(notice,"linkRoute"),body:field(notice,"body")})||"notifications";
+ const tab=noticeRoute({kind:field(notice,"kind"),audience:field(notice,"audience"),title:field(notice,"title"),linkTab:field(notice,"linkTab"),linkRoute:field(notice,"linkRoute"),body:field(notice,"body")})||"notifications";
  const body={
   message:{
    token,
