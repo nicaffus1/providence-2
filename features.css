@@ -659,3 +659,24 @@
 .meeting-compact .meeting-outcome[data-outcome="failed"]{color:#a33d42}
 .dark-mode .meeting-compact .meeting-outcome[data-outcome="passed"]{color:#8bd6a6}
 .dark-mode .meeting-compact .meeting-outcome[data-outcome="failed"]{color:#f2a1a5}
+
+
+/* Conversation: compact Providence surfaces, independent scrolling, visible composer. */
+#screen:has([data-connect-thread]:not([hidden])){display:flex;flex-direction:column;overflow:hidden}
+#screen .connect-messaging:has([data-connect-thread]:not([hidden])){flex:1;min-height:0;display:flex;flex-direction:column}
+#screen [data-connect-thread]:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+#screen [data-connect-back]{align-self:flex-start;background:transparent;border:0;padding:4px 0;min-height:36px;color:var(--connect-accent);margin:0;font-weight:600}
+#screen [data-connect-title]{margin:0;padding:0 0 10px;border-bottom:1px solid var(--connect-border);font-size:21px;line-height:1.3}
+#screen [data-connect-title]:focus:not(:focus-visible){outline:none}
+#screen .connect-history{flex:1;min-height:0;max-height:none;gap:7px;margin:0;padding:8px 0;overflow-y:auto;overscroll-behavior:contain}
+#screen .connect-message{max-width:85%;padding:9px 12px;border-radius:12px;background:var(--connect-surface);border:1px solid var(--connect-border)}
+#screen .connect-message-own{background:var(--connect-tint);border-color:var(--connect-border)}
+#screen .connect-message small{display:block;color:var(--connect-muted);font-size:11px;line-height:1.35}
+#screen .connect-message p{margin:3px 0 0;line-height:1.45}
+#screen .connect-compose{flex:none;border-top:1px solid var(--connect-border);padding-top:10px;gap:8px;align-items:center}
+#screen .connect-compose label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#screen .connect-compose textarea{box-sizing:border-box;min-height:44px;height:48px;max-height:100px;resize:none;border-radius:12px;padding:10px 12px}
+#screen .connect-compose button{min-height:44px;border-radius:11px;padding:9px 15px}
+#screen [data-connect-status]{flex:none;margin:0}
+#screen [data-connect-status]:empty{display:none}
+.accessible-mode #screen .connect-message small{font-size:14px}
