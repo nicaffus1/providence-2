@@ -153,7 +153,7 @@ async function substituteRequestNotice(access,uid,profile,input){
  if(!roles.length||roles.length>100)throw Object.assign(Error("No requested positions."),{status:400});
  const id="subpref-"+Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(uid+"|"+requestId))),b=>b.toString(16).padStart(2,"0")).join("");
  const name=String(field(profile,"displayName")||"A member").slice(0,80);
- const fields={title:{stringValue:"Substitute approval requested"},body:{stringValue:name+" requested "+roles.length+" substitute position"+(roles.length===1?"":"s")+". Review Members & Groups under Church Administration."},audience:{stringValue:"admins"},kind:{stringValue:"admin"},linkTab:{stringValue:"more"},active:{booleanValue:true},createdBy:{stringValue:uid},createdAt:{timestampValue:new Date().toISOString()}};
+ const fields={title:{stringValue:"Substitute approval requested"},body:{stringValue:name+" requested "+roles.length+" substitute position"+(roles.length===1?"":"s")+". Review Members & Groups under Church Administration."},audience:{stringValue:"admins"},kind:{stringValue:"admin"},linkTab:{stringValue:"members"},linkRoute:{stringValue:"members?filter=pending"},active:{booleanValue:true},createdBy:{stringValue:uid},createdAt:{timestampValue:new Date().toISOString()}};
  const saved=await firestore(DATABASE+"/notifications?documentId="+encode(id),access,"POST",{fields});
  return {id,notice:saved.exists?await firestore(DATABASE+"/notifications/"+id,access):saved};
 }
@@ -252,7 +252,7 @@ async function eligibleTokens(access,audience,recipients){
  return [...unique].sort();
 }
 async function sendOne(access,token,notice,id){
- const tab=noticeRoute({linkTab:field(notice,"linkTab"),linkRoute:field(notice,"linkRoute"),body:field(notice,"body")})||"notifications";
+ const tab=noticeRoute({title:field(notice,"title"),linkTab:field(notice,"linkTab"),linkRoute:field(notice,"linkRoute"),body:field(notice,"body")})||"notifications";
  const body={
   message:{
    token,
