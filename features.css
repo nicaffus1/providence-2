@@ -692,3 +692,16 @@
 
 /* Compact, consistent Management Hub workflows. */
 .workflow-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.workflow-heading h2{margin:0}.workflow-heading .button{padding:6px 12px;min-height:36px;font-size:.85rem}.approval-group{border-top:1px solid #8799ad40;padding:10px 0}.approval-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.approval-group>summary::after{content:"⌄";color:#8799ad}.approval-group>summary span{font-size:.82rem;color:var(--muted,#8799ad);margin-left:auto}.approval-group[open]>summary::after{transform:rotate(180deg)}.approval-item{padding:10px 0;border-bottom:1px solid #8799ad30;display:grid;gap:4px}.approval-item:last-child{border-bottom:0}.approval-item small,.health-delivery small{color:var(--muted,#8799ad)}.approval-item .button-row{margin:4px 0 0;align-items:center;flex-wrap:wrap}.approval-item .button{min-height:36px;padding:7px 12px}.approval-item .workflow-row{font-size:.85rem;padding:6px 0;margin:0}.health-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid #8799ad30;font-size:.9rem}.health-line span:last-child{text-align:right}.health-delivery{padding:8px 0;border-bottom:1px solid #8799ad30;display:grid;gap:3px;font-size:.85rem}#system-health details{margin:12px 0}#system-health .button-row{flex-wrap:wrap;margin-top:12px}#approval-center [role=status]:empty,#system-health [role=status]:empty{display:none}#member-role-status{margin:4px 0 8px}.page-permission-editor h3{margin:0 0 8px}
+
+/* Compact service navigation shared by serving opportunities and personal roles. */
+.coverage-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.coverage-heading h2{margin:0}
+.coverage-refresh{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:auto!important;min-height:36px;padding:5px 8px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:.78rem;cursor:pointer}
+.coverage-refresh span{font-size:.78rem}.coverage-refresh:disabled{opacity:.45}
+.coverage-service-tabs{display:flex;gap:5px;padding:4px;background:#8799ad18;border-radius:10px;margin:12px 0 8px}
+.coverage-service-tabs button{flex:1;min-width:0;min-height:38px;border:0;border-radius:7px;padding:7px 8px;background:transparent;color:inherit;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.coverage-service-tabs button[aria-pressed=true]{background:#168a94;color:#fff}
+.coverage-date-nav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;margin:8px 0 14px;text-align:center}
+.coverage-date-nav strong{font-size:.95rem;line-height:1.3}
+.coverage-date-nav button{min-height:40px;width:40px;padding:0;border:1px solid #8799ad55;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:1.4rem;cursor:pointer}
+.coverage-date-nav button:disabled{opacity:.3;cursor:default}
