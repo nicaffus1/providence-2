@@ -1,6 +1,6 @@
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=236";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=236";
-let stopConnect=()=>{},stopConnectUnread=()=>{};
+let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
 import {mountCalendarAdmin} from "./calendar-admin.js?v=236";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=236";
@@ -22,7 +22,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=236";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=236";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=236";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=235";
+import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=233";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
@@ -33,7 +33,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp, collection, query,
-  where, limit, getDocs, updateDoc, deleteDoc
+  where, limit, getDocs, updateDoc, deleteDoc,onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const REGISTRATION_ENABLED = true; // Enabled after the owner confirmed secure Firestore rules were published.
@@ -518,17 +518,22 @@ async function notifyMembershipRequest(current){
  const token=await current.getIdToken();let offset=0;
  for(let i=0;i<20;i++){const response=await fetch(PUSH_SENDER_URL.replace(/\/$/,"")+"/membership-request",{method:"POST",headers:{Authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({offset})});const report=await response.json();if(response.status===409&&report.done)return;if(!response.ok)throw Error(report.error||"Membership alert unavailable");if(report.done||report.nextOffset==null)return;offset=report.nextOffset;}
 }
+function startMemberIndicators(current){
+ stopConnectUnread();stopActivityUnread();stopConnectUnread=watchConnectUnread(current,profile);stopActivityUnread=watchActivityUnread(current,profile);
+}
+const accessSignature=p=>JSON.stringify([p?.status,p?.role,[...(Array.isArray(p?.pagePermissions)?p.pagePermissions:[])].sort(),p?.displayName]);
 async function refreshProfile(current){
- stopConnectUnread();stopConnectUnread=()=>{};
+ const generation=++profileGeneration;stopProfileWatch();stopProfileWatch=()=>{};stopConnectUnread();stopActivityUnread();stopConnectUnread=stopActivityUnread=()=>{};
  if(!current){user=null;profile=null;render();return}
  user=current;
+ const ref=doc(db,"users",current.uid);
  try {
-  const snapshot=await getDoc(doc(db,"users",current.uid));
+  const snapshot=await getDoc(ref);if(generation!==profileGeneration)return;
   profile=snapshot.exists()?snapshot.data():null;
   if(!profile) accountError="Your account has no membership record. Ask an administrator to check setup.";
- }catch(err){profile=null;accountError=humanError(err)}
- stopConnectUnread=watchConnectUnread(current,profile);
- render();
+ }catch(err){if(generation!==profileGeneration)return;profile=null;accountError=humanError(err)}
+ startMemberIndicators(current);render();
+ stopProfileWatch=onSnapshot(ref,snapshot=>{if(generation!==profileGeneration)return;const next=snapshot.exists()?snapshot.data():null,changed=accessSignature(profile)!==accessSignature(next);profile=next;if(changed){accountError=next?"":"Your account has no membership record.";review=null;startMemberIndicators(current);render();if(section==="account"&&isAdmin()&&new URLSearchParams(location.hash.split("?")[1]).get("review")==="membership")void loadReview();}},()=>{});
 }
 async function loadReview() {
  if(!isAdmin())return;
@@ -551,7 +556,7 @@ navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
 function openNotificationRoute(route){if(typeof route!=="string"||route.length>300||!Object.hasOwn(views,route.split("?")[0]))return;if(location.hash.slice(1)===route)navigate(route);else location.hash=route;}
-navigator.serviceWorker?.addEventListener("message",event=>{if(event.data?.type==="PROVIDENCE_NOTIFICATION_ROUTE")openNotificationRoute(event.data.route);});
+navigator.serviceWorker?.addEventListener("message",event=>{if(event.data?.type==="PROVIDENCE_NOTIFICATION_ROUTE"){openNotificationRoute(event.data.route);event.ports?.[0]?.postMessage("handled");}});
 const launchUrl=new URL(location.href),launchRoute=launchUrl.searchParams.get("notificationRoute");
 if(launchRoute&&launchRoute.length<=300&&Object.hasOwn(views,launchRoute.split("?")[0])){launchUrl.searchParams.delete("notificationRoute");launchUrl.hash=launchRoute;history.replaceState(history.state,"",launchUrl.href);}
 navigate(location.hash.slice(1));
