@@ -549,6 +549,10 @@ window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preven
 navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
+function openNotificationRoute(route){if(typeof route!=="string"||route.length>300||!Object.hasOwn(views,route.split("?")[0]))return;if(location.hash.slice(1)===route)navigate(route);else location.hash=route;}
+navigator.serviceWorker?.addEventListener("message",event=>{if(event.data?.type==="PROVIDENCE_NOTIFICATION_ROUTE")openNotificationRoute(event.data.route);});
+const launchUrl=new URL(location.href),launchRoute=launchUrl.searchParams.get("notificationRoute");
+if(launchRoute&&launchRoute.length<=300&&Object.hasOwn(views,launchRoute.split("?")[0])){launchUrl.searchParams.delete("notificationRoute");launchUrl.hash=launchRoute;history.replaceState(history.state,"",launchUrl.href);}
 navigate(location.hash.slice(1));
 onAuthStateChanged(auth,async u=>{accountError="";review=null;await refreshProfile(u);if(section==="account"&&isAdmin()&&new URLSearchParams(location.hash.split("?")[1]).get("review")==="membership")await loadReview();});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
