@@ -681,7 +681,8 @@ async function coverageAction(access,uid,profile,input){
  if(!provId(target))throw deny("Invalid member.",400);
  const path="sundayRequests/"+date+"_"+role+"_"+target;
  const req=await optionalDoc(access,path),status=field(req,"status"),route=rosterRoute(date,role);
- const check=(p,d)=>({verify:provDocName(p),currentDocument:d?{updateTime:d.updateTime}:{exists:false}});
+ // REST Write accepts update/delete/transform, not a standalone verify operation.
+ const check=(p,d)=>({update:{name:provDocName(p),fields:d?.fields||(p===regPath?{uid:provStr(""),name:provStr("")}:{unavailable:{booleanValue:false},substituteUid:provStr(""),substituteName:provStr("")})},currentDocument:d?{updateTime:d.updateTime}:{exists:false}});
  const write=(p,d,fields)=>({update:{name:provDocName(p),fields},currentDocument:d?{updateTime:d.updateTime}:{exists:false}});
  const weekly=(unavailable,person="",name="")=>write(weekPath,week,{unavailable:{booleanValue:unavailable},substituteUid:provStr(person),substituteName:provStr(name)});
  const queue=(notice,writes)=>provQueue(access,"coverage-"+crypto.randomUUID(),notice,writes);
