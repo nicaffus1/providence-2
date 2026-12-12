@@ -7,8 +7,8 @@ import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,s
 import {needStatus,centralMinute} from "./automation-config.js?v=207";
 import {validDate} from "./church-workflows.js";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let events=new Map(),prefillUsed=false,eventsReady=false,editing="",editDraft=null,timer=null;
-const effective=r=>r.eventId&&!eventsReady?r.status:needStatus(r,events.get(r.eventId));
+let events=new Map(),prefillUsed=false,eventsReady=false,editing="",editDraft=null,timer=null,needsLoaded=false,needsError=false,eventError=false,offerErrors=new Set(),offerBusy=new Set();
+const effective=r=>r.status==="open"&&r.eventId&&!eventsReady?"checking":needStatus(r,events.get(r.eventId));
 const calendarAdmin=()=>approved()&&(profile?.role==="admin"||profile?.pagePermissions?.includes("calendar"));
 const manage=r=>r.authorId===user?.uid||admin()||events.get(r.eventId)?.createdBy===user?.uid;
 let root=null,user=null,profile=null,stops=[],requests=new Map(),responseStops=new Map(),responses=new Map(),seen=new Set(),message="",embedded=false;
@@ -34,7 +34,7 @@ function draw(){
  '<label>Date (optional)<input class="field" name="needDate" type="date"></label><label>Time (optional)<input class="field" name="needTime" type="time"></label><label>Expiration date (optional)<input class="field" name="expiresOn" type="date"></label><p class="section-note">Standalone dated needs appear on the calendar. Event-linked needs appear inside their event only.</p>'+ 
  '<p class="section-note">Please avoid posting sensitive personal details.</p><button class="button" type="submit">Post need</button></form></details>'+
  (message?'<p class="notice" role="status">'+esc(message)+'</p>':"")+
- ('<section class="help-list"><div class="help-list-heading"><h2>Open needs</h2><span class="muted">'+items.filter(([,r])=>effective(r)==="open").length+'</span></div>'+(items.filter(([,r])=>effective(r)==="open").map(([id,r])=>card(id,r)).join("")||'<p class="muted help-empty">There are no open needs right now.</p>')+'</section>'+(items.some(([,r])=>effective(r)!=="open")?'<details class="help-completed" '+(completedOpen?"open":"")+'><summary>Need history</summary>'+items.filter(([,r])=>effective(r)!=="open").map(([id,r])=>card(id,r)).join("")+'</details>':"")+'</section>'));
+ ('<section class="help-list"><div class="help-list-heading"><h2>Open needs</h2><span class="muted">'+items.filter(([,r])=>effective(r)==="open").length+'</span></div>'+(items.filter(([,r])=>effective(r)==="open").map(([id,r])=>card(id,r)).join("")||(needsError?'<p class="error">Some needs could not be loaded. Refresh to try again.</p>':!needsLoaded?'<p class="muted">Loading church needs…</p>':items.some(([,r])=>effective(r)==="checking")?'<p class="muted">Checking linked events…</p>':'<p class="muted help-empty">There are no open needs right now.</p>'))+'</section>'+(items.some(([,r])=>!["open","checking"].includes(effective(r)))?'<details class="help-completed" '+(completedOpen?"open":"")+'><summary>Need history</summary>'+items.filter(([,r])=>!["open","checking"].includes(effective(r))).map(([id,r])=>card(id,r)).join("")+'</details>':"")+'</section>'));
  for(const el of root.querySelectorAll("details[data-need]"))if(expanded.has(el.dataset.need)||el.dataset.need===requestedId||el.dataset.need===editing)el.open=true;
  const form=root.querySelector("#newNeedForm");if(form&&draftValues){for(const [k,v] of Object.entries(draftValues))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;if(creating)form.closest("details").open=true;}
  if(form&&eventId&&events.has(eventId)&&!prefillUsed){form.elements.eventId.value=eventId;form.closest("details").open=params.get("create")==="1";prefillUsed=true;}
@@ -53,14 +53,14 @@ function draw(){
 function formatDate(d){if(!validDate(d))return d||"";return new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});}
 function formatTime(t){const [h,m]=String(t).split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM");}
 function card(id,r){
- const own=manage(r),offer=responses.get(id)||[],mine=offer.some(x=>x.memberId===user.uid);
+ const own=manage(r),offer=responses.get(id)||[],mine=offer.some(x=>x.memberId===user.uid),offerReady=responses.has(id)&&!offerErrors.has(id);
  const date=events.get(r.eventId)?.startsAt?.slice(0,10)||r.needDate;const dateLabel=date?formatDate(date)+(r.needTime?" · "+formatTime(r.needTime):r.eventId?" · During event":" · All day"):"Date not specified";
  return '<details class="help-item help-row" data-need="'+esc(id)+'"><summary><span><strong>'+esc(r.title)+'</strong><small class="muted">'+esc(r.category)+' · '+esc(r.authorName)+'</small><small class="help-summary-date">'+esc(dateLabel)+'</small>'+(mine&&effective(r)==="open"?'<span class="personal-serve-indicator"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 10-4.5m2 3.5 2 2 4-5"/></svg>You’re helping</span>':"")+'</span><span class="help-row-end"><span class="help-status '+(effective(r)==="open"?"is-open":"is-completed")+'">'+(effective(r)==="open"?"Open":effective(r)==="expired"?"Expired":effective(r)==="canceled"?"Canceled":"Completed")+'</span><span class="help-chevron" aria-hidden="true">⌄</span></span></summary><div class="help-expanded">'+
  (r.eventId?'<div class="help-context"><div class="help-event-label"><span>Event</span><strong>'+esc(events.get(r.eventId)?.title||"Linked event (unavailable)")+'</strong></div></div>':"")+
  '<p class="help-description">'+esc(r.details).replace(/\n/g,"<br>")+'</p>'+
  (own||admin()?'<div class="help-volunteers"><strong>Volunteers <span class="help-volunteer-count">'+offer.length+'</span></strong>'+
- (offer.length?'<ul>'+offer.map(x=>'<li>'+esc(x.memberName)+'</li>').join("")+'</ul>':'<p class="muted">No offers yet</p>')+'</div>':"")+
- '<div class="help-actions">'+(effective(r)==="open"?'<button type="button" class="help-action help-action-primary" data-help-offer="'+esc(id)+'">'+(mine?"Withdraw offer":"I can help")+'</button>':"")+
+ (!offerReady?'<p class="muted">'+(offerErrors.has(id)?"Unable to load offers. Refresh to retry.":"Loading offers…")+'</p>':offer.length?'<ul>'+offer.map(x=>'<li>'+esc(x.memberName)+'</li>').join("")+'</ul>':'<p class="muted">No offers yet</p>')+'</div>':"")+
+ '<div class="help-actions">'+(effective(r)==="open"?'<button type="button" class="help-action help-action-primary" data-help-offer="'+esc(id)+'" '+(!offerReady||offerBusy.has(id)?"disabled":"")+'>'+(!offerReady?offerErrors.has(id)?"Offers unavailable":"Checking response…":mine?"Withdraw offer":"I can help")+'</button>':"")+
  (own?'<button type="button" class="help-action" data-help-edit="'+esc(id)+'">Edit</button>':"")+
  (effective(r)==="open"&&own?'<button type="button" class="help-action" data-help-close="'+esc(id)+'">✓ Mark complete</button><button type="button" class="help-action" data-help-cancel="'+esc(id)+'">Cancel need</button>':"")+
  (own&&r.status!=="open"&&needStatus({...r,status:"open"},events.get(r.eventId))==="open"?'<button type="button" class="help-action" data-help-reopen="'+esc(id)+'">Reopen</button>':"")+'</div>'+
@@ -75,7 +75,7 @@ function syncOffers(items){
   if(responseStops.has(id))continue;
   const viewingAll=manage(r);
   const path=viewingAll?collection(db,"helpRequests",id,"offers"):doc(db,"helpRequests",id,"offers",user.uid);
-  const stop=onSnapshot(path,s=>{responses.set(id,viewingAll?s.docs.map(d=>d.data()):(s.exists()?[s.data()]:[]));draw();},()=>{responses.set(id,[]);});
+  const stop=onSnapshot(path,s=>{offerErrors.delete(id);responses.set(id,viewingAll?s.docs.map(d=>d.data()):(s.exists()?[s.data()]:[]));draw();},()=>{offerErrors.add(id);draw();});
   responseStops.set(id,stop);
  }
 }
@@ -92,13 +92,14 @@ async function createNeed(e){
  catch(err){message="Could not post: "+(err.code||"check access");draw();}
 }
 async function toggleOffer(id){
- const r=requests.get(id);if(!r||effective(r)!=="open"||!approved())return;
+ const r=requests.get(id);if(!r||effective(r)!=="open"||!approved()||!responses.has(id)||offerErrors.has(id)||offerBusy.has(id))return;
+ offerBusy.add(id);draw();
  const ref=doc(db,"helpRequests",id,"offers",user.uid);
  try{
   if((responses.get(id)||[]).some(x=>x.memberId===user.uid))await deleteDoc(ref);
   else {const uid=user.uid;await setDoc(ref,{memberId:uid,memberName:profile.displayName||"Church Member",createdAt:serverTimestamp()});void offerVolunteerPhoneAlerts(uid);}
-  message="Your response was updated.";draw();
- }catch(err){message="Could not update response: "+(err.code||"check access");draw();}
+  message=(responses.get(id)||[]).some(x=>x.memberId===user.uid)?"Your response is saved. Check your current offer below.":"Your response is saved.";draw();
+ }catch(err){message="Could not update response: "+(err.code||"check access");draw();}finally{offerBusy.delete(id);draw();}
 }
 async function changeStatus(id,status){
  const r=requests.get(id);if(!r||!approved()||!manage(r))return;
@@ -114,10 +115,10 @@ export function mountHelpBoard(target,currentUser,currentProfile,options={}){
  unmountHelpBoard();root=target;user=currentUser;profile=currentProfile;embedded=!!options.embedded;draw();
  if(!approved())return;
  timer=setInterval(()=>{if(!root?.contains(document.activeElement)||!document.activeElement?.matches("input,textarea,select"))draw();},60000);
- stops.push(onSnapshot((calendarAdmin()?collection(db,"events"):query(collection(db,"events"),where("active","==",true))),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));eventsReady=true;draw();},()=>{}));
+ stops.push(onSnapshot((calendarAdmin()?collection(db,"events"):query(collection(db,"events"),where("active","==",true))),s=>{events=new Map(s.docs.map(d=>[d.id,d.data()]));eventsReady=true;eventError=false;draw();},()=>{eventError=true;message="Could not check linked events. Refresh before offering help for an event.";draw();}));
  const all=collection(db,"helpRequests");
  const qs=admin()?[all]:[query(all,where("status","==","open")),query(all,where("authorId","==",user.uid))];
- const sets=qs.map(()=>new Map());
- qs.forEach((q,i)=>stops.push(onSnapshot(q,s=>{sets[i]=new Map(s.docs.map(d=>[d.id,d.data()]));requests=new Map(sets.flatMap(x=>[...x]));draw();},()=>{message="Unable to load some requests. Check Firestore permissions.";draw();})));
+ const sets=qs.map(()=>new Map()),loadedSets=new Set();
+ qs.forEach((q,i)=>stops.push(onSnapshot(q,s=>{loadedSets.add(i);needsLoaded=loadedSets.size===qs.length;sets[i]=new Map(s.docs.map(d=>[d.id,d.data()]));requests=new Map(sets.flatMap(x=>[...x]));draw();},()=>{needsError=true;message="Unable to load some requests. Refresh to try again.";draw();})));
 }
-export function unmountHelpBoard(){stops.forEach(s=>s());stops=[];for(const stop of responseStops.values())stop();responseStops=new Map();responses.clear();requests.clear();events.clear();prefillUsed=false;eventsReady=false;editing="";editDraft=null;clearInterval(timer);timer=null;root=null;user=null;profile=null;message="";}
+export function unmountHelpBoard(){stops.forEach(s=>s());stops=[];for(const stop of responseStops.values())stop();responseStops=new Map();responses.clear();requests.clear();events.clear();prefillUsed=false;eventsReady=false;needsLoaded=false;needsError=false;eventError=false;offerErrors.clear();offerBusy.clear();editing="";editDraft=null;clearInterval(timer);timer=null;root=null;user=null;profile=null;message="";}
