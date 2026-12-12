@@ -1,6 +1,6 @@
 import {mountResponsibilities} from "./church-schedule.js?v=207";
 let stopResponsibilities=()=>{};
-import { mountSundayRoster } from "./sunday-roster.js?v=215";
+import { mountSundayRoster } from "./sunday-roster.js?v=233";
 import { mountNursery } from "./nursery.js?v=211";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=213";
 let stopSundayRoster=()=>{},stopNursery=()=>{}, helpMounted=false;
