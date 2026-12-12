@@ -1,4 +1,4 @@
-import {mountConnect,watchConnectUnread} from "./connect.js?v=196";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=232";
 let stopConnect=()=>{},stopConnectUnread=()=>{};
 import {mountCalendarAdmin} from "./calendar-admin.js?v=214";
 import {managed} from "./ministry-permissions.js";
