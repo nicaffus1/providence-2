@@ -84,7 +84,7 @@ export async function scheduledAutomations(controller,env,api){
    if(!cfg.availability||clock.day!==day)continue;
    const serviceDate=next(date,weekday),week=map(await query("sundayWeeks/"+serviceDate+"/roles"));
    const recipients=activeRoles(template,serviceDate,weekday).filter(p=>unanswered(regular.get(p.id),week.get(p.id))).map(p=>regular.get(p.id).uid).filter(isApproved);
-   await publish("availability",serviceDate,label+" availability reminder","Please confirm your availability for "+label+" "+serviceDate+" in Serve. If you cannot serve, mark Unavailable.","serve","serve",recipients,"targeted",rosterRoute(serviceDate));
+   await publish("availability",serviceDate,label+" role reminder","Your regular role is scheduled for "+label+" "+serviceDate+". No confirmation is needed. If you cannot serve, report the absence in My Providence.","serve","account",recipients,"targeted","account");
   }
   if(digestDay){
    const end=plus(date,7),sun=next(date,0),wed=next(date,3);
