@@ -3,7 +3,7 @@ import {scopes,allowed,scopedRecipientIds} from "../ministry-permissions.js";
 import {noticeRoute,rosterRoute,nurseryRoute,validDate,weekday,roleId} from "../church-workflows.js";
 import {scheduledAutomations,dispatchQueuedNotice,commitFirestore,queuedNoticeWrites} from "./automations.js";
 import {saveConnectMessage} from "./connect-notices.js";
-import {settings} from "../automation-config.js";
+import {settings,central} from "../automation-config.js";
 import {createRemoteJWKSet,jwtVerify,importPKCS8,SignJWT} from "jose";
 
 const PROJECT="providence-2";
