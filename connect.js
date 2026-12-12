@@ -381,6 +381,11 @@ export function mountConnect(root, user, profile) {
         <button type="submit" class="button">Send</button>
       </form>
       <p class="section-note" role="status" data-connect-status></p>`;
+    const composer=thread.querySelector("#connect-message");
+    function resizeComposer(){composer.style.height="auto";const max=Math.min(144,Math.max(76,Math.round((window.visualViewport?.height||window.innerHeight)*.32)));const border=composer.offsetHeight-composer.clientHeight;composer.style.height=Math.min(max,Math.max(48,composer.scrollHeight+border))+"px";}
+    composer.addEventListener("input",resizeComposer);
+    composer.addEventListener("focus",resizeComposer);
+    resizeComposer();
     const history=thread.querySelector("[data-connect-history]");
     history.addEventListener("scroll",()=>{const top=history.scrollTop;const older=thread.querySelector("[data-connect-older]");if(older){if(hasOlder&&top<previousTop&&top<=32)older.hidden=false;else if(top>32||!hasOlder)older.hidden=true;}previousTop=top;},{passive:true});
     thread.querySelector("[data-connect-title]").focus();
@@ -480,6 +485,7 @@ export function mountConnect(root, user, profile) {
       await postMessage(current,content);
       if (!active || version!==threadVersion) return;
       input.value = "";
+      input.dispatchEvent(new Event("input"));
       if(historyMode)jumpLatest();
       setThreadStatus("");
       renderList();
