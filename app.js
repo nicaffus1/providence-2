@@ -8,7 +8,7 @@ import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-pr
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js";
-import { membersPage, mountMembers } from "./member-admin.js?v=233";
+import { membersPage, mountMembers } from "./member-admin.js?v=235";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
@@ -21,7 +21,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=213";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=233";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=213";
-import { mountNotifications, unmountNotifications } from "./notifications.js?v=233";
+import { mountNotifications, unmountNotifications } from "./notifications.js?v=235";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=233";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
