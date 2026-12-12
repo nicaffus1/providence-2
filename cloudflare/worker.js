@@ -622,16 +622,26 @@ async function provWorkflowEvent(access,uid,profile,input){
 const provSlot=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}_(nursery|cc)$/.test(v)&&validDate(v.slice(0,10))&&weekday(v.slice(0,10))===0&&(!v.endsWith("_cc")||Number(v.slice(8,10))<=7);
 const provNurseryScope=s=>s.endsWith("_cc")?"cc":"nursery";
 const provNurseryLabel=s=>s.endsWith("_cc")?"Children’s Church":"Nursery";
+// Published months define every normal Sunday slot. Older records can have a stale
+// allowedSlots array or an empty placeholder map; neither is an assignment.
+const provSlotOccupant=(schedule,slot)=>field(schedule?.fields?.slots?.mapValue?.fields?.[slot]?.mapValue,"uid");
+function provNurseryAvailability(schedule,slot,day){
+ if(!provSlot(slot)||slot.slice(0,10)<day)return "This service date has passed or is not a scheduled slot.";
+ if(field(schedule,"published")!==true)return "Requests are not open for this month.";
+ if(provSlotOccupant(schedule,slot))return "This position has already been filled.";
+ return "";
+}
 async function provNurseryRequests(access,uid,profile,input){
  const action=input.action;
  if(action==="list"){
   const rows=await provQuery(access,"nurseryRequests",provFilter("uid",uid));
-  return {requests:rows.filter(d=>field(d,"status")==="pending").map(d=>({id:provUid(d),slot:field(d,"slot")}))};
+  const history=rows.filter(d=>provSlot(field(d,"slot"))).map(d=>({id:provUid(d),slot:field(d,"slot"),status:field(d,"status")})).sort((a,b)=>b.slot.localeCompare(a.slot));
+  return {requests:history.filter(d=>d.status==="pending"),history};
  }
  if(action==="request"){
   const slot=input.slot;if(!provSlot(slot)||slot.slice(0,10)<central(new Date()).date)throw deny("Choose an upcoming slot.",400);
   const schedule=await optionalDoc(access,"nurseryMonths/"+slot.slice(0,7));
-  if(field(schedule,"published")!==true||!strings(schedule,"allowedSlots").includes(slot)||schedule?.fields?.slots?.mapValue?.fields?.[slot])throw deny("This spot is not available.",409);
+  const unavailable=provNurseryAvailability(schedule,slot,central(new Date()).date);if(unavailable)throw deny(unavailable,409);
   const id=slot+"_"+uid,old=await optionalDoc(access,"nurseryRequests/"+id);
   if(field(old,"status")==="pending")return {saved:true,queued:false,alreadyPending:true};
   const fields={uid:provStr(uid),name:provStr(String(field(profile,"displayName")||"Member").slice(0,80)),slot:provStr(slot),status:provStr("pending"),createdAt:{timestampValue:new Date().toISOString()}};
@@ -647,9 +657,11 @@ async function provNurseryRequests(access,uid,profile,input){
  if(action==="approve"){
   const [schedule,member]=await Promise.all([optionalDoc(access,"nurseryMonths/"+slot.slice(0,7)),optionalDoc(access,"users/"+encodeURIComponent(target))]);
   const slots={...(schedule?.fields?.slots?.mapValue?.fields||{})};
-  if(slot.slice(0,10)<central(new Date()).date||field(schedule,"published")!==true||!strings(schedule,"allowedSlots").includes(slot)||slots[slot]||field(member,"status")!=="approved")throw deny("The slot is no longer open or the member is not approved. Decline the request or reopen the slot.",409);
+  const unavailable=provNurseryAvailability(schedule,slot,central(new Date()).date);if(unavailable||field(member,"status")!=="approved")throw deny("The slot is no longer open or the member is not approved. "+unavailable,409);
   slots[slot]={mapValue:{fields:{uid:provStr(target),name:provStr(String(field(member,"displayName")||"Member"))}}};
-  writes.push(provPatch(schedule,{slots:{mapValue:{fields:slots}},lastChanged:provStr(slot)}));
+  const allowedSlots=[...new Set([...strings(schedule,"allowedSlots"),...Object.keys(slots)])];
+  if(allowedSlots.length>10)throw deny("This schedule contains too many legacy positions. Ask a full administrator to review it.",409);
+  writes.push(provPatch(schedule,{slots:{mapValue:{fields:slots}},allowedSlots:{arrayValue:{values:allowedSlots.map(provStr)}},lastChanged:provStr(slot)}));
  }
  const status=action==="approve"?"approved":"declined";
  return provQueue(access,"nursery-decision-"+crypto.randomUUID(),provNotice(provNurseryLabel(slot)+" request "+status,"Your request for "+slot.slice(0,10)+" was "+status+".",nurseryRoute(slot.slice(0,7)),[target],"serve"),writes);
