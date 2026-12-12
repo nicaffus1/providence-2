@@ -883,27 +883,9 @@ service cloud.firestore {
           && !get(regularRole(id)).data.uid.matches('^roster:.*')
           && get(regularRole(id)).data.uid == request.auth.uid;
       }
-      function approvedSubstituteClaim() {
-        let backup = /databases/$(database)/documents/sundayBackups/$(id);
-        return approvedMember()
-          && exists(backup) && request.auth.uid in get(backup).data.uids
-          && (!exists(regularRole(id)) || get(regularRole(id)).data.uid != request.auth.uid)
-          && sundayVacant(date,id)
-          && request.resource.data.substituteUid == request.auth.uid
-          && request.resource.data.substituteName == get(userPath(request.auth.uid)).data.displayName
-          && request.resource.data.unavailable == true;
-      }
       allow read: if approvedMember();
-      allow create: if validWeek() && (
-        (canEditPage('worship') && rosterPerson(request.resource.data.substituteUid,request.resource.data.substituteName))
-        || (ownRole() && request.resource.data.substituteUid == '' && request.resource.data.substituteName == '')
-        || approvedSubstituteClaim());
-      allow update: if validWeek() && (
-        (canEditPage('worship') && rosterPerson(request.resource.data.substituteUid,request.resource.data.substituteName))
-        || (ownRole() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unavailable'])
-          || (request.resource.data.unavailable == false
-            && request.resource.data.substituteUid == '' && request.resource.data.substituteName == '')))
-        || approvedSubstituteClaim());
+      allow create, update: if validWeek() && canEditPage('worship')
+        && rosterPerson(request.resource.data.substituteUid,request.resource.data.substituteName);
     }
 
     // Members express willingness independently of administrator approval.
