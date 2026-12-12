@@ -1,3 +1,4 @@
+import {workflowNotice} from "./workflow-client.js?v=236";
 import {centralMinute} from "./automation-config.js?v=207";
 // Shared event form section. A need remains one helpRequests record, linked by eventId.
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
@@ -48,7 +49,7 @@ export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResu
  }else{
   const batch=writeBatch(db);batch.set(ref,{...values,timeZone:"America/Chicago",active:true,createdBy:uid,createdAt:serverTimestamp()});for(const n of additions)batch.set(n.ref,n.data);await batch.commit();
  }
- if(significant)onResult?.(await volunteerNoticeResult("event",ref.id,notify));return ref.id;
+ const messages=[];if(significant)messages.push(await volunteerNoticeResult("event",ref.id,notify));for(const n of additions)messages.push(await workflowNotice("need-created",n.ref.id));if(messages.length)onResult?.(messages.join(" "));return ref.id;
 }
 
 export async function notifyNeedChange(type,id){
