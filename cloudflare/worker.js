@@ -666,14 +666,73 @@ async function provNurseryRequests(access,uid,profile,input){
  const status=action==="approve"?"approved":"declined";
  return provQueue(access,"nursery-decision-"+crypto.randomUUID(),provNotice(provNurseryLabel(slot)+" request "+status,"Your request for "+slot.slice(0,10)+" was "+status+".",nurseryRoute(slot.slice(0,7)),[target],"serve"),writes);
 }
+
+// Coverage uses the existing regular roles, dated assignments and request records.
+// Old substitute lists are notification interests only, never permission to claim.
+async function coverageAction(access,uid,profile,input){
+ const {action,date,role}=input,admin=workerAllowed(profile,"worship");
+ if(!validDate(date)||![0,3].includes(weekday(date))||!roleId(role)||date<central().date)throw deny("Choose an upcoming service and position.",400);
+ const regPath="sundayRoles/"+role,weekPath="sundayWeeks/"+date+"/roles/"+role;
+ const [regular,week,template]=await Promise.all([optionalDoc(access,regPath),optionalDoc(access,weekPath),optionalDoc(access,"sundayTemplate/"+role)]);
+ const group=field(template,"group")||(["adult","young-adult","teen","primary","tiny-tots"].includes(role)?"school":role==="wed-teacher"?"teachers":role==="wed-meal"?"meals":"worship");
+ if((!template&&!Object.hasOwn(rosterRoles,role))||(weekday(date)===3?!["teachers","meals"].includes(group):!["school","worship"].includes(group))||(field(template,"start")&&date<field(template,"start"))||(field(template,"end")&&date>=field(template,"end")))throw deny("That position is not scheduled for this date.",409);
+ const owner=field(regular,"uid")||"",cover=field(week,"substituteUid")||"",absent=field(week,"unavailable")===true,open=!cover&&(!owner||absent),label=field(template,"label")||rosterRoles[role]||role;
+ const target=["approve","decline"].includes(action)?input.target:uid;
+ if(!provId(target))throw deny("Invalid member.",400);
+ const path="sundayRequests/"+date+"_"+role+"_"+target;
+ const req=await optionalDoc(access,path),status=field(req,"status"),route=rosterRoute(date,role);
+ const check=(p,d)=>({verify:provDocName(p),currentDocument:d?{updateTime:d.updateTime}:{exists:false}});
+ const write=(p,d,fields)=>({update:{name:provDocName(p),fields},currentDocument:d?{updateTime:d.updateTime}:{exists:false}});
+ const weekly=(unavailable,person="",name="")=>write(weekPath,week,{unavailable:{booleanValue:unavailable},substituteUid:provStr(person),substituteName:provStr(name)});
+ const queue=(notice,writes)=>provQueue(access,"coverage-"+crypto.randomUUID(),notice,writes);
+ const save=async writes=>{if(!await commitFirestore(DATABASE,access,writes))throw deny("This position changed. Refresh and try again.",409);return {saved:true,queued:false};};
+ async function interested(){
+  const [people,prefs,backups,alerts]=await Promise.all([provQuery(access,"users",provFilter("status","approved")),provQuery(access,"substitutePreferences"),optionalDoc(access,"sundayBackups/"+role),provQuery(access,"volunteerAlertPreferences")]);
+  const roles=new Map(prefs.map(d=>[provUid(d),strings(d,"roles")])),muted=new Map(alerts.map(d=>[provUid(d),strings(d,"mutedRoles")])),legacy=strings(backups,"uids");
+  return people.filter(p=>{const id=provUid(p);return field(p,"role")==="admin"||workerAllowed(p,"worship")||(id!==uid&&id!==owner&&!muted.get(id)?.includes(role)&&(roles.get(id)?.includes(role)||legacy.includes(id)));}).map(provUid);
+ }
+ if(action==="absent"){
+  if(!owner||(owner!==uid&&!admin))throw deny("Only the assigned member or worship administrator can report an absence.");
+  if(absent)return {saved:true,already:true};
+  if(cover)throw deny("Coverage is already assigned.",409);
+  return queue(provNotice("Serving opportunity","Coverage is needed for "+label+" on "+date+".","serve?service="+(weekday(date)===3?"Wednesday":"Sunday")+"&date="+date+"&role="+role,await interested(),"serve"),[check(regPath,regular),weekly(true)]);
+ }
+ if(action==="return"){
+  if(!owner||(owner!==uid&&!admin))throw deny("Only the assigned member or worship administrator can change availability.");
+  if(cover)throw deny("Someone is already covering this date. Contact your worship administrator.",409);
+  if(!absent)return {saved:true,already:true};
+  const offers=(await provQuery(access,"sundayRequests",provFilter("date",date))).filter(d=>field(d,"role")===role&&field(d,"status")==="pending");
+  if(offers.length)throw deny("There are pending offers for this date. Ask your administrator to resolve them before canceling the opening.",409);
+  return save([check(regPath,regular),weekly(false)]);
+ }
+ if(action==="offer"){
+  if(owner===uid||!open)throw deny("This position is not available for you to cover.",409);
+  if(status==="pending")return {saved:true,already:true};
+  return queue(provNotice("New serving offer",String(field(profile,"displayName")||"A member")+" offered to cover "+label+" on "+date+".","admin",await provAdmins(access,"worship")),[check(regPath,regular),check(weekPath,week),write(path,req,{date:provStr(date),role:provStr(role),uid:provStr(uid),name:provStr(String(field(profile,"displayName")||"Member")),status:provStr("pending")})]);
+ }
+ if(action==="withdraw"){
+  if(status!=="pending")throw deny("This offer is no longer pending.",409);
+  return save([provPatch(req,{status:provStr("withdrawn")})]);
+ }
+ if(!admin||!["approve","decline"].includes(action))throw deny("Worship administrator access required.");
+ if(status!=="pending")throw deny("This offer is no longer pending.",409);
+ if(action==="decline")return queue(provNotice("Serving offer declined","Your offer for "+label+" on "+date+" was declined.","account",[target],"serve"),[provPatch(req,{status:provStr("declined")})]);
+ if(!open||target===owner)throw deny("This position is already covered or has changed.",409);
+ const member=await optionalDoc(access,"users/"+target);if(field(member,"status")!=="approved")throw deny("This member is no longer approved.",409);
+ const other=(await provQuery(access,"sundayRequests",provFilter("date",date))).filter(d=>field(d,"role")===role&&field(d,"status")==="pending"&&field(d,"uid")!==target);
+ const writes=[check(regPath,regular),weekly(true,target,String(field(member,"displayName")||"Member")),provPatch(req,{status:provStr("approved")})];
+ // Resolve competing offers in the same transaction, with their own inbox notices.
+ for(const d of other.slice(0,100)){const person=field(d,"uid");writes.push(provPatch(d,{status:provStr("declined")}));if(provId(person))writes.push(...queuedNoticeWrites(provDocName,"coverage-"+crypto.randomUUID(),provNotice("Serving position covered",label+" on "+date+" has been filled. Thank you for offering.","account",[person],"serve"),"workflowNotice",new Date()));}
+ return queue(provNotice("Serving offer approved","You are covering "+label+" on "+date+". See My Providence.","account",[target],"serve"),writes);
+}
+
 async function provOverview(access,profile){
  const fullAdmin=field(profile,"role")==="admin",allowedScope=s=>workerAllowed(profile,s);
  if(!fullAdmin&&!strings(profile,"pagePermissions").length)throw deny("Administrator access required.");
  const sections=[],pending=provFilter("status","pending");
  const load=async(label,fn)=>{try{sections.push({label,items:await fn()});}catch{sections.push({label,error:"Could not load. Check backend permissions or retry."});}};
  if(fullAdmin)await load("Membership",async()=>(await provQuery(access,"users",pending)).map(d=>({title:field(d,"displayName")||"New member",detail:field(d,"email")||"",route:"account?review=membership"})));
- if(allowedScope("worship"))await load("Worship serving requests",async()=>(await provQuery(access,"sundayRequests",pending)).map(d=>({title:field(d,"name")||"Member",detail:String(field(d,"role"))+" · "+String(field(d,"date")),route:rosterRoute(field(d,"date"),field(d,"role"))})));
- if(fullAdmin)await load("Substitute eligibility",async()=>{const [people,prefs,backups]=await Promise.all([provQuery(access,"users",provFilter("status","approved")),provQuery(access,"substitutePreferences"),provQuery(access,"sundayBackups")]);const p=new Map(people.map(d=>[provUid(d),d])),b=new Map(backups.map(d=>[provUid(d),strings(d,"uids")]));return prefs.filter(d=>p.has(provUid(d))).flatMap(d=>{const count=strings(d,"roles").filter(role=>!b.get(role)?.includes(provUid(d))).length;return count?[{title:field(p.get(provUid(d)),"displayName")||"Member",detail:count+" position(s) requested",route:"members?filter=pending"}]:[]});});
+ if(allowedScope("worship"))await load("Worship serving requests",async()=>(await provQuery(access,"sundayRequests",pending)).map(d=>({title:field(d,"name")||"Member",detail:String(field(d,"role"))+" · "+String(field(d,"date")),type:"coverage",id:provUid(d),date:field(d,"date"),role:field(d,"role"),target:field(d,"uid"),route:rosterRoute(field(d,"date"),field(d,"role"))})));
  if(allowedScope("nursery")||allowedScope("cc"))await load("Nursery & Children’s Church",async()=>(await provQuery(access,"nurseryRequests",pending)).filter(d=>provSlot(field(d,"slot"))&&allowedScope(provNurseryScope(field(d,"slot")))).map(d=>({title:field(d,"name")||"Member",detail:provNurseryLabel(field(d,"slot"))+" · "+field(d,"slot").slice(0,10),id:provUid(d),type:"nursery",route:nurseryRoute(field(d,"slot").slice(0,7))})));
  if(allowedScope("groups"))await load("Group requests",async()=>(await provQuery(access,"groupProposals",pending)).map(d=>({title:field(d,"name")||"New group",detail:"Pending group creation",route:"admin-groups"})));
  return {sections};
@@ -717,7 +776,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -730,8 +789,8 @@ export default{
    if(path==="/admin-overview")return cors(json(await provOverview(access,profile)),origin);
    if(path==="/admin-health")return cors(json(await provHealth(access,uid,profile,env)),origin);
    if(path==="/test-notification")return cors(json(await provTest(access,uid,profile)),origin);
-   if(path==="/workflow-notice"||path==="/nursery-requests"){
-    const result=path==="/workflow-notice"?await provWorkflowEvent(access,uid,profile,input):await provNurseryRequests(access,uid,profile,input);
+   if(path==="/workflow-notice"||path==="/nursery-requests"||path==="/coverage-action"){
+    const result=path==="/workflow-notice"?await provWorkflowEvent(access,uid,profile,input):path==="/coverage-action"?await coverageAction(access,uid,profile,input):await provNurseryRequests(access,uid,profile,input);
     if(result.noticeId&&!result.duplicate)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>console.warn("Workflow delivery deferred",result.noticeId)));
     return cors(json(result),origin);
    }
