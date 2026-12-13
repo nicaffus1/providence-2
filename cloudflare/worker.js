@@ -625,10 +625,15 @@ async function needOfferAction(access,uid,profile,input){
  const today=central(new Date()).date;if(!eventId&&(field(need,"expiresOn")||field(need,"needDate")||today)<today)throw deny("This need has expired.",409);
  const path="helpRequests/"+id+"/offers/"+uid,old=await optionalDoc(access,path);
  if(action==="join"&&old||action==="withdraw"&&!old)return {saved:true,queued:false,already:true};
+ const offerRows=await firestore(DATABASE+"/helpRequests/"+encode(id)+":runQuery",access,"POST",{structuredQuery:{from:[{collectionId:"offers"}]}});
+ if(!Array.isArray(offerRows))throw Error("Unable to verify current volunteers.");
+ const count=offerRows.filter(x=>x.document).length,limit=Number(need.fields?.volunteerLimit?.integerValue||0);
+ if(action==="join"&&limit>0&&count>=limit)throw deny("All volunteer spots have been filled.",409);
+ const counter=provPatch(need,{volunteerCount:{integerValue:String(Math.max(0,count+(action==="join"?1:-1)))}});
  const write=action==="join"?{update:{name:provDocName(path),fields:{memberId:provStr(uid),memberName:provStr(String(field(profile,"displayName")||"Member")),createdAt:{timestampValue:new Date().toISOString()}}},currentDocument:{exists:false}}:{delete:old.name,currentDocument:{updateTime:old.updateTime}};
  const recipients=[field(need,"authorId"),field(event,"createdBy")].filter(x=>x&&x!==uid);
  const notice=provNotice(action==="join"?"Someone volunteered":"Volunteer withdrew",String(field(profile,"displayName")||"A member")+(action==="join"?" volunteered for ":" withdrew from ")+String(field(need,"title")||"a church need")+".","serve?section=needs&need="+id,recipients,"serve");
- return provQueue(access,"need-offer-"+crypto.randomUUID(),notice,[write]);
+ return provQueue(access,"need-offer-"+crypto.randomUUID(),notice,[counter,write]);
 }
 async function assignmentChangeAction(access,uid,profile,input){
  const {kind,role,date,slot,target}=input;

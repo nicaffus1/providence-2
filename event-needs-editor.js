@@ -18,7 +18,7 @@ export function bindNeedsEditor(form,linked=[]){
   if(remove){remove.closest("[data-event-need-draft]").remove();return;}
   if(!add)return;
   const list=form.querySelector("[data-event-drafts]");if(list.children.length>=8)return;
-  list.insertAdjacentHTML("beforeend",'<div class="event-need-draft stack" data-event-need-draft><div class="event-needs-heading"><strong>Volunteer need</strong><button type="button" class="event-need-remove" data-event-remove-need aria-label="Remove draft need">Remove</button></div><label>What is needed?<input class="field" data-need-title required minlength="3" maxlength="120" placeholder="Set up chairs"></label><label>Details<textarea class="field" data-need-details required minlength="5" maxlength="800" rows="2" placeholder="What should volunteers know?"></textarea></label><label>Category<select class="field" data-need-category>'+categories.map(x=>'<option>'+esc(x)+'</option>').join("")+'</select></label><label>Time (optional)<input class="field" type="time" data-need-time></label></div>');
+  list.insertAdjacentHTML("beforeend",'<div class="event-need-draft stack" data-event-need-draft><div class="event-needs-heading"><strong>Volunteer need</strong><button type="button" class="event-need-remove" data-event-remove-need aria-label="Remove draft need">Remove</button></div><label>What is needed?<input class="field" data-need-title required minlength="3" maxlength="120" placeholder="Set up chairs"></label><label>Details<textarea class="field" data-need-details required minlength="5" maxlength="800" rows="2" placeholder="What should volunteers know?"></textarea></label><label>Category<select class="field" data-need-category>'+categories.map(x=>'<option>'+esc(x)+'</option>').join("")+'</select></label><label>Time (optional)<input class="field" type="time" data-need-time></label><details><summary>Additional options</summary><label>Volunteers needed (optional)<input class="field" type="number" min="1" max="100" data-need-limit></label><label><input type="checkbox" data-need-urgent> Time-sensitive need</label></details></div>');
   list.lastElementChild.querySelector("input").focus();
  });
 }
@@ -26,7 +26,7 @@ export function readNeedDrafts(form){
  return [...form.querySelectorAll("[data-event-need-draft]")].map(row=>{
   const title=row.querySelector("[data-need-title]").value.trim(),details=row.querySelector("[data-need-details]").value.trim(),category=row.querySelector("[data-need-category]").value,needTime=row.querySelector("[data-need-time]").value;
   if(title.length<3||title.length>120||details.length<5||details.length>800||!categories.includes(category)|| (needTime&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(needTime)))throw Error("Complete each church need or remove its draft.");
-  return {title,details,category,needTime};
+  const volunteerLimit=Number(row.querySelector("[data-need-limit]").value||0),urgent=row.querySelector("[data-need-urgent]").checked;if(!Number.isInteger(volunteerLimit)||volunteerLimit<0||volunteerLimit>100)throw Error("Choose a valid volunteer limit.");return {title,details,category,needTime,...(volunteerLimit?{volunteerLimit}:{}),...(urgent?{urgent:true}:{})};
  });
 }
 export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResult,before,onSaving}){
