@@ -39,7 +39,7 @@ export async function saveEventWithNeeds({id,values,drafts,uid,authorName,onResu
  if(notify===null)return null;
  onSaving?.();
  const ref=id?doc(db,"events",id):doc(collection(db,"events"));
- const additions=drafts.map(n=>({ref:doc(collection(db,"helpRequests")),data:{...n,eventId:ref.id,needDate:values.startsAt.slice(0,10),authorId:uid,authorName,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp()}}));
+ const additions=drafts.map(n=>({ref:doc(collection(db,"helpRequests")),data:{...n,eventId:ref.id,needDate:values.startsAt.slice(0,10),authorId:uid,authorName,status:"pending",createdAt:serverTimestamp(),updatedAt:serverTimestamp()}}));
  if(id){
   await runTransaction(db,async tx=>{
    const snap=await tx.get(ref),current=snap.data();

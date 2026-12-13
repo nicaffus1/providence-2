@@ -695,7 +695,7 @@ service cloud.firestore {
           && data.category in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']
           && data.authorId is string && data.authorName is string
           && data.authorName.size() >= 2 && data.authorName.size() <= 80
-          && data.status in ['open','completed','canceled']
+          && data.status in ['pending','declined','open','completed','canceled']
           && data.createdAt is timestamp && data.updatedAt == request.time;
       }
       function eventOwner(data) {
@@ -707,20 +707,21 @@ service cloud.firestore {
         return approvedMember() && (data.authorId == request.auth.uid || canEditPage('needs') || eventOwner(data));
       }
       allow get, list: if approvedMember() &&
-        (resource.data.status == 'open' || resource.data.authorId == request.auth.uid || canEditPage('needs') || eventOwner(resource.data));
+        (resource.data.status == 'open' || resource.data.authorId == request.auth.uid || canEditPage('needs') || (resource.data.status in ['open','completed','canceled'] && eventOwner(resource.data)));
       allow create: if approvedMember() && validHelp(request.resource.data)
         && (request.resource.data.get('eventId','') == '' ||
           (existsAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)) &&
            getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.active == true))
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.authorName == get(userPath(request.auth.uid)).data.displayName
-        && request.resource.data.status == 'open'
+        && (request.resource.data.status == 'pending' || (canEditPage('needs') && request.resource.data.status == 'open'))
         && request.resource.data.get('volunteerCount',0) == 0
         && request.resource.data.createdAt == request.time;
       allow update: if canManageNeed(resource.data)
         && validHelp(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','details','category','needDate','needTime','expiresOn','status','updatedAt','volunteerLimit','urgent'])
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ((resource.data.status == 'pending' && request.resource.data.status == 'pending') || (resource.data.status in ['open','completed','canceled'] && request.resource.data.status in ['open','completed','canceled']));
       allow delete: if false;
 
       match /offers/{memberId} {
