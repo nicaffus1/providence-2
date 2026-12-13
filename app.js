@@ -5,7 +5,7 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=255";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=276";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};

@@ -914,3 +914,8 @@
 #serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)>summary::-webkit-details-marker{display:none}
 #serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)>summary::after{content:"";display:block;width:7px;height:7px;flex:0 0 7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);margin-right:5px;opacity:.8;align-self:center}
 #serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)[open]>summary::after{transform:rotate(135deg)}
+
+/* Calendar disclosure arrows use the same centered chevrons as Prayer and Serve. */
+#church-calendar :is(.p2-agenda-chevron,.p2-calendar-chevron){display:block;width:16px;height:16px;flex:0 0 16px;align-self:center;transform-origin:center;opacity:.8;line-height:1}
+#church-calendar .p2-agenda-item[open]>summary>.p2-agenda-chevron,#church-calendar :is(.p2-more-responsibilities,.p2-regular-schedule)[open]>summary>.p2-calendar-chevron{transform:rotate(90deg)}
+#church-calendar :is(.p2-more-responsibilities,.p2-regular-schedule)>summary>.p2-calendar-chevron{margin-left:auto}
