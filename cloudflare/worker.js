@@ -626,7 +626,7 @@ async function recruitmentOverview(access,profile){
  return {items:result.slice(0,100)};
 }
 async function inviteInterested(access,uid,profile,input){
- const {kind,id,date,role,month}=input;let title,body,route,interestKeys=[],roleKey="";
+ const {kind,id,date,role,month}=input;let title,body,route,interestKeys=[],roleKeys=[],openCount=0;
  if(kind==="need"){
   if(!workerAllowed(profile,"needs")||!provId(id))throw deny("Church Needs permission required.");
   const n=await optionalDoc(access,"helpRequests/"+id);if(field(n,"status")!=="open")throw deny("Need is not open.",409);
@@ -640,16 +640,21 @@ async function inviteInterested(access,uid,profile,input){
   const slots=monthlySlots(month).filter(slot=>slot.slice(0,10)>=central().date&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));interestKeys=[...new Set(slots.map(slot=>slot.endsWith("_cc")?"cc":"nursery"))];if(!slots.length)throw deny("No open positions.",409);
   title="Nursery / Children’s Church volunteers needed";body="An upcoming signup you follow has open spots. Open Providence to select a date.";route=nurseryRoute(month);
  }else if(kind==="worship"){
-  if(!workerAllowed(profile,"worship")||!validDate(date)||![0,3].includes(weekday(date))||date<central().date||!roleId(role))throw deny("Worship permission required.");
-  const [r,v,t]=await Promise.all([optionalDoc(access,"sundayRoles/"+role),optionalDoc(access,"sundayWeeks/"+date+"/roles/"+role),optionalDoc(access,"sundayTemplate/"+role)]);
-  if(field(v,"substituteUid")||field(r,"uid")&&field(v,"unavailable")!==true)throw deny("Position is already filled.",409);
-  if(!t&&!Object.hasOwn(rosterRoles,role))throw deny("Unknown position.",400);
-  roleKey=role;title="Serving opportunity";body=String(field(t,"label")||rosterRoles[role])+" needs coverage on "+date+".";route=rosterRoute(date,role);
+  if(!workerAllowed(profile,"worship")||!validDate(date)||![0,3].includes(weekday(date))||date<central().date||(!input.allOpen&&!roleId(role)))throw deny("Worship permission required.");
+  const [templates,regular]=await Promise.all([provQuery(access,"sundayTemplate"),provQuery(access,"sundayRoles")]);
+  const t=new Map(templates.map(d=>[provUid(d),Object.fromEntries(["label","group","start","end"].map(k=>[k,field(d,k)]))])),r=new Map(regular.map(d=>[provUid(d),d]));
+  const candidates=activeRoles(t,date,weekday(date)).filter(p=>input.allOpen===true||p.id===role);
+  const checked=await Promise.all(candidates.map(async p=>({p,w:await optionalDoc(access,"sundayWeeks/"+date+"/roles/"+p.id)})));
+  const openings=checked.filter(({p,w})=>!field(w,"substituteUid")&&(!field(r.get(p.id),"uid")||field(w,"unavailable")===true)).map(x=>x.p);
+  if(!openings.length)throw deny("No open positions for this service.",409);
+  roleKeys=openings.map(p=>p.id);openCount=roleKeys.length;title="Serving opportunities";
+  body=date+": "+openings.map(p=>p.group==="school"?p.label+" Sunday School":rosterRoles[p.id]||p.label).join(", ")+". Open Providence to see available positions.";
+  route=input.allOpen===true?"serve?section=worship&date="+date:rosterRoute(date,role);
  }else throw deny("Unknown invitation.",400);
  const [people,alerts,roles,phone]=await Promise.all([provQuery(access,"users",provFilter("status","approved")),provQuery(access,"volunteerAlertPreferences"),provQuery(access,"substitutePreferences"),provQuery(access,"notificationPreferences")]);
  const ap=new Map(alerts.map(d=>[provUid(d),d])),rp=new Map(roles.map(d=>[provUid(d),d])),pp=new Map(phone.map(d=>[provUid(d),d]));
- const ids=people.map(provUid).filter(id=>id!==uid&&field(pp.get(id),"opportunities")!==false&&(roleKey?strings(rp.get(id),"roles").includes(roleKey)&&!strings(ap.get(id),"mutedRoles").includes(roleKey):interestKeys.some(k=>strings(ap.get(id),"interests").includes(k))));
- if(input.preview===true)return {recipients:ids.length};
+ const ids=people.map(provUid).filter(id=>id!==uid&&field(pp.get(id),"opportunities")!==false&&(roleKeys.length?roleKeys.some(k=>strings(rp.get(id),"roles").includes(k)&&!strings(ap.get(id),"mutedRoles").includes(k)):interestKeys.some(k=>strings(ap.get(id),"interests").includes(k))));
+ if(input.preview===true)return {recipients:ids.length,openCount};
  if(!ids.length)return {recipients:0,queued:false};
  const result=await provQueue(access,"invite-"+crypto.randomUUID(),{...provNotice(title,body,route,ids,"serve"),phoneCategory:"opportunities"});return {...result,recipients:ids.length};
 }
