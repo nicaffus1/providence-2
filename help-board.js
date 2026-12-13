@@ -1,7 +1,7 @@
-import {defaultCategories,watchCategories,categoryOptions,manageCategories} from "./need-categories.js?v=267";
+import {defaultCategories,watchCategories,categoryOptions,manageCategories} from "./need-categories.js?v=268";
 import {workflowNotice,workflowCall} from "./workflow-client.js?v=236";
 import {offerVolunteerPhoneAlerts} from "./push-client.js?v=211";
-import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=267";
+import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=268";
 // A practical, members-only help board with private volunteer responses.
 import {db} from "./firebase.js";
 import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -45,7 +45,7 @@ function draw(){
  const history=items.filter(([id,r])=>!["open","checking","pending"].includes(effective(r))&&(boardFilter==="all"||boardFilter==="mine"&&helping(id)||boardFilter==="posted"&&r.authorId===user?.uid));
  root.innerHTML=(embedded?'':'<a class="help-back" href="#serve?section=needs">‹ Serve</a><header class="resource-intro help-intro"><h1>Church Needs &amp; Help</h1><p class="muted">Share practical needs and lend a helping hand.</p></header>')+
  (!approved()?'<article class="card">Sign in with an approved church account to view or offer help.</article>':
- '<section class="card help-board-card"><header class="help-board-heading serve-common-heading"><h2>Church Needs</h2></header>'+(admin()?'<button type="button" class="help-action" data-manage-categories>Manage categories ›</button>':"")+'<p class="section-note needs-intro">Find a way to help or share a need.</p><details class="resource-create help-create"><summary><span>+ Share a need</span><span aria-hidden="true">⌄</span></summary><form id="newNeedForm" class="stack">'+
+ '<section class="card help-board-card"><header class="help-board-heading serve-common-heading"><h2>Church Needs</h2></header>'+(admin()?'<div class="needs-admin-toolbar"><button type="button" data-manage-categories><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>Manage categories</span><span aria-hidden="true">›</span></button></div>':"")+'<p class="section-note needs-intro">Find a way to help or share a need.</p><details class="resource-create help-create"><summary><span>+ Share a need</span><span aria-hidden="true">⌄</span></summary><form id="newNeedForm" class="stack">'+
  '<label>What is needed?<input class="field" name="title" required minlength="3" maxlength="120" placeholder="A meal, a ride, help moving…"></label>'+
  '<label>Category<select class="field" name="category">'+categoryOptions(needCategories)+'</select></label>'+
  '<label>Details<textarea class="field" name="details" required minlength="5" maxlength="800" rows="2"></textarea></label>'+

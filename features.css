@@ -814,4 +814,39 @@
 /* Thread heading retains programmatic focus for accessibility without a visible input-like ring. */
 #screen [data-connect-title]:focus,#screen [data-connect-title]:focus-visible{outline:none;box-shadow:none;}
 
-.need-category-dialog [data-category-list]{display:grid;gap:10px;max-height:45vh;overflow:auto}.need-category-row{display:grid;gap:4px;border-bottom:1px solid #8799ad40;padding-bottom:8px}.need-category-actions{display:flex;gap:6px;justify-content:flex-end}.need-category-actions .button{width:auto;min-height:36px;padding:5px 10px;margin:0;font-size:.8rem}.need-category-dialog>.button{margin-top:8px}
+
+/* Church Needs category management — compact settings sheet. */
+#screen .needs-admin-toolbar{margin:0 0 12px;border-bottom:1px solid #8799ad35}
+#screen .needs-admin-toolbar button{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:4px 0 10px;border:0;background:none;box-shadow:none;color:#21677b;text-align:left;font-size:.86rem;font-weight:600}
+.dark-mode #screen .needs-admin-toolbar button{color:#91d5df}
+#screen .needs-admin-toolbar button span:last-child{margin-left:auto;font-size:1.2rem}
+.need-category-dialog{--nc-bg:#fff;--nc-fg:#172938;--nc-muted:#526779;--nc-line:#8799ad40;--nc-accent:#21677b;--nc-inset:#8799ad10;box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:85dvh;border:1px solid var(--nc-line);border-radius:18px;background:var(--nc-bg);color:var(--nc-fg);padding:0;overflow:hidden;text-align:left}
+.dark-mode .need-category-dialog{--nc-bg:#192a3c;--nc-fg:#eaf3fa;--nc-muted:#b1c3d1;--nc-accent:#94d9e3;--nc-inset:#8799ad12}
+.need-category-dialog[open]{display:flex;flex-direction:column}
+.need-category-dialog::backdrop{background:#050e18b8}
+.need-category-dialog .nc-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--nc-line)}
+.need-category-dialog h2{font-size:1.3rem;margin:0;line-height:1.2}
+.need-category-dialog .nc-header p{font-size:.8rem;color:var(--nc-muted);margin:4px 0 0}
+.need-category-dialog .nc-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 18px}
+.need-category-dialog .nc-section-heading,.need-category-dialog .nc-edit-head,.need-category-dialog .nc-order{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.need-category-dialog h3{font-size:.95rem;margin:0}.need-category-dialog h3 small{font-size:.8rem;color:var(--nc-muted);font-weight:500;margin-left:4px}
+.need-category-dialog .nc-hint{font-size:.78rem;color:var(--nc-muted);line-height:1.4;margin:6px 0 10px}
+.need-category-dialog [data-category-list],.need-category-dialog [data-retired-list]{border-top:1px solid var(--nc-line)}
+.need-category-dialog button.nc-list-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 0;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--nc-line);border-radius:0;box-shadow:none;font-size:.92rem;text-align:left;font-weight:500}
+.need-category-dialog .nc-list-row span:first-child{min-width:0;overflow-wrap:anywhere}.need-category-dialog .nc-list-row span:last-child{color:var(--nc-muted);font-size:1.15rem}
+.need-category-dialog button.nc-text{background:none;border:0;box-shadow:none;color:var(--nc-accent);padding:8px 0;min-height:36px;font-weight:600;font-size:.86rem;width:auto}
+.need-category-dialog button.nc-icon{display:inline-grid;place-items:center;background:var(--nc-inset);color:inherit;border:1px solid var(--nc-line);border-radius:8px;box-shadow:none;min-width:38px;min-height:38px;padding:0;font-size:1.1rem}
+.need-category-dialog button:disabled{opacity:.45}
+.need-category-dialog [data-category-editor]{margin:12px 0;padding:12px;background:var(--nc-inset);border:1px solid var(--nc-line);border-radius:10px}
+.need-category-dialog [data-category-editor] label{display:grid;gap:5px;font-size:.8rem;margin:8px 0 12px}
+.need-category-dialog [data-category-editor] .field{width:100%;box-sizing:border-box}
+.need-category-dialog .nc-order{font-size:.83rem;margin-bottom:8px}
+.need-category-dialog .nc-order>div{display:flex;gap:5px}
+.need-category-dialog .nc-retire-action{margin-top:4px}
+.need-category-dialog .nc-retired{margin-top:14px}
+.need-category-dialog .nc-retired summary{font-size:.85rem;color:var(--nc-muted);padding:10px 0;cursor:pointer}
+.need-category-dialog .nc-footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--nc-line);flex:none}
+.need-category-dialog .nc-footer-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.need-category-dialog .nc-footer-actions .button{margin:0;width:100%;min-height:44px;font-size:.87rem;padding:8px}
+.need-category-dialog [role=status]{font-size:.8rem;color:var(--nc-muted);margin:0 0 8px}.need-category-dialog [role=status]:empty{display:none}
+.need-category-dialog [hidden]{display:none!important}
