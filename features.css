@@ -904,3 +904,13 @@
 #prayer-root .prayer-person .prayer-person-arrow{display:grid;place-items:center;grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:center;width:18px;height:18px;margin:0;line-height:1;flex:none}
 #prayer-root .prayer-person-arrow svg{display:block;width:16px;height:16px;transform-origin:center}
 #prayer-root .prayer-person[aria-expanded="true"] .prayer-person-arrow svg{transform:rotate(90deg)}
+
+/* Serve disclosure indicators match the prayer list. */
+#screen .serve-chevron{display:inline-block;width:16px;height:16px;flex:0 0 16px;vertical-align:middle;transform-origin:center;opacity:.8;align-self:center}
+#screen .help-create[open]>summary>.serve-chevron,#screen .help-row[open]>summary .serve-chevron,#screen .roster-manage-compact[open]>summary .serve-chevron,#screen [data-pref-expand][aria-expanded="true"] .serve-chevron{transform:rotate(90deg)}
+#screen .roster-manage-label{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px}
+#screen .help-row-end{align-items:center}
+#serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+#serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)>summary::-webkit-details-marker{display:none}
+#serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)>summary::after{content:"";display:block;width:7px;height:7px;flex:0 0 7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);margin-right:5px;opacity:.8;align-self:center}
+#serveSection :is(.needs-advanced,.help-completed,.nursery-card details,.admin-expander)[open]>summary::after{transform:rotate(135deg)}

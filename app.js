@@ -19,13 +19,13 @@ import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=270";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=268";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=275";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=268";
+import { mountServe, unmountServe } from "./serve.js?v=275";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
-import {mountSubstitutePreferences} from "./sunday-roster.js?v=268";
+import {mountSubstitutePreferences} from "./sunday-roster.js?v=275";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=200";
 import {
