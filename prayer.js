@@ -50,10 +50,10 @@ function escapeRequestText(text){return esc(text).replace(/\n/g,"<br>");}
 
 function baseScreen(){
  return `<div class="prayer-page-heading"><h1>Prayer</h1><button type="button" class="prayer-add-request" id="togglePrayerComposer" aria-controls="prayerComposer" aria-expanded="false"><span aria-hidden="true">+</span> Add Request</button></div>
- ${canImport()?`<div class="prayer-import-toolbar"><button type="button" id="importPrayerList">Import prayer list <span aria-hidden="true">›</span></button></div>`:""}
  <div id="prayerNotice" class="notice" hidden></div>
  <details class="card prayer-composer" id="prayerComposer">
    <summary>Prayer request form</summary>
+   ${canImport()?`<div class="prayer-import-toolbar" id="prayerImportOption"><button type="button" id="importPrayerList"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/></svg><span><strong>Import prayer list</strong><small>Add multiple requests at once</small></span><span aria-hidden="true">›</span></button><div class="prayer-import-divider">Or add a single request</div></div>`:""}
    <form id="prayerForm" class="stack">
      <label for="prayerSubject">Name of person to pray for</label>
      <input class="field" id="prayerSubject" name="subjectName" minlength="2" maxlength="80" required placeholder="Enter a name">
@@ -215,6 +215,7 @@ function watchFeed(){
 
 function resetEdit(){
  activeEdit=null;
+ const importOption=currentRoot?.querySelector("#prayerImportOption");if(importOption)importOption.hidden=false;
  const form=currentRoot?.querySelector("#prayerForm");
  if(!form)return;
  form.reset();
@@ -331,6 +332,7 @@ function edit(id){
  const p=requestsById.get(id);
  if(!p||!(p.authorId===currentUser.uid||canModerate(p)))return;
  activeEdit=id;
+ const importOption=currentRoot?.querySelector("#prayerImportOption");if(importOption)importOption.hidden=true;
  const f=currentRoot.querySelector("#prayerForm");
  const name=p.subjectName||p.authorName||"Church Member";
  const unspoken=name==="Unspoken";
