@@ -1,3 +1,4 @@
+import {monthlySlots} from "../automation-config.js";
 import {full,permittedScopes,canAccessGroup,canChangeGroup,legacyId} from "../group-access.js";
 import {scopes,allowed,scopedRecipientIds} from "../ministry-permissions.js";
 import {noticeRoute,rosterRoute,nurseryRoute,validDate,weekday,roleId} from "../church-workflows.js";
@@ -617,6 +618,34 @@ async function provQueue(access,id,notice,writes=[]){
  }
  return {saved:true,queued:!!notice.recipientIds.length,noticeId:notice.recipientIds.length?id:null};
 }
+async function inviteInterested(access,uid,profile,input){
+ const {kind,id,date,role,month}=input;let title,body,route,interestKeys=[],roleKey="";
+ if(kind==="need"){
+  if(!workerAllowed(profile,"needs")||!provId(id))throw deny("Church Needs permission required.");
+  const n=await optionalDoc(access,"helpRequests/"+id);if(field(n,"status")!=="open")throw deny("Need is not open.",409);
+  const eventId=field(n,"eventId"),event=eventId?await optionalDoc(access,"events/"+encode(eventId)):null;
+  const today=central().date;if(eventId&&(!event||field(event,"active")!==true)||!eventId&&(field(n,"expiresOn")||field(n,"needDate")||today)<today)throw deny("Need has expired.",409);
+  const limit=Number(n.fields?.volunteerLimit?.integerValue||0),count=Number(n.fields?.volunteerCount?.integerValue||0);if(limit&&count>=limit)throw deny("All spots are filled.",409);
+  interestKeys=["need:"+field(n,"category")];title="Volunteers needed";body=String(field(n,"title")||"A church need")+" needs help. Open Providence for details.";route="serve?section=needs&need="+id;
+ }else if(kind==="nursery"){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!["nursery","cc"].some(k=>workerAllowed(profile,k)))throw deny("Nursery or Children’s Church permission required.");
+  const n=await optionalDoc(access,"nurseryMonths/"+month);if(field(n,"published")!==true)throw deny("Signups are not open.",409);
+  const slots=monthlySlots(month).filter(slot=>slot.slice(0,10)>=central().date&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));interestKeys=[...new Set(slots.map(slot=>slot.endsWith("_cc")?"cc":"nursery"))];if(!slots.length)throw deny("No open positions.",409);
+  title="Nursery / Children’s Church volunteers needed";body="An upcoming signup you follow has open spots. Open Providence to select a date.";route=nurseryRoute(month);
+ }else if(kind==="worship"){
+  if(!workerAllowed(profile,"worship")||!validDate(date)||![0,3].includes(weekday(date))||date<central().date||!roleId(role))throw deny("Worship permission required.");
+  const [r,v,t]=await Promise.all([optionalDoc(access,"sundayRoles/"+role),optionalDoc(access,"sundayWeeks/"+date+"/roles/"+role),optionalDoc(access,"sundayTemplate/"+role)]);
+  if(field(v,"substituteUid")||field(r,"uid")&&field(v,"unavailable")!==true)throw deny("Position is already filled.",409);
+  if(!t&&!Object.hasOwn(rosterRoles,role))throw deny("Unknown position.",400);
+  roleKey=role;title="Serving opportunity";body=String(field(t,"label")||rosterRoles[role])+" needs coverage on "+date+".";route=rosterRoute(date,role);
+ }else throw deny("Unknown invitation.",400);
+ const [people,alerts,roles,phone]=await Promise.all([provQuery(access,"users",provFilter("status","approved")),provQuery(access,"volunteerAlertPreferences"),provQuery(access,"substitutePreferences"),provQuery(access,"notificationPreferences")]);
+ const ap=new Map(alerts.map(d=>[provUid(d),d])),rp=new Map(roles.map(d=>[provUid(d),d])),pp=new Map(phone.map(d=>[provUid(d),d]));
+ const ids=people.map(provUid).filter(id=>id!==uid&&field(pp.get(id),"opportunities")!==false&&(roleKey?strings(rp.get(id),"roles").includes(roleKey)&&!strings(ap.get(id),"mutedRoles").includes(roleKey):interestKeys.some(k=>strings(ap.get(id),"interests").includes(k))));
+ if(input.preview===true)return {recipients:ids.length};
+ if(!ids.length)return {recipients:0,queued:false};
+ const result=await provQueue(access,"invite-"+crypto.randomUUID(),{...provNotice(title,body,route,ids,"serve"),phoneCategory:"opportunities"});return {...result,recipients:ids.length};
+}
 async function needReviewAction(access,uid,profile,input){
  if(!workerAllowed(profile,"needs"))throw deny("Church Needs administrator permission required.");
  const {id,action}=input;if(!provId(id)||!["approve","decline"].includes(action))throw deny("Invalid review.",400);
@@ -866,7 +895,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action","/need-offer","/assignment-change","/need-review"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action","/need-offer","/assignment-change","/need-review","/invite-interested"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -876,7 +905,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
-   if(path==="/need-offer"||path==="/assignment-change"||path==="/need-review"){const result=path==="/need-review"?await needReviewAction(access,uid,profile,input):path==="/need-offer"?await needOfferAction(access,uid,profile,input):await assignmentChangeAction(access,uid,profile,input);if(result.noticeId&&!result.duplicate)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>{}));return cors(json(result),origin);}
+   if(path==="/need-offer"||path==="/assignment-change"||path==="/need-review"||path==="/invite-interested"){const result=path==="/invite-interested"?await inviteInterested(access,uid,profile,input):path==="/need-review"?await needReviewAction(access,uid,profile,input):path==="/need-offer"?await needOfferAction(access,uid,profile,input):await assignmentChangeAction(access,uid,profile,input);if(result.noticeId&&!result.duplicate)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>{}));return cors(json(result),origin);}
    if(path==="/admin-overview")return cors(json(await provOverview(access,profile)),origin);
    if(path==="/admin-health")return cors(json(await provHealth(access,uid,profile,env)),origin);
    if(path==="/test-notification")return cors(json(await provTest(access,uid,profile)),origin);
