@@ -810,3 +810,6 @@
 
 /* Shared invitation controls on Worship and Nursery. */
 .coverage-main .nursery-invitation{display:grid;gap:10px;padding-top:14px;margin-top:14px;border-top:1px solid var(--serve-line,#8799ad40)}.coverage-main .nursery-invitation h3{font-size:16px;line-height:1.3;margin:0}.coverage-main .nursery-invitation .section-note{margin:0;line-height:1.4}.coverage-main .nursery-invitation .button{margin:0;min-height:44px;font-size:14px;padding:10px 12px;width:100%;text-align:center}.coverage-main .nursery-invitation .button:disabled{opacity:.55}
+
+/* Thread heading retains programmatic focus for accessibility without a visible input-like ring. */
+#screen [data-connect-title]:focus,#screen [data-connect-title]:focus-visible{outline:none;box-shadow:none;}
