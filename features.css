@@ -850,3 +850,6 @@
 .need-category-dialog .nc-footer-actions .button{margin:0;width:100%;min-height:44px;font-size:.87rem;padding:8px}
 .need-category-dialog [role=status]{font-size:.8rem;color:var(--nc-muted);margin:0 0 8px}.need-category-dialog [role=status]:empty{display:none}
 .need-category-dialog [hidden]{display:none!important}
+
+/* Keep destructive draft actions separate from routine meeting controls. */
+.meeting-reset-footer{margin-top:22px;padding-top:12px;border-top:1px solid var(--meeting-rule,#8799ad40);text-align:center}.meeting-compact button.meeting-reset-action{border:0;background:transparent;box-shadow:none;color:#a33d42;font-weight:600;font-size:.85rem;min-height:44px;padding:8px 12px}.dark-mode .meeting-compact button.meeting-reset-action{color:#efadb1}.meeting-compact button.meeting-reset-action:disabled{opacity:.5}.accessible-mode .meeting-compact button.meeting-reset-action{font-size:1rem}
