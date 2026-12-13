@@ -1,4 +1,4 @@
-import {mountServingRoles} from "./serving-roles.js?v=241";
+import {mountServingRoles} from "./serving-roles.js?v=247";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=239";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=238";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
@@ -19,9 +19,9 @@ import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=243";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=244";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=247";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=244";
+import { mountServe, unmountServe } from "./serve.js?v=247";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=244";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";

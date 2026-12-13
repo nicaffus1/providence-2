@@ -1,9 +1,9 @@
-import {mountServingRoles} from "./serving-roles.js?v=241";
+import {mountServingRoles} from "./serving-roles.js?v=247";
 import {mountResponsibilities} from "./church-schedule.js?v=246";
 let stopResponsibilities=()=>{};
 import { mountSundayRoster } from "./sunday-roster.js?v=246";
-import { mountNursery } from "./nursery.js?v=244";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=244";
+import { mountNursery } from "./nursery.js?v=247";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=247";
 let stopSundayRoster=()=>{},stopNursery=()=>{}, helpMounted=false;
 // PMBC Serve — ministry positions and member opt-in, backed by Firestore.
 import { db } from "./firebase.js";
@@ -750,12 +750,13 @@ export function mountServe(container,user,userProfile){
  }
  root.innerHTML=`<h1>Serve</h1>
  <div class="serve-section-tabs" role="group" aria-label="Serve section"><button type="button" data-serve-section="needs" aria-pressed="true">Church Needs</button><button type="button" data-serve-section="worship" aria-pressed="false">Worship Services</button><button type="button" data-serve-section="nursery" aria-pressed="false">Nursery &amp; CC</button></div>
- <div id="serveSection"></div>`;
+ <div id="serveSection" class="serve-unified"></div>`;
  const panel=root.querySelector("#serveSection");
  const selectSection=section=>{
   stopSundayRoster();stopSundayRoster=()=>{};stopNursery();stopNursery=()=>{};
   if(helpMounted){unmountHelpBoard();helpMounted=false;}
   for(const b of root.querySelectorAll("[data-serve-section]"))b.setAttribute("aria-pressed",String(b.dataset.serveSection===section));
+  panel.dataset.section=section;
   panel.replaceChildren();
   if(section==="mine"){location.hash="account";return;}
   else if(section==="needs"){helpMounted=true;mountHelpBoard(panel,account,profile,{embedded:true});}
