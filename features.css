@@ -778,29 +778,21 @@
 /* Compact personal responsibilities in Upcoming. */
 .p2-responsibility-day{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #8799ad33}.p2-responsibility-links{flex:1;min-width:0;display:grid;gap:3px}.p2-responsibility-weekday{font-size:.75rem;color:var(--muted,#8799ad);font-weight:600}.p2-responsibility-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:.9rem;font-weight:600;text-decoration:none;color:inherit;overflow-wrap:anywhere}.p2-responsibility-link span:last-child{opacity:.6}.p2-more-responsibilities>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;list-style:none;cursor:pointer;font-size:.84rem;font-weight:600}.p2-more-responsibilities>summary::-webkit-details-marker{display:none}.p2-more-responsibilities[open]>summary span:last-child{transform:rotate(180deg)}.p2-all-responsibilities{display:inline-block;padding:10px 0 0;font-size:.83rem}.accessible-mode .p2-responsibility-link{min-height:44px;font-size:1rem}
 
-/* Quiet, consistent serving states; textual labels remain accessible without color. */
-#screen :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state){
- --state-ink:#526575;--state-bg:#8799ad12;--state-border:#8799ad45;
- display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;width:max-content;max-width:100%;box-sizing:border-box;
- border:1px solid var(--state-border);background:var(--state-bg);color:var(--state-ink);
- border-radius:7px;font-size:.74rem;font-weight:600;line-height:1.25;padding:4px 8px;white-space:normal;vertical-align:middle;
+
+/* Minimal serving status typography: no badges, borders or decorative dots. */
+#screen #serveSection :is(.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state),
+.dark-mode #screen #serveSection :is(.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state),
+#screen .needs-pending .help-status,.dark-mode #screen .needs-pending .help-status,
+#screen .coverage-confirmed{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding:0;line-height:1.4;font-size:.8rem;font-weight:600;letter-spacing:0;
 }
-#screen :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state)::before{content:"";display:block;width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:currentColor;}
-#screen :is(.serve-status,.help-status,.roster-status,.nursery-signup-state).is-open{--state-ink:#996319;--state-bg:#c9943d0c;--state-border:#c9943d50;}
-#screen :is(.serve-status,.help-status,.roster-status).is-pending{--state-ink:#88621b;--state-bg:#c9943d12;--state-border:#c9943d55;}
-#screen :is(.serve-status,.help-status,.roster-status).is-filled,#screen .nursery-filled,#screen .coverage-confirmed{--state-ink:#24775c;--state-bg:#3295730d;--state-border:#32957350;}
-#screen :is(.serve-status,.help-status,.roster-status).is-completed{--state-ink:#24775c;--state-bg:#3295730d;--state-border:#32957350;}
-.dark-mode #screen :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state){--state-ink:#b7c8d7;--state-bg:#8799ad12;--state-border:#8799ad45;}
-.dark-mode #screen :is(.serve-status,.help-status,.roster-status,.nursery-signup-state).is-open,.dark-mode #screen :is(.serve-status,.help-status,.roster-status).is-pending{--state-ink:#e4bd7f;--state-bg:#c9943d10;--state-border:#c9943d48;}
-.dark-mode #screen :is(.serve-status,.help-status,.roster-status).is-filled,.dark-mode #screen .nursery-filled,.dark-mode #screen .coverage-confirmed,.dark-mode #screen :is(.serve-status,.help-status,.roster-status).is-completed{--state-ink:#91cdb3;--state-bg:#32957313;--state-border:#32957350;}
-/* Override the older page-specific colored pills. */
-#screen #serveSection :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state),
-.dark-mode #screen #serveSection :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state),
-#screen .needs-pending .help-status,.dark-mode #screen .needs-pending .help-status{
- background:var(--state-bg);color:var(--state-ink);border:1px solid var(--state-border);border-radius:7px;font-size:.74rem;padding:4px 8px;font-weight:600;opacity:1;
-}
-#screen .personal-serve-indicator{font-size:.75rem;font-weight:600;line-height:1.35}
-#screen .nursery-slot>div:first-child>.serve-status,#screen .serve-opportunity-copy>.serve-status,#screen .coverage-personal-copy>.serve-status{margin-top:2px;}
-#screen .help-row-end{gap:8px;}
-#screen .nursery-slot-actions{gap:7px;}
-.accessible-mode #screen #serveSection :is(.serve-status,.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state){font-size:.95rem;}
+#screen #serveSection :is(.help-status,.roster-status).is-open,#screen #serveSection .nursery-signup-state.is-open{color:#936320;}
+#screen #serveSection :is(.help-status,.roster-status).is-filled,#screen #serveSection .nursery-filled,#screen .coverage-confirmed,#screen #serveSection .help-status.is-completed{color:#287257;}
+#screen #serveSection .help-status.is-pending{color:#936320;}
+#screen #serveSection .help-status.is-closed{color:inherit;opacity:.65;}
+.dark-mode #screen #serveSection :is(.help-status,.roster-status).is-open,.dark-mode #screen #serveSection .nursery-signup-state.is-open,.dark-mode #screen #serveSection .help-status.is-pending{color:#d5b47f;}
+.dark-mode #screen #serveSection :is(.help-status,.roster-status).is-filled,.dark-mode #screen #serveSection .nursery-filled,.dark-mode #screen .coverage-confirmed,.dark-mode #screen #serveSection .help-status.is-completed{color:#9bc9b3;}
+#screen #serveSection .help-row-end{gap:10px;}
+#screen #serveSection .roster-row-right{gap:4px;}
+.accessible-mode #screen #serveSection :is(.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state){font-size:1rem;}
