@@ -676,6 +676,25 @@ service cloud.firestore {
     }
 
     // Member help board; offers are only visible to the requester, admins, or the volunteer.
+    function needCategoryPath() { return /databases/$(database)/documents/churchSettings/needCategories; }
+    function activeNeedCategory(id) {
+      return id is string && (exists(needCategoryPath()) ? id in get(needCategoryPath()).data.active : id in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']);
+    }
+    match /churchSettings/needCategories {
+      allow read: if approvedMember();
+      allow create, update: if canEditPage('needs')
+        && request.resource.data.keys().hasOnly(['order','active','labels'])
+        && request.resource.data.keys().hasAll(['order','active','labels'])
+        && request.resource.data.order is list && request.resource.data.order.size() <= 80
+        && request.resource.data.order.toSet().size() == request.resource.data.order.size()
+        && request.resource.data.active is list && request.resource.data.active.size() > 0
+        && request.resource.data.active.toSet().size() == request.resource.data.active.size()
+        && request.resource.data.active.hasOnly(request.resource.data.order)
+        && request.resource.data.labels is map && request.resource.data.labels.keys().hasAll(request.resource.data.order)
+        && request.resource.data.labels.keys().hasOnly(request.resource.data.order)
+        && (!exists(needCategoryPath()) || request.resource.data.order.hasAll(resource.data.order));
+      allow delete: if false;
+    }
     match /helpRequests/{requestId} {
       function validHelp(data) {
         return data.keys().hasOnly(['title','details','category','authorId','authorName','status','createdAt','updatedAt','needDate','needTime','eventId','expiresOn','volunteerLimit','volunteerCount','urgent'])
@@ -692,7 +711,7 @@ service cloud.firestore {
           && data.get('urgent',false) is bool
           && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
           && data.details is string && data.details.size() >= 5 && data.details.size() <= 800
-          && data.category in ['Meals','Groceries & Essentials','Transportation','Errands & Shopping','Home or yard','Home Repairs','Cleaning & Organizing','Moving & Heavy Lifting','Vehicle Help','Childcare','Elderly & Homebound Support','Hospital & Recovery Support','Bereavement Support','Clothing & Household Items','Church Projects & Maintenance','Event Setup & Cleanup','Technology Help','Other']
+          && data.category is string && data.category.size() > 0 && data.category.size() <= 80
           && data.authorId is string && data.authorName is string
           && data.authorName.size() >= 2 && data.authorName.size() <= 80
           && data.status in ['pending','declined','open','completed','canceled']
@@ -708,7 +727,7 @@ service cloud.firestore {
       }
       allow get, list: if approvedMember() &&
         (resource.data.status == 'open' || resource.data.authorId == request.auth.uid || canEditPage('needs') || (resource.data.status in ['open','completed','canceled'] && eventOwner(resource.data)));
-      allow create: if approvedMember() && validHelp(request.resource.data)
+      allow create: if approvedMember() && validHelp(request.resource.data) && activeNeedCategory(request.resource.data.category)
         && (request.resource.data.get('eventId','') == '' ||
           (existsAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)) &&
            getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.active == true))
@@ -719,6 +738,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if canManageNeed(resource.data)
         && validHelp(request.resource.data)
+        && (request.resource.data.category == resource.data.category || activeNeedCategory(request.resource.data.category))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','details','category','needDate','needTime','expiresOn','status','updatedAt','volunteerLimit','urgent'])
         && request.resource.data.createdAt == resource.data.createdAt
         && ((resource.data.status == 'pending' && request.resource.data.status == 'pending') || (resource.data.status in ['open','completed','canceled'] && request.resource.data.status in ['open','completed','canceled']));
@@ -905,8 +925,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['interests','mutedRoles'])
         && request.resource.data.keys().hasAll(['interests','mutedRoles'])
         && request.resource.data.interests is list
-        && request.resource.data.interests.size() <= 20
-        && request.resource.data.interests.hasOnly(['nursery','cc','need:Meals','need:Groceries & Essentials','need:Transportation','need:Errands & Shopping','need:Home or yard','need:Home Repairs','need:Cleaning & Organizing','need:Moving & Heavy Lifting','need:Vehicle Help','need:Childcare','need:Elderly & Homebound Support','need:Hospital & Recovery Support','need:Bereavement Support','need:Clothing & Household Items','need:Church Projects & Maintenance','need:Event Setup & Cleanup','need:Technology Help','need:Other'])
+        && request.resource.data.interests.size() <= 82
         && request.resource.data.mutedRoles is list && request.resource.data.mutedRoles.size() <= 100;
       allow delete: if approvedMember() && request.auth.uid == uid;
     }

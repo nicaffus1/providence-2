@@ -813,3 +813,5 @@
 
 /* Thread heading retains programmatic focus for accessibility without a visible input-like ring. */
 #screen [data-connect-title]:focus,#screen [data-connect-title]:focus-visible{outline:none;box-shadow:none;}
+
+.need-category-dialog [data-category-list]{display:grid;gap:10px;max-height:45vh;overflow:auto}.need-category-row{display:grid;gap:4px;border-bottom:1px solid #8799ad40;padding-bottom:8px}.need-category-actions{display:flex;gap:6px;justify-content:flex-end}.need-category-actions .button{width:auto;min-height:36px;padding:5px 10px;margin:0;font-size:.8rem}.need-category-dialog>.button{margin-top:8px}
