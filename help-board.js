@@ -1,6 +1,6 @@
-import {workflowNotice} from "./workflow-client.js?v=236";
+import {workflowNotice,workflowCall} from "./workflow-client.js?v=236";
 import {offerVolunteerPhoneAlerts} from "./push-client.js?v=211";
-import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=236";
+import {chooseVolunteerNotification,volunteerNoticeResult} from "./event-needs-editor.js?v=244";
 // A practical, members-only help board with private volunteer responses.
 import {db} from "./firebase.js";
 import {collection,doc,addDoc,onSnapshot,query,where,serverTimestamp,updateDoc,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -96,8 +96,7 @@ async function toggleOffer(id){
  offerBusy.add(id);draw();
  const ref=doc(db,"helpRequests",id,"offers",user.uid);
  try{
-  if((responses.get(id)||[]).some(x=>x.memberId===user.uid))await deleteDoc(ref);
-  else {const uid=user.uid;await setDoc(ref,{memberId:uid,memberName:profile.displayName||"Church Member",createdAt:serverTimestamp()});void offerVolunteerPhoneAlerts(uid);}
+  const withdrawing=(responses.get(id)||[]).some(x=>x.memberId===user.uid);await workflowCall("/need-offer",{id,action:withdrawing?"withdraw":"join"});if(!withdrawing)void offerVolunteerPhoneAlerts(user.uid);
   message=(responses.get(id)||[]).some(x=>x.memberId===user.uid)?"Your response is saved. Check your current offer below.":"Your response is saved.";draw();
  }catch(err){message="Could not update response: "+(err.code||"check access");draw();}finally{offerBusy.delete(id);draw();}
 }

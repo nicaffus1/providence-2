@@ -65,7 +65,7 @@ export function chooseVolunteerNotification(){
  if(choiceDialog)return Promise.resolve(null);
  return new Promise(resolve=>{
   const dialog=document.createElement("dialog");choiceDialog=dialog;dialog.className="account-alert-intro";dialog.setAttribute("aria-labelledby","needNotifyTitle");
-  dialog.innerHTML='<h2 id="needNotifyTitle">Notify volunteers?</h2><p>You are making a significant change. Would you like to notify affected volunteers?</p><button type="button" class="button" data-choice="notify">Save &amp; Notify</button><button type="button" class="button outline" data-choice="silent">Save without notifying</button><button type="button" class="button outline" data-choice="discard">Discard changes</button>';
+  dialog.innerHTML='<h2 id="needNotifyTitle">Notify affected members?</h2><p>You are making a significant change. Would you like to notify affected members? Event changes also notify the church.</p><button type="button" class="button" data-choice="notify">Save &amp; Notify</button><button type="button" class="button outline" data-choice="silent">Save without notifying</button><button type="button" class="button outline" data-choice="discard">Discard changes</button>';
   document.body.append(dialog);let settled=false;
   const finish=value=>{if(settled)return;settled=true;choiceDialog=null;dialog.close();dialog.remove();resolve(value);};
   dialog.addEventListener("cancel",e=>{e.preventDefault();finish(null);});
@@ -75,5 +75,5 @@ export function chooseVolunteerNotification(){
 }
 export async function volunteerNoticeResult(type,id,notify){
  if(!notify)return "Saved without notifying volunteers.";
- try{const result=await notifyNeedChange(type,id);return result.queued?"Saved. Volunteer notification queued.":"Saved. No affected volunteers to notify.";}catch{return "Saved, but volunteer notification could not be confirmed. Do not repeat the edit just to resend.";}
+ try{const result=await notifyNeedChange(type,id);return result.queued?"Saved. Notification queued.":"Saved. No affected volunteers to notify.";}catch{return "Saved, but volunteer notification could not be confirmed. Do not repeat the edit just to resend.";}
 }

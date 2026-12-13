@@ -89,6 +89,14 @@ export async function scheduledAutomations(controller,env,api){
   if(openings.length)await publish("lastMinuteVacancies",date,"Serving coverage needed today",bodyText([openings.length+" positions remain open today.",...openings.map(p=>p.label),"Open Serve to arrange coverage."]),"serve","serve",adminIds);
   const q=await get("automationOutbox/auto-lastMinuteVacancies-"+date);if(q)await dispatchQueuedNotice(access,q,cfg,api);return;
  }
+ if(cfg.businessReminders){
+  const events=(await query("events",filter("active",true))).map(d=>({id:idOf(d),...data(d)}));
+  for(const e of events.filter(e=>/\bbusiness\s+meeting\b/i.test(e.title||"")&&[plus(date,1),plus(date,7)].includes(String(e.startsAt||"").slice(0,10))).slice(0,10)){
+   const leaders=[...users].filter(([,u])=>u.role==="admin"||u.pagePermissions?.includes("business")).map(([id])=>id);
+   const tomorrow=String(e.startsAt).slice(0,10)===plus(date,1);
+   await publish("businessReminders",e.id+"-"+date,tomorrow?"Business meeting tomorrow":"Business meeting preparation",tomorrow?"A business meeting is on tomorrow's church calendar. Open Calendar for details.":"A business meeting is one week away. Review the agenda and preparation in Providence.","general",tomorrow?"calendar":"business",tomorrow?approved:leaders);
+  }
+ }
  const availabilityDay=cfg.availability&&(clock.day===cfg.sundayReminder||clock.day===cfg.wednesdayReminder);
  const digestDay=cfg.weeklyDigest&&clock.day===cfg.digestDay;
  if(availabilityDay||digestDay){

@@ -212,8 +212,12 @@ async function saveUnifiedGroup(access,p,input){
  if(!canChangeGroup(p,old,next))throw deny("Group management permission required.");
  const roster=await approvedRoster(access),memberIds=scopedRecipientIds(input.memberIds,roster.map(x=>x.id));if(!memberIds.length||memberIds.length>100)throw deny("Select 1–100 approved members.",400);
  const fields={name:{stringValue:name},memberIds:arr(memberIds),scopes:arr(accessScopes)};
- if(old){if(input.version!==old.version)throw deny("Group changed. Refresh before saving.",409);await firestore(DATABASE+"/contactGroups/"+encode(id)+"?currentDocument.updateTime="+encode(old.version),access,"PATCH",{fields});return {id};}
- const result=await firestore(DATABASE+"/contactGroups",access,"POST",{fields});return {id:result.name.split("/").at(-1)};
+ if(old){if(input.version!==old.version)throw deny("Group changed. Refresh before saving.",409);
+ const added=memberIds.filter(x=>!old.memberIds.includes(x)),removed=old.memberIds.filter(x=>!memberIds.includes(x));
+ const writes=[{update:{name:oldDoc.name,fields},updateMask:{fieldPaths:Object.keys(fields)},currentDocument:{updateTime:old.version}}];
+ for(const [ids,title,body] of [[added,"Added to a group","You have been added to "+name+"."],[removed,"Group membership changed","You are no longer a member of "+old.name+"."]])if(ids.length)writes.push(...queuedNoticeWrites(provDocName,"group-members-"+crypto.randomUUID(),{...provNotice(title,body,"connect",ids,"general"),phoneCategory:"messages"},"workflowNotice",new Date()));
+ if(!await commitFirestore(DATABASE,access,writes))throw deny("Group changed. Refresh before saving.",409);return {id};}
+ const newId=crypto.randomUUID();const writes=[{update:{name:provDocName("contactGroups/"+newId),fields},currentDocument:{exists:false}},...queuedNoticeWrites(provDocName,"group-members-"+newId,{...provNotice("Added to a group","You have been added to "+name+".","connect",memberIds,"general"),phoneCategory:"messages"},"workflowNotice",new Date())];if(!await commitFirestore(DATABASE,access,writes))throw deny("Group could not be created.",409);return {id:newId};
 }
 async function scopedNotice(access,uid,profile,input){
  const {scope,target,requestId,month}=input;if(!workerAllowed(profile,scope))throw deny("Ministry permission required.");
@@ -233,7 +237,7 @@ function phoneCategory(notice,jobType){
  const explicit=field(notice,"phoneCategory");if(["messages","announcements","responsibilities","opportunities","prayer","events","business","digest"].includes(explicit))return explicit;
  if(field(notice,"urgent")===true)return "";
  if(jobType==="connectMessage")return field(notice,"title")==="New Connect announcement"?"announcements":"messages";
- if(jobType==="facebookPost")return "announcements";if(jobType==="weeklyDigest")return "digest";if(jobType==="availability")return "responsibilities";if(["nursery","churchNeeds"].includes(jobType))return "opportunities";
+ if(jobType==="facebookPost")return "announcements";if(jobType==="weeklyDigest")return "digest";if(jobType==="businessReminders")return "business";if(jobType==="availability")return "responsibilities";if(["nursery","churchNeeds"].includes(jobType))return "opportunities";
  if(field(notice,"audience")==="members"&&field(notice,"kind")==="general")return "announcements";return "";
 }
 async function eligibleTokens(access,audience,recipients,notice=null,jobType=""){
@@ -450,6 +454,8 @@ async function needChangeNotice(access,uid,profile,input){
   if(!Array.isArray(results))throw Error("Volunteer lookup failed.");
   for(const row of results){const o=row.document;if(o){const member=field(o,"memberId")||o.name.split("/").at(-1);if(member)recipients.add(member);}}
  }
+ const volunteers=[...recipients];
+ if(type==="event"){const people=await approvedRoster(access);for(const p of people)recipients.add(p.id);}
  if(!recipients.size)return {queued:false};
  const canceled=type==="event"?field(record,"active")===false:field(record,"status")==="canceled";
  const version=String(record.updateTime||"");if(!version)throw Error("Missing record version");
@@ -457,9 +463,14 @@ async function needChangeNotice(access,uid,profile,input){
  const noticeId="need-change-"+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("").slice(0,40);
  const notice={title:canceled?(type==="event"?"Church event canceled":"Church need canceled"):(type==="event"?"Church event updated":"Church need updated"),body:String(field(record,"title")||"Church activity")+" — "+(canceled?"This commitment has been canceled.":"Please review the updated details."),kind:"serve",linkTab:type==="event"?"calendar":"serve",linkRoute:type==="event"?"calendar":"serve?section=needs&need="+id,audience:"targeted",recipientIds:[...recipients],active:true,createdBy:"system"};
  const docName=p=>DATABASE.split("/v1/")[1]+"/"+p;
- const committed=await commitFirestore(DATABASE,access,queuedNoticeWrites(docName,noticeId,notice,"needChange",new Date()));
- if(!committed&&!await optionalDoc(access,"automationOutbox/"+noticeId))throw Error("Volunteer notification queue commit failed.");
- return {queued:true,noticeId};
+ const writes=[];
+ if(volunteers.length)writes.push(...queuedNoticeWrites(docName,noticeId,{...notice,recipientIds:volunteers},"needChange",new Date()));
+ const others=[...recipients].filter(x=>!volunteers.includes(x));
+ if(type==="event"&&others.length)writes.push(...queuedNoticeWrites(docName,noticeId+"-event",{...notice,kind:"general",body:String(field(record,"title")||"Church event")+" — "+(canceled?"This event has been canceled.":"Please review the updated event details."),recipientIds:others,phoneCategory:"events"},"needChange",new Date()));
+ const primary=volunteers.length?noticeId:noticeId+"-event";
+ const committed=await commitFirestore(DATABASE,access,writes);
+ if(!committed&&!await optionalDoc(access,"automationOutbox/"+primary))throw Error("Volunteer notification queue commit failed.");
+ return {queued:true,noticeId:primary};
 }
 
 
@@ -605,6 +616,48 @@ async function provQueue(access,id,notice,writes=[]){
   throw deny("This request changed. Refresh and try again.",409);
  }
  return {saved:true,queued:!!notice.recipientIds.length,noticeId:notice.recipientIds.length?id:null};
+}
+async function needOfferAction(access,uid,profile,input){
+ const id=input.id,action=input.action;if(!provId(id)||!["join","withdraw"].includes(action))throw deny("Invalid offer.",400);
+ const need=await optionalDoc(access,"helpRequests/"+id);if(!need||field(need,"status")!=="open")throw deny("This need is no longer open.",409);
+ const eventId=field(need,"eventId"),event=eventId?await optionalDoc(access,"events/"+encode(eventId)):null;
+ if(eventId&&(!event||field(event,"active")!==true))throw deny("This event is no longer open.",409);
+ const today=central(new Date()).date;if(!eventId&&(field(need,"expiresOn")||field(need,"needDate")||today)<today)throw deny("This need has expired.",409);
+ const path="helpRequests/"+id+"/offers/"+uid,old=await optionalDoc(access,path);
+ if(action==="join"&&old||action==="withdraw"&&!old)return {saved:true,queued:false,already:true};
+ const write=action==="join"?{update:{name:provDocName(path),fields:{memberId:provStr(uid),memberName:provStr(String(field(profile,"displayName")||"Member")),createdAt:{timestampValue:new Date().toISOString()}}},currentDocument:{exists:false}}:{delete:old.name,currentDocument:{updateTime:old.updateTime}};
+ const recipients=[field(need,"authorId"),field(event,"createdBy")].filter(x=>x&&x!==uid);
+ const notice=provNotice(action==="join"?"Someone volunteered":"Volunteer withdrew",String(field(profile,"displayName")||"A member")+(action==="join"?" volunteered for ":" withdrew from ")+String(field(need,"title")||"a church need")+".","serve?section=needs&need="+id,recipients,"serve");
+ return provQueue(access,"need-offer-"+crypto.randomUUID(),notice,[write]);
+}
+async function assignmentChangeAction(access,uid,profile,input){
+ const {kind,role,date,slot,target}=input;
+ if(typeof target!=="string"||target.length>135||target&&!provId(target)&&!/^roster:[A-Za-z0-9_-]{1,128}$/.test(target))throw deny("Invalid member.",400);
+ let record,path,fields,previous,label,route;
+ if(kind==="nursery"){
+  if(!provSlot(slot)||slot.slice(0,10)<central().date||!workerAllowed(profile,provNurseryScope(slot)))throw deny("Ministry permission required.");
+  path="nurseryMonths/"+slot.slice(0,7);record=await optionalDoc(access,path);if(!record)throw deny("Schedule not found.",404);
+  const slots={...(record.fields?.slots?.mapValue?.fields||{})};previous=provSlotOccupant(record,slot);label=provNurseryLabel(slot)+" on "+slot.slice(0,10);route=nurseryRoute(slot.slice(0,7));
+  if(target.startsWith("roster:"))throw deny("Choose an approved member.",400);
+  let member=null;if(target){member=await optionalDoc(access,"users/"+encode(target));if(field(member,"status")!=="approved")throw deny("Member is not approved.",409);}
+  if(target)slots[slot]={mapValue:{fields:{uid:provStr(target),name:provStr(String(field(member,"displayName")||"Member"))}}};else delete slots[slot];
+  fields={...record.fields,slots:{mapValue:{fields:slots}},lastChanged:provStr(slot)};
+ }else{
+  if(!["regular","substitute"].includes(kind)||!workerAllowed(profile,"worship")||!roleId(role)||!validDate(date)||![0,3].includes(weekday(date))||date<central().date)throw deny("Worship permission required.");
+  const template=await optionalDoc(access,"sundayTemplate/"+role);if(!template&&!Object.hasOwn(rosterRoles,role))throw deny("Unknown position.",400);
+  label=field(template,"label")||rosterRoles[role];route=kind==="regular"?"account":rosterRoute(date,role);
+  path=kind==="regular"?"sundayRoles/"+role:"sundayWeeks/"+date+"/roles/"+role;record=await optionalDoc(access,path);previous=field(record,kind==="regular"?"uid":"substituteUid");
+  let name="";if(target){const offline=target.startsWith("roster:"),member=await optionalDoc(access,(offline?"rosterMembers/":"users/")+encode(offline?target.slice(7):target));if(!member||(!offline&&field(member,"status")!=="approved")||(offline&&field(member,"archived")===true))throw deny("Member is unavailable.",409);name=String(field(member,offline?"name":"displayName")||"Member");}
+  if(kind==="regular")fields={uid:provStr(target),name:provStr(name)};
+  else{const regular=await optionalDoc(access,"sundayRoles/"+role);if(target&&field(regular,"uid")&&field(record,"unavailable")!==true&&!previous)throw deny("Mark the regular volunteer unavailable first.",409);fields={unavailable:{booleanValue:target?true:field(record,"unavailable")===true},substituteUid:provStr(target),substituteName:provStr(name)};label+=" on "+date;}
+ }
+ if((previous||"")===target)return {saved:true,queued:false,already:true};
+ const writes=[{update:{name:provDocName(path),fields},currentDocument:record?{updateTime:record.updateTime}:{exists:false}}];
+ const add=(person,title,body)=>{if(provId(person))writes.push(...queuedNoticeWrites(provDocName,"assignment-change-"+crypto.randomUUID(),provNotice(title,body,route,[person],"serve"),"workflowNotice",new Date()));};
+ add(previous,"Serving assignment removed","Your assignment for "+label+" was removed or reassigned. Open Providence to review.");
+ add(target,"New serving assignment","You have been assigned to "+label+". Open Providence to review.");
+ if(!await commitFirestore(DATABASE,access,writes))throw deny("Assignment changed. Refresh and try again.",409);
+ return {saved:true,queued:writes.length>1};
 }
 async function provWorkflowEvent(access,uid,profile,input){
  const {type,id}=input;
@@ -798,7 +851,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action","/need-offer","/assignment-change"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -808,6 +861,7 @@ export default{
    const membershipRequest=new URL(request.url).pathname==="/membership-request";
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
+   if(path==="/need-offer"||path==="/assignment-change"){const result=path==="/need-offer"?await needOfferAction(access,uid,profile,input):await assignmentChangeAction(access,uid,profile,input);if(result.noticeId&&!result.duplicate)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>{}));return cors(json(result),origin);}
    if(path==="/admin-overview")return cors(json(await provOverview(access,profile)),origin);
    if(path==="/admin-health")return cors(json(await provHealth(access,uid,profile,env)),origin);
    if(path==="/test-notification")return cors(json(await provTest(access,uid,profile)),origin);
