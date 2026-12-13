@@ -919,3 +919,5 @@
 #church-calendar :is(.p2-agenda-chevron,.p2-calendar-chevron){display:block;width:16px;height:16px;flex:0 0 16px;align-self:center;transform-origin:center;opacity:.8;line-height:1}
 #church-calendar .p2-agenda-item[open]>summary>.p2-agenda-chevron,#church-calendar :is(.p2-more-responsibilities,.p2-regular-schedule)[open]>summary>.p2-calendar-chevron{transform:rotate(90deg)}
 #church-calendar :is(.p2-more-responsibilities,.p2-regular-schedule)>summary>.p2-calendar-chevron{margin-left:auto}
+
+#screen .deacon-contact-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:9px 12px;border:1px solid #8799ad40;border-radius:9px;background:#8799ad12;color:inherit;font-weight:600;font-size:.88rem;margin:0 0 12px;text-align:left}#screen .deacon-contact-row svg{flex:none;opacity:.75}.deacon-contact-form{display:grid;gap:12px}.deacon-contact-form label{display:grid;gap:6px}.deacon-contact-form .field{width:100%;box-sizing:border-box;font-size:16px}.deacon-designation{display:flex;align-items:center;gap:10px;min-height:44px}.deacon-designation input{width:20px;height:20px}

@@ -1,6 +1,6 @@
 import {mountServingRoles} from "./serving-roles.js?v=263";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=264";
-import {mountConnect,watchConnectUnread} from "./connect.js?v=265";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=277";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
 import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
 import {managed} from "./ministry-permissions.js";
@@ -10,7 +10,7 @@ import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-pr
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
-import { membersPage, mountMembers } from "./member-admin.js?v=239";
+import { membersPage, mountMembers } from "./member-admin.js?v=277";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
@@ -169,6 +169,7 @@ function home() {
  <section class="card home-quick-menu" aria-label="Quick actions">
  <a href="#bulletin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>This Week’s Bulletin</strong><span aria-hidden="true">›</span></a>
  <a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong><span aria-hidden="true">↗</span></a>
+ ${isApproved()?'<a href="#connect?deacon=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 7 0 0 1-8 7H8l-4 3v-6a7 7 0 0 1 0-8 8 7 0 0 1 16 4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></svg><strong>Contact a Deacon</strong><span aria-hidden="true">›</span></a>':""}
  <a href="#visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6m-3-3h6M3 21v-9l9-6 9 6v9H3Zm6 0v-6h6v6"/></svg><strong>Plan Your Visit</strong><span aria-hidden="true">›</span></a>
  <a href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><path d="M16 4v4m-2-2h4M2 13h4l4-2h4a2 2 0 0 1 0 4h-3m-9-2v7h4l5 1 10-5a2 2 0 0 0-2-3l-3 1M6 13v7"/></svg><strong>Giving</strong><span aria-hidden="true">↗</span></a>
  </section>

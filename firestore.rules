@@ -43,6 +43,17 @@ service cloud.firestore {
           || isAdmin());
     }
 
+    // Public to approved members only; contains designation, not contact details or messages.
+    match /deaconDirectory/{uid} {
+      allow read: if approvedMember();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['active','updatedAt'])
+        && request.resource.data.keys().hasAll(['active','updatedAt'])
+        && request.resource.data.active is bool
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.active || get(userPath(uid)).data.status == 'approved');
+      allow delete: if isAdmin();
+    }
     match /users/{userId} {
       allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();

@@ -63,6 +63,7 @@ export function mountConnect(root, user, profile) {
   const request = new AbortController();
   const pendingSends = new Map();
   let linkedThread = new URLSearchParams(location.hash.split("?")[1]).get("thread");
+  let linkedDeacon = new URLSearchParams(location.hash.split("?")[1]||"").get("deacon")==="1";
   let linkedPeer = new URLSearchParams(location.hash.split("?")[1]).get("peer");
   const listeners = [];
   const people = new Map(), groups = new Map(), direct = new Map(), groupActivity = new Map();
@@ -84,6 +85,7 @@ export function mountConnect(root, user, profile) {
         <h1>Messages</h1>
         <button type="button" class="connect-icon" data-connect-search aria-label="Search conversations" aria-controls="connect-inbox-search" aria-expanded="false">${icon("search")}</button>
       </div>
+      <button type="button" class="deacon-contact-row" data-contact-deacon><span>Contact a Deacon</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <div class="connect-filters" role="group" aria-label="Filter conversations">
         <button type="button" data-connect-filter="all" aria-pressed="true">Inbox</button>
         <button type="button" data-connect-filter="unread" aria-pressed="false">Unread</button>
@@ -190,6 +192,45 @@ export function mountConnect(root, user, profile) {
     }).join("");
   }
 
+  let deaconBusy=false;
+  async function showDeacons(){
+    if(deaconBusy||announcementBusy)return;
+    composeMode="deacon";
+    sheetTitle.textContent="Contact a Deacon";
+    sheetBody.innerHTML='<p class="section-note">Loading deacons…</p>';
+    if(!dialog.open)dialog.showModal();
+    try{
+      if(loading||rosterFailed)throw Error("Member list is unavailable. Reopen Connect and try again.");
+      const snap=await getDocs(collection(db,"deaconDirectory"));
+      if(!active||!dialog.open||composeMode!=="deacon")return;
+      const ids=snap.docs.filter(d=>d.data().active===true&&d.id!==uid&&people.has(d.id)).map(d=>d.id).sort((a,b)=>people.get(a).name.localeCompare(people.get(b).name));
+      if(!ids.length){sheetBody.innerHTML='<p class="section-note">No deacons are currently designated for app contact. Please contact the church directly.</p>';return;}
+      sheetBody.innerHTML='<form class="deacon-contact-form stack"><p class="section-note">Reach out for guidance, assistance or a private conversation.</p><label>Who would you like to contact?<select class="field" name="recipient"><option value="any">One deacon (chosen for you)</option>'+ids.map(id=>'<option value="'+escape(id)+'">'+escape(people.get(id).name)+'</option>').join("")+(ids.length>1?'<option value="all">All designated deacons</option>':"")+'</select></label><label>Message<textarea class="field" name="message" rows="4" maxlength="1950" required placeholder="Share what you feel comfortable sharing…"></textarea></label><p class="section-note">Each selected deacon receives a separate private Connect message. Replies are one-to-one. Phone alerts may show a message preview.</p><button type="submit" class="button">Send private message</button><p role="status"></p></form>';
+      const form=sheetBody.querySelector("form"),recipient=form.elements.recipient,input=form.elements.message,button=form.querySelector("button"),report=form.querySelector("[role=status]");let remaining=null,content="";
+      form.addEventListener("submit",async e=>{
+        e.preventDefault();e.stopPropagation();if(deaconBusy||!active)return;
+        if(!remaining){
+          const value=input.value.trim();if(!value)return;
+          const fresh=await getDocs(collection(db,"deaconDirectory")).catch(()=>null);
+          if(!fresh){report.textContent="Unable to verify current deacons. Try again.";return;}
+          const eligible=fresh.docs.filter(d=>d.data().active===true&&ids.includes(d.id)).map(d=>d.id);
+          const choice=recipient.value;remaining=choice==="all"?ids.filter(id=>eligible.includes(id)):choice==="any"?eligible.slice(0,1):eligible.includes(choice)?[choice]:[];
+          if(!remaining.length){remaining=null;report.textContent="No selected deacon is currently available. Reopen this menu.";return;}
+          if(!confirm("Send your private message to "+remaining.map(id=>people.get(id).name).join(", ")+"?")){remaining=null;return;}
+          content="Deacon contact request:\n"+value;
+        }
+        deaconBusy=true;button.disabled=true;recipient.disabled=true;input.readOnly=true;dialog.querySelector("[data-connect-dismiss]").disabled=true;
+        let sent=0;
+        for(const peer of [...remaining]){
+          try{await postMessage({kind:"direct",id:pair(uid,peer).join("~"),peer},content);remaining=remaining.filter(id=>id!==peer);sent++;}catch{}
+        }
+        deaconBusy=false;dialog.querySelector("[data-connect-dismiss]").disabled=false;
+        if(!active)return;
+        if(!remaining.length){dialog.close();const notice=inbox.querySelector("[data-connect-delivery]");notice.hidden=false;notice.textContent="Private message sent. Replies will appear in your inbox.";renderList();}
+        else{report.textContent=sent+" sent this attempt. "+remaining.length+" unconfirmed. Retry remaining recipients only.";button.textContent="Retry remaining";button.disabled=false;}
+      });
+    }catch(e){if(active&&dialog.open&&composeMode==="deacon")sheetBody.textContent=e.message||"Unable to load deacons.";}
+  }
   function showCompose() {
     selected.clear(); allAnnouncement=false;
     composeMode = "choose";
@@ -511,6 +552,7 @@ export function mountConnect(root, user, profile) {
   function click(event) {
     const button = event.target.closest("button");
     if (!button) return;
+    if(button.hasAttribute("data-contact-deacon")){showDeacons();return;}
     if (button.hasAttribute("data-connect-back")) {
       threadVersion++;
       stopMessages?.();
@@ -541,7 +583,7 @@ export function mountConnect(root, user, profile) {
     } else if (button.hasAttribute("data-connect-new")) {
       showCompose();
     } else if (button.hasAttribute("data-connect-dismiss")) {
-      if (!announcementBusy) dialog.close();
+      if (!announcementBusy&&!deaconBusy) dialog.close();
     } else if (button.dataset.connectCompose) {
       chooseRecipients(button.dataset.connectCompose);
     } else if(button.hasAttribute("data-connect-all")&&canBroadcastAll&&composeMode==="announcement"&&!loading&&!rosterFailed){
@@ -588,7 +630,7 @@ export function mountConnect(root, user, profile) {
   }
 
   function preventClose(event) {
-    if (announcementBusy) event.preventDefault();
+    if (announcementBusy||deaconBusy) event.preventDefault();
   }
 
   root.addEventListener("click",click);
@@ -633,7 +675,7 @@ export function mountConnect(root, user, profile) {
   }).catch(()=>{
     rosterFailed=true;
   }).finally(()=>{
-    if (active) {loading=false;renderList();renderRecipients();openLinkedThread();}
+    if (active) {loading=false;renderList();renderRecipients();openLinkedThread();if(linkedDeacon){linkedDeacon=false;showDeacons();}}
   });
   renderList();
 
