@@ -44,6 +44,15 @@ service cloud.firestore {
     }
 
     // Public to approved members only; contains designation, not contact details or messages.
+    match /churchSettings/staffContacts {
+      allow read: if approvedMember();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['links','updatedAt'])
+        && request.resource.data.links is map
+        && request.resource.data.links.keys().hasOnly(['0','1','2','3','4','5','6','7'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
     match /deaconDirectory/{uid} {
       allow read: if approvedMember();
       allow create, update: if isAdmin()
