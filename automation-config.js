@@ -1,9 +1,9 @@
 // Shared browser/Worker configuration. No credentials.
-export const defaults=Object.freeze({availability:true,substitutes:true,nursery:true,churchNeeds:true,prayerFollowup:true,weeklyDigest:true,sundayReminder:"Thursday",wednesdayReminder:"Monday",prayerReviewDays:30,digestDay:"Friday"});
+export const defaults=Object.freeze({phoneDelivery:true,quietHours:true,lastMinuteVacancies:true,availability:true,substitutes:true,nursery:true,churchNeeds:true,prayerFollowup:true,weeklyDigest:true,sundayReminder:"Thursday",wednesdayReminder:"Monday",prayerReviewDays:30,digestDay:"Friday"});
 export const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 export function settings(data={}){
  const result={...defaults};
- for(const k of ["availability","substitutes","nursery","churchNeeds","prayerFollowup","weeklyDigest"])if(typeof data[k]==="boolean")result[k]=data[k];
+ for(const k of ["phoneDelivery","quietHours","lastMinuteVacancies","availability","substitutes","nursery","churchNeeds","prayerFollowup","weeklyDigest"])if(typeof data[k]==="boolean")result[k]=data[k];
  if(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].includes(data.sundayReminder))result.sundayReminder=data.sundayReminder;
  if(["Sunday","Monday","Tuesday"].includes(data.wednesdayReminder))result.wednesdayReminder=data.wednesdayReminder;
  if(days.includes(data.digestDay))result.digestDay=data.digestDay;

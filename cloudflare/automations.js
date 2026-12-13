@@ -36,6 +36,10 @@ export async function dispatchQueuedNotice(access,q,cfg,api){
   const id=idOf(q),job=data(q),notice=await get("notifications/"+id),n=data(notice);
   const alwaysSend=job.type==="connectMessage"||job.type==="facebookPost"||job.type==="needChange"||job.type==="workflowNotice";
   if(!notice||n.active!==true||(!alwaysSend&&!cfg[job.type])){await commit([patch("automationOutbox/"+id,{state:"cancelled"},q)]);return;}
+  const liveCfg=settings(data(await get("automationSettings/current")));
+  if(!liveCfg.phoneDelivery){await commit([patch("automationOutbox/"+id,{state:"suppressed"},q)]);return;}
+  const hour=central(new Date()).hour;
+  if(liveCfg.quietHours&&(hour>=21||hour<8))return;
   let recipients=n.recipientIds||[];
   if(job.type==="connectMessage"&&n.groupId){const group=data(await get("contactGroups/"+n.groupId));recipients=recipients.filter(uid=>group.memberIds?.includes(uid));}
   if(n.audience==="prayer-review"){const users=map(await query("users",filter("status","approved")));const eligible=prayerRecipients(users);recipients=recipients.filter(id=>eligible.includes(id));}
@@ -76,6 +80,13 @@ export async function scheduledAutomations(controller,env,api){
  const date=clock.date,users=map(await query("users",filter("status","approved")));
  const approved=[...users.keys()],isApproved=id=>users.has(id);
  const prefs=(cfg.nursery||cfg.churchNeeds)?map(await query("volunteerAlertPreferences")):new Map();
+ if(cfg.lastMinuteVacancies&&[ "Sunday","Wednesday" ].includes(clock.day)){
+  const weekday=clock.day==="Sunday"?0:3;
+  const [template,regular,week]=await Promise.all([query("sundayTemplate").then(map),query("sundayRoles").then(map),query("sundayWeeks/"+date+"/roles").then(map)]);
+  const openings=activeRoles(template,date,weekday).filter(p=>isOpen(regular.get(p.id),week.get(p.id)));
+  const adminIds=[...users].filter(([,u])=>u.role==="admin"||u.pagePermissions?.includes("serve")).map(([id])=>id);
+  if(openings.length)await publish("lastMinuteVacancies",date,"Serving coverage needed today",bodyText([openings.length+" positions remain open today.",...openings.map(p=>p.label),"Open Serve to arrange coverage."]),"serve","serve",adminIds);
+ }
  const availabilityDay=cfg.availability&&(clock.day===cfg.sundayReminder||clock.day===cfg.wednesdayReminder);
  const digestDay=cfg.weeklyDigest&&clock.day===cfg.digestDay;
  if(availabilityDay||digestDay){

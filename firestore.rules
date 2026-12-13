@@ -1071,8 +1071,11 @@ service cloud.firestore {
     match /automationSettings/current {
       allow read: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['availability','substitutes','nursery','churchNeeds','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
+        && request.resource.data.keys().hasOnly(['phoneDelivery','quietHours','lastMinuteVacancies','availability','substitutes','nursery','churchNeeds','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
         && request.resource.data.keys().hasAll(['availability','substitutes','nursery','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
+        && request.resource.data.get('phoneDelivery',true) is bool
+        && request.resource.data.get('quietHours',true) is bool
+        && request.resource.data.get('lastMinuteVacancies',true) is bool
         && request.resource.data.availability is bool
         && request.resource.data.substitutes is bool
         && request.resource.data.nursery is bool

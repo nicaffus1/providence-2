@@ -230,6 +230,8 @@ async function scopedNotice(access,uid,profile,input){
  if(result.exists)throw deny("This message was already submitted.",409);return {id,recipients:recipients.length};
 }
 async function eligibleTokens(access,audience,recipients){
+ const delivery=await optionalDoc(access,"automationSettings/current");
+ if(field(delivery,"phoneDelivery")===false)return [];
  const users=await queryDocs(access,{
   from:[{collectionId:"users"}],
   where:{fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"approved"}}},
@@ -749,7 +751,7 @@ async function provHealth(access,uid,profile,env){
  const enabled=new Map();for(const d of tokens){const match=d.name.match(/\/users\/([^/]+)\/pushTokens\/[^/]+$/);if(match&&field(d,"enabled")===true&&String(field(d,"token")||"").length>30)enabled.set(match[1],(enabled.get(match[1])||0)+1);}
  const number=(d,k)=>Number(d.fields?.[k]?.integerValue||0),time=d=>d.fields?.createdAt?.timestampValue||field(d,"created")||"";
  const recent=[...dispatch.map(d=>({kind:"Manual",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)})),...outbox.map(d=>({kind:field(d,"type")||"Automatic",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,15);
- return {backend:"workflow-audit-236",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
+ return {backend:"notification-safeguards-242",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
 }
 async function provTest(access,uid,profile){
  if(field(profile,"role")!=="admin")throw deny("Administrator access required.");
