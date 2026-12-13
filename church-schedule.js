@@ -23,7 +23,7 @@ export function mountResponsibilities(root,user,profile,options={}){
 }
 export function mountChurchCalendar(root,user,profile){
  if(!root)return ()=>{};
- let disposed=false,events=[],needs=[],bulletin=null,personal=[],personalLoaded=false,personalError=false,view="month",mine=false,expanded=new Set(),touch=null,editorReady=false,regularOpen=false;
+ let disposed=false,events=[],needs=[],bulletin=null,personal=[],personalLoaded=false,personalError=false,view="month",mine=false,expanded=new Set(),touch=null,editorReady=false,regularOpen=false,responsibilitiesOpen=false;
  const errors=new Set(),loaded=new Set(),stops=[],approved=!!user&&profile?.status==="approved",admin=allowed(profile,"calendar");
  const params=new URLSearchParams(location.hash.split("?")[1]||""),requested=params.get("month"),requestedDate=params.get("date");
  let month=validMonth(requested)?requested:central().date.slice(0,7),selected=month===central().date.slice(0,7)?central().date:month+"-01";
@@ -60,9 +60,11 @@ export function mountChurchCalendar(root,user,profile){
   const own=upcoming.filter(r=>r.personal),special=upcoming.filter(r=>!r.personal&&!isRegular(r)&&!r.route?.includes("section=needs"));
   visibleRows=view==="month"?rows.filter(r=>r.date===selected):[...nextServices,...own,...special,...laterServices];
   const list=visibleRows.map(r=>eventRow(r)).join("");
+  const ownDates=[...new Set(own.map(r=>r.date))];
+  const responsibilityDay=d=>'<div class="p2-responsibility-day"><span class="p2-upcoming-date p2-kind-serving"><small>'+esc(new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",timeZone:"UTC"}))+'</small><strong>'+Number(d.slice(8))+'</strong></span><div class="p2-responsibility-links"><small class="p2-responsibility-weekday">'+esc(new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",timeZone:"UTC"}))+'</small>'+own.filter(r=>r.date===d).map(r=>'<a class="p2-responsibility-link" href="#'+esc(r.route||"account")+'"><span>'+esc(r.title)+'</span><span aria-hidden="true">›</span></a>').join("")+'</div></div>';
   const upcomingSections=()=>[
    nextServices.length?'<section class="card p2-upcoming-section p2-next-service"><h2>Next Service</h2><div class="p2-next-date">'+esc(nextDate===today?"Today · "+fullDay(nextDate):nextDate===plus(today,1)?"Tomorrow · "+fullDay(nextDate):fullDay(nextDate))+'</div>'+nextServices.map(r=>eventRow(r)).join("")+'</section>':"",
-   own.length?'<section class="card p2-upcoming-section"><h2>My Responsibilities</h2>'+own.map(r=>eventRow(r,true)).join("")+'</section>':"",
+   own.length?'<section class="card p2-upcoming-section p2-responsibility-preview"><h2>My Responsibilities</h2>'+ownDates.slice(0,3).map(responsibilityDay).join("")+(ownDates.length>3?'<details class="p2-more-responsibilities" '+(responsibilitiesOpen?"open":"")+'><summary><span>More responsibilities ('+(ownDates.length-3)+' dates)</span><span aria-hidden="true">⌄</span></summary>'+ownDates.slice(3).map(responsibilityDay).join("")+'</details>':"")+'<a class="p2-all-responsibilities" href="#account">View in My Providence ›</a></section>':"",
    special.length?'<section class="card p2-upcoming-section"><h2>Upcoming Events</h2>'+special.map(r=>eventRow(r,true)).join("")+'</section>':"",
    laterServices.length?'<details class="card p2-upcoming-section p2-regular-schedule" '+(regularOpen?"open":"")+'><summary><strong>Regular Church Schedule</strong><span aria-hidden="true">⌄</span></summary><div>'+[...new Set(laterServices.map(r=>r.date))].map(d=>'<div class="p2-upcoming-day"><h3>'+esc(fullDay(d))+'</h3>'+laterServices.filter(r=>r.date===d).map(r=>eventRow(r)).join("")+'</div>').join("")+'</div></details>':""
   ].join("");
@@ -82,7 +84,7 @@ export function mountChurchCalendar(root,user,profile){
   const r=visibleRows.find(r=>key(r)===(b.dataset.calExport||b.dataset.calShare));if(r){if(b.dataset.calExport)exportEvent(r);else void share(r);}
  };
  const change=e=>{if(e.target.hasAttribute("data-cal-mine")){mine=e.target.checked;expanded.clear();draw();}};
- const toggle=e=>{if(e.target.matches?.(".p2-regular-schedule")){if(e.target.isConnected)regularOpen=e.target.open;return;}const id=e.target.dataset?.agendaKey;if(id){if(e.target.open)expanded.add(id);else expanded.delete(id);}};
+ const toggle=e=>{if(e.target.matches?.(".p2-more-responsibilities")){if(e.target.isConnected)responsibilitiesOpen=e.target.open;return;}if(e.target.matches?.(".p2-regular-schedule")){if(e.target.isConnected)regularOpen=e.target.open;return;}const id=e.target.dataset?.agendaKey;if(id){if(e.target.open)expanded.add(id);else expanded.delete(id);}};
  const touchStart=e=>{if(e.target.closest(".p2-cal-grid")&&e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};};
  const touchEnd=e=>{if(!touch)return;const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;touch=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);};
  const selectFromEditor=e=>{if(!validDate(e.detail))return;selected=e.detail;month=selected.slice(0,7);view="month";draw();};
