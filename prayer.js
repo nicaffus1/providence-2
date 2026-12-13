@@ -127,7 +127,7 @@ function drawList(){
        <span class="prayer-person-name">${esc(prayerName(p))}</span>
        ${p.visibility==="leadership"?'<span class="pill warning">Private</span>':""}
        <span class="prayer-request-preview">${esc([p.category,p.beginDate?formatBeginningDate(p.beginDate):formatDate(p.createdAt)].filter(Boolean).join(" · "))}</span>
-       <span class="prayer-person-arrow" aria-hidden="true">${id===selectedPrayerId?"⌄":"›"}</span>
+       <span class="prayer-person-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 6 6 6-6 6"/></svg></span>
      </button>
      <button class="prayer-check ${waiting?"prayed":""}" type="button" data-prayed="${esc(id)}"
        aria-label="${waiting?"Prayer recorded; available again in one hour for":"I prayed for"} ${esc(prayerName(p))}"

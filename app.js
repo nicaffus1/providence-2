@@ -14,7 +14,7 @@ import { membersPage, mountMembers } from "./member-admin.js?v=239";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
-import { mountPrayer, unmountPrayer } from "./prayer.js?v=273";
+import { mountPrayer, unmountPrayer } from "./prayer.js?v=274";
 import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";

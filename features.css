@@ -899,3 +899,8 @@
 #screen .prayer-import-toolbar button span:last-child{font-size:1.2rem}
 #screen .prayer-import-divider{display:flex;align-items:center;gap:9px;font-size:.75rem;opacity:.75;margin:13px 0 0}
 #screen .prayer-import-divider::before,#screen .prayer-import-divider::after{content:"";height:1px;background:#8799ad55;flex:1}
+
+/* Identical chevron geometry in both prayer row states. */
+#prayer-root .prayer-person .prayer-person-arrow{display:grid;place-items:center;grid-column:2;grid-row:1 / span 2;align-self:center;justify-self:center;width:18px;height:18px;margin:0;line-height:1;flex:none}
+#prayer-root .prayer-person-arrow svg{display:block;width:16px;height:16px;transform-origin:center}
+#prayer-root .prayer-person[aria-expanded="true"] .prayer-person-arrow svg{transform:rotate(90deg)}
