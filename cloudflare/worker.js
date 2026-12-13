@@ -229,7 +229,14 @@ async function scopedNotice(access,uid,profile,input){
  const result=await firestore(DATABASE+"/notifications?documentId="+encode(id),access,"POST",{fields});
  if(result.exists)throw deny("This message was already submitted.",409);return {id,recipients:recipients.length};
 }
-async function eligibleTokens(access,audience,recipients){
+function phoneCategory(notice,jobType){
+ const explicit=field(notice,"phoneCategory");if(["messages","announcements","responsibilities","opportunities","prayer","events","business","digest"].includes(explicit))return explicit;
+ if(field(notice,"urgent")===true)return "";
+ if(jobType==="connectMessage")return field(notice,"title")==="New Connect announcement"?"announcements":"messages";
+ if(jobType==="facebookPost")return "announcements";if(jobType==="weeklyDigest")return "digest";if(jobType==="availability")return "responsibilities";if(["nursery","churchNeeds"].includes(jobType))return "opportunities";
+ if(field(notice,"audience")==="members"&&field(notice,"kind")==="general")return "announcements";return "";
+}
+async function eligibleTokens(access,audience,recipients,notice=null,jobType=""){
  const delivery=await optionalDoc(access,"automationSettings/current");
  if(field(delivery,"phoneDelivery")===false)return [];
  const users=await queryDocs(access,{
@@ -239,6 +246,8 @@ async function eligibleTokens(access,audience,recipients){
  });
  const allowed=new Set(users.filter(u=>audience!=="targeted" || recipients.has(u.name.split("/").at(-1))).filter(u=>audience!=="admins"||field(u,"role")==="admin")
   .map(u=>u.name.split("/").at(-1)));
+ const category=phoneCategory(notice,jobType);
+ if(category){const prefs=await queryDocs(access,{from:[{collectionId:"notificationPreferences"}],limit:500});const byId=new Map(prefs.map(p=>[p.name.split("/").at(-1),p]));for(const id of allowed){const saved=byId.get(id);const enabled=saved?.fields?.[category]?.booleanValue??!["prayer","digest"].includes(category);if(!enabled)allowed.delete(id);}}
  // Single collection-group query avoids one network call per church member.
  const tokens=await queryDocs(access,{
   from:[{collectionId:"pushTokens",allDescendants:true}],limit:1000
@@ -599,11 +608,21 @@ async function provQueue(access,id,notice,writes=[]){
 }
 async function provWorkflowEvent(access,uid,profile,input){
  const {type,id}=input;
- if(!provId(id)||!["need-created","prayer-created","group-request","group-decision","membership-decision"].includes(type))throw deny("Invalid workflow event.",400);
- const path={"need-created":"helpRequests","prayer-created":"prayers","group-request":"groupProposals","group-decision":"groupProposals","membership-decision":"users"}[type];
+ if(!provId(id)||!["need-created","prayer-created","group-request","group-decision","membership-decision","prayer-answered","bulletin-published","business-approved"].includes(type))throw deny("Invalid workflow event.",400);
+ const path={"need-created":"helpRequests","prayer-created":"prayers","group-request":"groupProposals","group-decision":"groupProposals","membership-decision":"users","prayer-answered":"prayers","bulletin-published":"churchBulletins","business-approved":"businessMeetingRecords"}[type];
  const item=await optionalDoc(access,path+"/"+encodeURIComponent(id));if(!item)throw deny("Record no longer exists.",404);
  let notice,key=type+"-"+id;
- if(type==="need-created"){
+ if(type==="bulletin-published"||type==="business-approved"){
+  const bulletin=type==="bulletin-published";if(!workerAllowed(profile,bulletin?"bulletin":"business"))throw deny("Publication permission required.");
+  if(bulletin?field(item,"published")!==true:field(item,"status")!=="approved"||!field(item,"minutes"))throw deny("Record is not published.");
+  const people=await approvedRoster(access);key+="-"+(bulletin?field(item,"date"):id);
+  notice={...provNotice(bulletin?"New Sunday bulletin":"Approved business meeting minutes",bulletin?"The Sunday bulletin is available in Providence.":"Approved minutes are available in Providence.",bulletin?"bulletin":"business",people.map(p=>p.id),"general"),phoneCategory:bulletin?"digest":"business"};
+ }else if(type==="prayer-answered"){
+  if(field(item,"status")!=="answered"||(field(item,"authorId")!==uid&&!(field(profile,"role")==="admin"||(field(item,"visibility")==="members"&&workerAllowed(profile,"prayer")))))throw deny("Prayer permission required.");
+  if(field(item,"visibility")!=="members")return {saved:true,queued:false};
+  const people=await approvedRoster(access);key+="-"+field(item,"answeredDate");
+  notice={...provNotice("Answered prayer","An answered prayer is available on the Prayer page.","prayer",people.map(p=>p.id),"prayer"),phoneCategory:"prayer"};
+ }else if(type==="need-created"){
   if(field(item,"authorId")!==uid||field(item,"status")!=="open")throw deny("Only the author may announce a new open need.");
   notice=provNotice("New church need","A member shared a church need. Open Providence to review it.","serve?section=needs&need="+id,await provAdmins(access,"needs"),"serve");
  }else if(type==="prayer-created"){
@@ -698,7 +717,7 @@ async function coverageAction(access,uid,profile,input){
   if(!owner||(owner!==uid&&!admin))throw deny("Only the assigned member or worship administrator can report an absence.");
   if(absent)return {saved:true,already:true};
   if(cover)throw deny("Coverage is already assigned.",409);
-  return queue(provNotice("Serving opportunity","Coverage is needed for "+label+" on "+date+".","serve?service="+(weekday(date)===3?"Wednesday":"Sunday")+"&date="+date+"&role="+role,await interested(),"serve"),[check(regPath,regular),weekly(true)]);
+  return queue({...provNotice("Serving opportunity","Coverage is needed for "+label+" on "+date+".","serve?service="+(weekday(date)===3?"Wednesday":"Sunday")+"&date="+date+"&role="+role,await interested(),"serve"),urgent:date===central(new Date()).date},[check(regPath,regular),weekly(true)]);
  }
  if(action==="return"){
   if(!owner||(owner!==uid&&!admin))throw deny("Only the assigned member or worship administrator can change availability.");
@@ -841,7 +860,7 @@ export default{
    const audience=field(notice,"audience");
    if(!["members","admins","targeted"].includes(audience))return cors(fail(403,"Invalid audience."),origin);
    const recipients=new Set((notice.fields?.recipientIds?.arrayValue?.values||[]).map(v=>v.stringValue));
-   const tokens=await eligibleTokens(access,audience,recipients);
+   const tokens=await eligibleTokens(access,audience,recipients,notice);
    const batch=tokens.slice(offset,offset+MAX_PER_BATCH);
    if(!batch.length)return cors(json({sent:0,failed:0,total:tokens.length,done:true}),origin);
 

@@ -275,7 +275,8 @@ async function submitPrayer(e){
      await updateDoc(doc(db,"prayers",activeEdit),{
        text,subjectName,visibility,status,category,beginDate,answeredDate:status==="answered"?answeredDate:"",answerText:status==="answered"?answerText:"",updatedAt:serverTimestamp()
      });
-     resetEdit();
+     const editedId=activeEdit;resetEdit();
+     if(status==="answered"&&visibility==="members")await workflowNotice("prayer-answered",editedId);
      setNotice(status==="active"?"Your prayer request was updated.":"Request removed from the active prayer list.");
    }else{
      const posted=await addDoc(collection(db,"prayers"),{

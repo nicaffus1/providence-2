@@ -1,4 +1,5 @@
 import {db} from "./firebase.js";
+import {workflowNotice} from "./workflow-client.js?v=239";
 import {collection,doc,query,where,onSnapshot,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const escapeHTML=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Structured editor serializes to the existing order-of-service text field.
@@ -144,6 +145,7 @@ async function save(e){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(record.date)){status.textContent="Choose a service date.";return;}
  const marker=session;saving=true;submit.disabled=true;status.textContent="Saving…";
  try{await setDoc(doc(db,"churchBulletins","current"),{...record,updatedAt:serverTimestamp()});
+ if(record.published)await workflowNotice("bulletin-published","current");
  if(marker!==session)return;latest=record;dirty=false;saving=false;draw();root.querySelector("#bulletinStatus").textContent="Bulletin saved and published.";root.querySelector("#printBulletin")?.scrollIntoView({behavior:"smooth",block:"start"}); }catch(err){if(marker===session)status.textContent="Could not save: "+(err?.code||"check access and Firestore rules");}
  finally{if(marker===session){saving=false;submit.disabled=false;}}
 }

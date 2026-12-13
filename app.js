@@ -9,16 +9,16 @@ import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
-import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=239";
+import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=243";
 import { membersPage, mountMembers } from "./member-admin.js?v=239";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
-import { mountPrayer, unmountPrayer } from "./prayer.js?v=236";
-import { mountBulletin, unmountBulletin } from "./bulletin.js?v=181";
+import { mountPrayer, unmountPrayer } from "./prayer.js?v=243";
+import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
-import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=227";
+import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=243";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=238";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=241";
@@ -302,10 +302,17 @@ let stopAlertSettings=()=>{}, onboardingChecking=false, onboardingDialog=null;
 const onboardingSeen=new Set();
 const alertIcon='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>';
 const volunteerIcon='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h4l4 3h4a2 2 0 0 0 0-4h-3M3 20h12l6-5M12 8l-3-3a2 2 0 0 1 3-3 2 2 0 0 1 3 3Z"/></svg>';
-function alertSettingsMarkup(){return '<section class="card account-alert-settings" id="account-notification-settings" tabindex="-1"><h2>Notifications</h2><div id="account-phone-setting"><label class="theme-toggle-row">'+alertIcon+'<span><strong>Phone Alerts</strong><small class="section-note" role="status">Checking this device…</small></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label></div><button type="button" class="activity-volunteer-button" data-account-volunteer>'+volunteerIcon+'<span><strong>Volunteer Alerts</strong><small>Choose serving opportunities to follow.</small></span><span aria-hidden="true">›</span></button><dialog class="activity-volunteer-dialog" aria-labelledby="accountVolunteerTitle"><div class="activity-dialog-heading"><h2 id="accountVolunteerTitle">Volunteer Alerts</h2><button type="button" data-close-volunteer aria-label="Close volunteer alerts">×</button></div><div class="activity-dialog-body" id="substitute-preferences"></div></dialog></section>';}
+function alertSettingsMarkup(){return '<section class="card account-alert-settings" id="account-notification-settings" tabindex="-1"><h2>Notifications</h2><div id="account-phone-setting"><label class="theme-toggle-row">'+alertIcon+'<span><strong>Phone Alerts</strong><small class="section-note" role="status">Checking this device…</small></span><input type="checkbox" role="switch" disabled aria-label="Phone alerts"></label></div><details class="card"><summary><strong>Notification preferences</strong></summary><div id="phone-categories"></div></details><button type="button" class="activity-volunteer-button" data-account-volunteer>'+volunteerIcon+'<span><strong>Volunteer Alerts</strong><small>Choose serving opportunities to follow.</small></span><span aria-hidden="true">›</span></button><dialog class="activity-volunteer-dialog" aria-labelledby="accountVolunteerTitle"><div class="activity-dialog-heading"><h2 id="accountVolunteerTitle">Volunteer Alerts</h2><button type="button" data-close-volunteer aria-label="Close volunteer alerts">×</button></div><div class="activity-dialog-body" id="substitute-preferences"></div></dialog></section>';}
 function mountAccountAlerts(){
  const root=screen.querySelector("#account-notification-settings");if(!root||!isApproved()||!user)return;
  mountPushPreferences(root.querySelector("#account-phone-setting"),user,profile);
+ const categories=[["messages","Direct & Group Messages",true],["announcements","Church Announcements",true],["responsibilities","Serving Reminders",true],["opportunities","Volunteer Opportunities",true],["prayer","Answered Prayer Updates",false],["events","Church Events",true],["business","Business Meeting Updates",true],["digest","Bulletin & Weekly Digest",false]];
+ const categoryRoot=root.querySelector("#phone-categories"),categoryRef=doc(db,"notificationPreferences",user.uid);
+ categoryRoot.innerHTML='<p class="section-note">Choose optional phone alerts. Essential assignment changes and account decisions remain available.</p><form>'+categories.map(([key,label])=>'<label class="theme-toggle-row"><span>'+label+'</span><input type="checkbox" role="switch" name="'+key+'" disabled></label>').join("")+'<button type="submit" class="button outline" disabled>Save preferences</button><p role="status" class="section-note"></p></form>';
+ const form=categoryRoot.querySelector("form"),status=form.querySelector("[role=status]");
+ getDoc(categoryRef).then(s=>{if(!root.isConnected)return;const saved=s.data()||{};for(const [k,,d] of categories){form.elements[k].checked=typeof saved[k]==="boolean"?saved[k]:d;form.elements[k].disabled=false;}form.querySelector("button").disabled=false;}).catch(()=>{status.textContent="Unable to load preferences. Check connection and permissions.";});
+ form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;try{await setDoc(categoryRef,Object.fromEntries(categories.map(([k])=>[k,form.elements[k].checked])));status.textContent="Preferences saved.";}catch{status.textContent="Unable to save preferences.";}finally{button.disabled=false;}};
+
  const dialog=root.querySelector("dialog"),opener=root.querySelector("[data-account-volunteer]");
  let dispose=()=>{},mounted=false;
  const open=()=>{if(!root.isConnected||dialog.open)return;dialog.showModal();if(!mounted){mounted=true;dispose=mountSubstitutePreferences(root.querySelector("#substitute-preferences"),user,profile)||(()=>{});}};

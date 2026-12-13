@@ -39,11 +39,11 @@ export async function dispatchQueuedNotice(access,q,cfg,api){
   const liveCfg=settings(data(await get("automationSettings/current")));
   if(!liveCfg.phoneDelivery){await commit([patch("automationOutbox/"+id,{state:"suppressed"},q)]);return;}
   const hour=central(new Date()).hour;
-  if(liveCfg.quietHours&&(hour>=21||hour<8))return;
+  if(liveCfg.quietHours&&(hour>=21||hour<8)&&!(n.urgent===true&&hour>=7&&hour<8))return;
   let recipients=n.recipientIds||[];
   if(job.type==="connectMessage"&&n.groupId){const group=data(await get("contactGroups/"+n.groupId));recipients=recipients.filter(uid=>group.memberIds?.includes(uid));}
   if(n.audience==="prayer-review"){const users=map(await query("users",filter("status","approved")));const eligible=prayerRecipients(users);recipients=recipients.filter(id=>eligible.includes(id));}
-  const tokens=await eligibleTokens(access,n.audience==="members"?"members":"targeted",new Set(recipients));
+  const tokens=await eligibleTokens(access,n.audience==="members"?"members":"targeted",new Set(recipients),notice,job.type);
   const remaining=tokens.filter(t=>t>job.cursor),batch=remaining.slice(0,20);
   // Claim batch before sending; crash may lose a batch, but never deliberately resend it.
   // A claimed job is visible in logs and can be investigated without exposing tokens.
@@ -69,23 +69,25 @@ export async function scheduledAutomations(controller,env,api){
  async function publish(type,key,title,body,kind,linkTab,recipientIds,audience="targeted",linkRoute=""){
   const id="auto-"+type+"-"+key,recipients=uniq(recipientIds||[]);
   if(audience!=="members"&&!recipients.length)return;
-  const notice={title,body:body.slice(0,500),kind,linkTab,...(linkRoute?{linkRoute}:{}),audience,active:true,createdBy:"system",...(audience==="members"?{}:{recipientIds:recipients})};
+  const notice={title,body:body.slice(0,500),kind,linkTab,...(type==="lastMinuteVacancies"?{urgent:true}:{}),...(linkRoute?{linkRoute}:{}),audience,active:true,createdBy:"system",...(audience==="members"?{}:{recipientIds:recipients})};
   const write=newDoc("notifications/"+id,notice);write.update.fields.createdAt={timestampValue:now.toISOString()};
   await commit([write,newDoc("automationOutbox/"+id,{state:"pending",type,cursor:"",created:now.toISOString(),sent:0,failed:0})]);
  }
  // Process at most one queue item per invocation and 20 pushes, under the Free subrequest cap.
  async function dispatch(){const pending=await query("automationOutbox",filter("state","pending"));const q=pending.sort((a,b)=>String(data(a).created).localeCompare(String(data(b).created)))[0];await dispatchQueuedNotice(access,q,cfg,api);}
  // Plan at 9am Central; other quarter-hours deliver the saved queue.
- if(clock.hour!==9||now.getUTCMinutes()!==0){await dispatch();return;}
+ const early=cfg.lastMinuteVacancies&&now.getUTCMinutes()===0&&((clock.day==="Sunday"&&clock.hour===7)||(clock.day==="Wednesday"&&clock.hour===8));
+ if(!early&&(clock.hour!==9||now.getUTCMinutes()!==0)){await dispatch();return;}
  const date=clock.date,users=map(await query("users",filter("status","approved")));
  const approved=[...users.keys()],isApproved=id=>users.has(id);
  const prefs=(cfg.nursery||cfg.churchNeeds)?map(await query("volunteerAlertPreferences")):new Map();
- if(cfg.lastMinuteVacancies&&[ "Sunday","Wednesday" ].includes(clock.day)){
+ if(early){
   const weekday=clock.day==="Sunday"?0:3;
   const [template,regular,week]=await Promise.all([query("sundayTemplate").then(map),query("sundayRoles").then(map),query("sundayWeeks/"+date+"/roles").then(map)]);
   const openings=activeRoles(template,date,weekday).filter(p=>isOpen(regular.get(p.id),week.get(p.id)));
-  const adminIds=[...users].filter(([,u])=>u.role==="admin"||u.pagePermissions?.includes("serve")).map(([id])=>id);
+  const adminIds=[...users].filter(([,u])=>u.role==="admin"||u.pagePermissions?.includes("worship")).map(([id])=>id);
   if(openings.length)await publish("lastMinuteVacancies",date,"Serving coverage needed today",bodyText([openings.length+" positions remain open today.",...openings.map(p=>p.label),"Open Serve to arrange coverage."]),"serve","serve",adminIds);
+  const q=await get("automationOutbox/auto-lastMinuteVacancies-"+date);if(q)await dispatchQueuedNotice(access,q,cfg,api);return;
  }
  const availabilityDay=cfg.availability&&(clock.day===cfg.sundayReminder||clock.day===cfg.wednesdayReminder);
  const digestDay=cfg.weeklyDigest&&clock.day===cfg.digestDay;

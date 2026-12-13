@@ -889,6 +889,18 @@ service cloud.firestore {
     }
 
     // Members express willingness independently of administrator approval.
+    match /notificationPreferences/{uid} {
+      allow get: if approvedMember() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if approvedMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['messages','announcements','responsibilities','opportunities','prayer','events','business','digest'])
+        && request.resource.data.keys().hasAll(['messages','announcements','responsibilities','opportunities','prayer','events','business','digest'])
+        && request.resource.data.messages is bool && request.resource.data.announcements is bool
+        && request.resource.data.responsibilities is bool && request.resource.data.opportunities is bool
+        && request.resource.data.prayer is bool && request.resource.data.events is bool
+        && request.resource.data.business is bool && request.resource.data.digest is bool;
+      allow delete: if approvedMember() && request.auth.uid == uid;
+    }
     match /volunteerAlertPreferences/{uid} {
       allow get: if approvedMember() && request.auth.uid == uid;
       allow list: if false;
