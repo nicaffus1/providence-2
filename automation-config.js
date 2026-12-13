@@ -1,9 +1,11 @@
 // Shared browser/Worker configuration. No credentials.
-export const defaults=Object.freeze({businessReminders:true,phoneDelivery:true,quietHours:true,lastMinuteVacancies:true,availability:true,substitutes:true,nursery:true,churchNeeds:true,prayerFollowup:true,weeklyDigest:true,sundayReminder:"Thursday",wednesdayReminder:"Monday",prayerReviewDays:30,digestDay:"Friday"});
+export const defaults=Object.freeze({businessReminders:true,phoneDelivery:true,quietHours:true,quietStart:21,quietEnd:8,lastMinuteVacancies:true,availability:true,substitutes:true,nursery:true,churchNeeds:true,prayerFollowup:true,weeklyDigest:true,sundayReminder:"Thursday",wednesdayReminder:"Monday",prayerReviewDays:30,digestDay:"Friday"});
 export const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 export function settings(data={}){
  const result={...defaults};
  for(const k of ["businessReminders","phoneDelivery","quietHours","lastMinuteVacancies","availability","substitutes","nursery","churchNeeds","prayerFollowup","weeklyDigest"])if(typeof data[k]==="boolean")result[k]=data[k];
+ for(const k of ["quietStart","quietEnd"])if(Number.isInteger(data[k])&&data[k]>=0&&data[k]<=23)result[k]=data[k];
+ if(result.quietStart===result.quietEnd){result.quietStart=21;result.quietEnd=8;}
  if(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].includes(data.sundayReminder))result.sundayReminder=data.sundayReminder;
  if(["Sunday","Monday","Tuesday"].includes(data.wednesdayReminder))result.wednesdayReminder=data.wednesdayReminder;
  if(days.includes(data.digestDay))result.digestDay=data.digestDay;
@@ -39,3 +41,5 @@ export function needsAlertRecipients(users,prefs,needs,now){const categories=new
   else if((need.expiresOn||need.needDate||"")&&(need.expiresOn||need.needDate)<day)return "expired";
   return "open";
  }
+
+export function inQuietHours(cfg,hour){return cfg.quietHours&&(cfg.quietStart<cfg.quietEnd?hour>=cfg.quietStart&&hour<cfg.quietEnd:hour>=cfg.quietStart||hour<cfg.quietEnd);}

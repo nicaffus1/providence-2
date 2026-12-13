@@ -9,7 +9,7 @@ import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
-import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=244";
+import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
 import { membersPage, mountMembers } from "./member-admin.js?v=239";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";

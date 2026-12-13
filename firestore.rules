@@ -1080,11 +1080,14 @@ service cloud.firestore {
     match /automationSettings/current {
       allow read: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['businessReminders','phoneDelivery','quietHours','lastMinuteVacancies','availability','substitutes','nursery','churchNeeds','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
+        && request.resource.data.keys().hasOnly(['businessReminders','phoneDelivery','quietHours','quietStart','quietEnd','lastMinuteVacancies','availability','substitutes','nursery','churchNeeds','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
         && request.resource.data.keys().hasAll(['availability','substitutes','nursery','prayerFollowup','weeklyDigest','sundayReminder','wednesdayReminder','prayerReviewDays','digestDay'])
         && request.resource.data.get('businessReminders',true) is bool
         && request.resource.data.get('phoneDelivery',true) is bool
         && request.resource.data.get('quietHours',true) is bool
+        && request.resource.data.get('quietStart',21) is int && request.resource.data.get('quietStart',21) >= 0 && request.resource.data.get('quietStart',21) <= 23
+        && request.resource.data.get('quietEnd',8) is int && request.resource.data.get('quietEnd',8) >= 0 && request.resource.data.get('quietEnd',8) <= 23
+        && request.resource.data.get('quietStart',21) != request.resource.data.get('quietEnd',8)
         && request.resource.data.get('lastMinuteVacancies',true) is bool
         && request.resource.data.availability is bool
         && request.resource.data.substitutes is bool

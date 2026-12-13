@@ -39,7 +39,7 @@ export async function dispatchQueuedNotice(access,q,cfg,api){
   const liveCfg=settings(data(await get("automationSettings/current")));
   if(!liveCfg.phoneDelivery){await commit([patch("automationOutbox/"+id,{state:"suppressed"},q)]);return;}
   const hour=central(new Date()).hour;
-  if(liveCfg.quietHours&&(hour>=21||hour<8)&&!(n.urgent===true&&hour>=7&&hour<8))return;
+  if(liveCfg.quietHours&&(liveCfg.quietStart<liveCfg.quietEnd?hour>=liveCfg.quietStart&&hour<liveCfg.quietEnd:hour>=liveCfg.quietStart||hour<liveCfg.quietEnd)&&!(n.urgent===true&&hour>=7&&hour<8))return;
   let recipients=n.recipientIds||[];
   if(job.type==="connectMessage"&&n.groupId){const group=data(await get("contactGroups/"+n.groupId));recipients=recipients.filter(uid=>group.memberIds?.includes(uid));}
   if(n.audience==="prayer-review"){const users=map(await query("users",filter("status","approved")));const eligible=prayerRecipients(users);recipients=recipients.filter(id=>eligible.includes(id));}
