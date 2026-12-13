@@ -796,3 +796,12 @@
 #screen #serveSection .help-row-end{gap:10px;}
 #screen #serveSection .roster-row-right{gap:4px;}
 .accessible-mode #screen #serveSection :is(.help-status,.nursery-filled,.coverage-confirmed,.roster-status,.nursery-signup-state){font-size:1rem;}
+
+/* Admin recruitment actions must not compress the role name on narrow screens. */
+#screen #serveSection .serve-opportunity-row.has-admin-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;}
+#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-copy{width:100%;min-width:0;overflow-wrap:normal;}
+#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-copy>strong{overflow-wrap:normal;word-break:normal;}
+#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;width:100%;gap:7px;}
+#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-actions button{flex:0 1 auto;max-width:100%;white-space:normal;word-break:normal;}
+@media(max-width:480px){#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-actions button{flex:1 1 120px;min-width:0;}}
+#screen #serveSection .serve-opportunity-row.has-admin-actions .serve-opportunity-actions button[data-action="invite"]{background:transparent;}
