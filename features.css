@@ -876,3 +876,14 @@
 .meeting-item-dialog-actions .button{width:100%;margin:0;min-height:44px}
 .meeting-item-dialog .meeting-reset-action{border:0;background:transparent;color:#a33d42;min-height:44px;font-size:.85rem}
 .dark-mode .meeting-item-dialog .meeting-reset-action{color:#efadb1}
+
+.prayer-import-toolbar{display:flex;justify-content:flex-end;margin:0 0 10px}
+#screen .prayer-import-toolbar button{display:flex;gap:7px;align-items:center;background:none;border:0;box-shadow:none;color:#21677b;font-size:.84rem;font-weight:600;min-height:40px;padding:4px 0}
+.dark-mode #screen .prayer-import-toolbar button{color:#94d9e3}
+.prayer-import-dialog{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:85dvh;overflow:hidden;background:#fff;color:#172938;border:1px solid #8799ad55;border-radius:16px;padding:0;text-align:left}
+.dark-mode .prayer-import-dialog{background:#192a3c;color:#eaf3fa}
+.prayer-import-dialog[open]{display:flex;flex-direction:column}.prayer-import-dialog::backdrop{background:#050e18b8}
+.prayer-import-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:16px 18px;border-bottom:1px solid #8799ad40}.prayer-import-dialog h2{font-size:1.2rem;margin:0}.prayer-import-dialog header button{background:none;border:0;color:inherit;font-size:1.5rem;min-width:40px;min-height:40px}
+.prayer-import-dialog .pi-body{padding:14px 18px;overflow:auto;min-height:0}.prayer-import-dialog label{display:grid;gap:5px;font-size:.85rem;margin-bottom:10px}.prayer-import-dialog .field{width:100%;box-sizing:border-box;font-size:16px}.prayer-import-dialog .pi-file input{max-width:100%}
+.prayer-import-dialog .pi-row{border-bottom:1px solid #8799ad40;padding:8px 0}.prayer-import-dialog .pi-row summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:40px}.prayer-import-dialog .pi-row summary label{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;overflow-wrap:anywhere}.prayer-import-dialog .pi-row summary small{font-size:.72rem;opacity:.8}.prayer-import-dialog .pi-fields{padding:10px 0 0}.prayer-import-dialog .pi-audience{margin-top:14px}
+.prayer-import-dialog footer{display:flex;gap:8px;padding:12px 18px;border-top:1px solid #8799ad40}.prayer-import-dialog footer .button{flex:1;margin:0;min-height:44px}.prayer-import-dialog [hidden]{display:none!important}.prayer-import-dialog [role=status]{font-size:.85rem;margin:8px 0}.prayer-import-dialog [role=status]:empty{display:none}

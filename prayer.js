@@ -3,7 +3,7 @@ import {workflowNotice} from "./workflow-client.js?v=236";
 import { db } from "./firebase.js";
 import {
   collection, doc, addDoc, getDoc, setDoc, deleteDoc, updateDoc,
-  serverTimestamp, increment, query, where, onSnapshot
+  serverTimestamp, increment, query, where, onSnapshot, writeBatch
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -32,6 +32,7 @@ function cooldownRemaining(id){
 }
 
 function canSeePrivate(){return currentUser && currentProfile?.status === "approved";}
+function canImport(){return canSeePrivate()&&(currentProfile.role==="admin"||currentProfile.pagePermissions?.includes("prayer"));}
 function isAdmin(){return canSeePrivate() && currentProfile.role === "admin";}
 function canModerate(p){return isAdmin()||(canSeePrivate()&&currentProfile.pagePermissions?.includes("prayer")&&p.visibility==="members");}
 function setNotice(message, error = false){
@@ -49,6 +50,7 @@ function escapeRequestText(text){return esc(text).replace(/\n/g,"<br>");}
 
 function baseScreen(){
  return `<div class="prayer-page-heading"><h1>Prayer</h1><button type="button" class="prayer-add-request" id="togglePrayerComposer" aria-controls="prayerComposer" aria-expanded="false"><span aria-hidden="true">+</span> Add Request</button></div>
+ ${canImport()?`<div class="prayer-import-toolbar"><button type="button" id="importPrayerList">Import prayer list <span aria-hidden="true">›</span></button></div>`:""}
  <div id="prayerNotice" class="notice" hidden></div>
  <details class="card prayer-composer" id="prayerComposer">
    <summary>Prayer request form</summary>
@@ -349,8 +351,50 @@ function edit(id){
  currentRoot.querySelector("#prayerComposer").open=true;currentRoot.querySelector("#togglePrayerComposer")?.setAttribute("aria-expanded","true");
  currentRoot.querySelector("#prayerComposer").scrollIntoView({behavior:"smooth",block:"start"});
 }
+let importDialog=null;
+function openPrayerImport(){
+ if(!canImport()||busy||importDialog)return;
+ const marker=session,uid=currentUser.uid,authorName=currentProfile.displayName;
+ const dialog=document.createElement("dialog");importDialog=dialog;dialog.className="prayer-import-dialog";
+ dialog.setAttribute("aria-labelledby","prayerImportTitle");
+ dialog.innerHTML='<header><div><h2 id="prayerImportTitle">Import prayer list</h2><p class="section-note">Paste a list or open a plain-text file.</p></div><button type="button" data-close aria-label="Close">×</button></header><div class="pi-body"><div data-input><label>Prayer list<textarea class="field" rows="7" maxlength="100000" placeholder="Jane Doe — Recovering from surgery&#10;John Smith — Upcoming appointment"></textarea></label><label class="pi-file">Open .txt file<input type="file" accept=".txt,text/plain"></label><p class="section-note">One request per line. Separate the name and request with a dash or colon. Review every entry before posting.</p></div><div data-review hidden></div><p role="status" aria-live="polite"></p></div><footer><button type="button" class="button outline" data-back hidden>Back</button><button type="button" class="button" data-next>Review list</button></footer>';
+ document.body.append(dialog);
+ const source=dialog.querySelector("textarea"),input=dialog.querySelector("[data-input]"),review=dialog.querySelector("[data-review]"),status=dialog.querySelector("[role=status]"),next=dialog.querySelector("[data-next]"),back=dialog.querySelector("[data-back]");
+ let rows=[],saving=false,reviewing=false;
+ const close=()=>{if(saving)return;dialog.close();dialog.remove();if(importDialog===dialog)importDialog=null;};
+ dialog.querySelector("[data-close]").onclick=close;
+ dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+ dialog.querySelector("input[type=file]").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>100000){status.textContent="Choose a text file under 100 KB.";return;}try{source.value=(await file.text()).slice(0,100000);status.textContent="";}catch{status.textContent="Could not read the file.";}};
+ const normalized=x=>String(x??"").trim().toLowerCase().replace(/\s+/g," ");
+ const duplicate=(r)=>[...requestsById.values()].some(p=>normalized(p.subjectName)===normalized(r.name)&&normalized(p.text)===normalized(r.text));
+ const render=()=>{review.innerHTML='<p class="section-note">Review names, details, categories and privacy. Exact matches on the active list are unchecked.</p>'+rows.map((r,i)=>'<details class="pi-row" '+(i===0?"open":"")+'><summary><label><input type="checkbox" data-row="'+i+'" data-field="selected" '+(r.selected?"checked":"")+'><span data-name="'+i+'">'+esc(r.name||"Name needed")+'</span></label><small>'+(duplicate(r)?"Possible duplicate":"Review")+'</small></summary><div class="pi-fields"><label>Name<input class="field" maxlength="80" data-row="'+i+'" data-field="name" value="'+esc(r.name)+'"></label><label>Request<textarea class="field" rows="3" maxlength="2000" data-row="'+i+'" data-field="text">'+esc(r.text)+'</textarea></label><label>Category<select class="field" data-row="'+i+'" data-field="category">'+categories.map(c=>'<option '+(r.category===c?"selected":"")+'>'+esc(c)+'</option>').join("")+'</select></label><label>Visibility<select class="field" data-row="'+i+'" data-field="visibility"><option value="leadership" '+(r.visibility==="leadership"?"selected":"")+'>Church administrators only</option><option value="members" '+(r.visibility==="members"?"selected":"")+'>Approved church members</option></select></label></div></details>').join("")+'<label class="pi-audience">Set visibility for all entries<select class="field" data-audience><option value="">Choose visibility</option><option value="members">Approved church members</option><option value="leadership">Church administrators only</option></select></label><p class="section-note">Imports do not send individual push alerts.</p>';};
+ review.addEventListener("input",e=>{const el=e.target,r=rows[Number(el.dataset.row)];if(!r||!el.dataset.field)return;r[el.dataset.field]=el.type==="checkbox"?el.checked:el.value;if(el.dataset.field==="name")review.querySelector('[data-name="'+el.dataset.row+'"]').textContent=r.name||"Name needed";});
+ review.addEventListener("change",e=>{if(e.target.hasAttribute("data-audience")&&e.target.value){rows.forEach(r=>r.visibility=e.target.value);render();}});
+ back.onclick=()=>{reviewing=false;review.hidden=true;input.hidden=false;back.hidden=true;next.textContent="Review list";status.textContent="";};
+ next.onclick=async()=>{
+  if(saving||marker!==session||!canImport())return;
+  if(!reviewing){
+   const lines=source.value.split(/\r?\n/).map(x=>x.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"")).filter(Boolean);
+   if(!lines.length||lines.length>100){status.textContent="Enter between 1 and 100 prayer requests.";return;}
+   rows=lines.map(line=>{const m=line.match(/^(.+?)(?:\s+[—–-]\s*|[—–:]\s*)(.*)$/);const r={name:m?m[1].trim():line,text:m?m[2].trim():"",category:"Other",visibility:"leadership",selected:true};r.selected=!duplicate(r);return r;});
+   reviewing=true;input.hidden=true;review.hidden=false;back.hidden=false;next.textContent="Import selected";status.textContent="";render();return;
+  }
+  const selected=rows.filter(r=>r.selected).map(r=>({...r,name:r.name.trim(),text:r.text.trim()}));
+  if(!selected.length){status.textContent="Select at least one request.";return;}
+  if(selected.some(r=>r.name.length<2||r.name.length>80||r.text.length<3||r.text.length>2000||!categories.includes(r.category)||!["members","leadership"].includes(r.visibility))){status.textContent="Every selected request needs a valid name and details (3–2,000 characters).";return;}
+  const seen=new Set();if(selected.some(r=>{const k=normalized(r.name)+"\n"+normalized(r.text);if(seen.has(k))return true;seen.add(k);return false;})){status.textContent="Remove or uncheck duplicate entries within this import.";return;}
+  const shared=selected.filter(r=>r.visibility==="members").length;
+  if(!confirm("Import "+selected.length+" prayer requests? "+shared+" will be visible to approved members; "+(selected.length-shared)+" will be administrators only."))return;
+  saving=true;busy=true;dialog.querySelectorAll("button,input,select,textarea").forEach(e=>e.disabled=true);
+  try{const batch=writeBatch(db);for(const r of selected)batch.set(doc(collection(db,"prayers")),{subjectName:r.name,text:r.text,category:r.category,visibility:r.visibility,beginDate:today(),answeredDate:"",answerText:"",status:"active",authorId:uid,authorName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});await batch.commit();saving=false;close();if(marker===session)setNotice(selected.length+" prayer requests imported.");}
+  catch(e){status.textContent="Import not confirmed. Check your connection and prayer list before retrying ("+(e.code||"error")+").";saving=false;dialog.querySelectorAll("button,input,select,textarea").forEach(e=>e.disabled=false);}
+  finally{if(marker===session)busy=false;}
+ };
+ dialog.showModal();
+}
 function handleClick(e){
  const b=e.target.closest("button");if(!b)return;
+ if(b.id==="importPrayerList"){openPrayerImport();return;}
  if(b.id==="togglePrayerComposer"){const panel=currentRoot.querySelector("#prayerComposer");if(panel.open&&activeEdit){resetEdit();}else{panel.open=!panel.open;}b.setAttribute("aria-expanded",String(panel.open));}else if(b.dataset.selectPrayer){
    selectedPrayerId=b.dataset.selectPrayer===selectedPrayerId?"":b.dataset.selectPrayer;
    drawList();
@@ -364,6 +408,7 @@ function handleClick(e){
 }
 export function unmountPrayer(){
  session++;
+ if(importDialog){importDialog.close();importDialog.remove();importDialog=null;}
  for(const fn of cleanup){try{fn();}catch{}}
  for(const stop of ownPrayerListeners.values()){try{stop();}catch{}}
  if(prayerRefreshTimer!==null){clearInterval(prayerRefreshTimer);prayerRefreshTimer=null;}
