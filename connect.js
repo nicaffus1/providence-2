@@ -383,6 +383,14 @@ export function mountConnect(root, user, profile) {
       <p class="section-note" role="status" data-connect-status></p>`;
     const composer=thread.querySelector("#connect-message");
     function resizeComposer(){composer.style.height="auto";const max=Math.min(144,Math.max(76,Math.round((window.visualViewport?.height||window.innerHeight)*.32)));const border=composer.offsetHeight-composer.clientHeight;composer.style.height=Math.min(max,Math.max(48,composer.scrollHeight+border))+"px";}
+    // On mobile, blurring the composer before click moves the Send button.
+    // Preserve focus until the actual tap submits the form.
+    const sendButton=thread.querySelector(".connect-compose button[type=submit]");
+    const retainComposerFocus=e=>{if(document.activeElement===composer&&e.button===0&&e.cancelable)e.preventDefault();};
+    sendButton.addEventListener("pointerdown",retainComposerFocus);
+    sendButton.addEventListener("mousedown",retainComposerFocus);
+    sendButton.addEventListener("touchstart",e=>{if(document.activeElement===composer&&e.cancelable)e.preventDefault();},{passive:false});
+    sendButton.addEventListener("touchend",e=>{if(!e.cancelable)return;e.preventDefault();if(!sendButton.disabled)sendButton.form.requestSubmit(sendButton);},{passive:false});
     composer.addEventListener("input",resizeComposer);
     composer.addEventListener("focus",resizeComposer);
     resizeComposer();
@@ -478,13 +486,13 @@ export function mountConnect(root, user, profile) {
     const version = threadVersion;
     const button = form.querySelector("button");
     sentBusy = true;
-    input.readOnly = true;
+    // Do not make the focused textarea read-only: iOS can dismiss its keyboard.
     button.disabled = true;
     setThreadStatus("Sending…");
     try {
       await postMessage(current,content);
       if (!active || version!==threadVersion) return;
-      input.value = "";
+      if(input.value.trim()===content)input.value = "";
       input.dispatchEvent(new Event("input"));
       if(historyMode)jumpLatest();
       setThreadStatus("");
@@ -494,9 +502,8 @@ export function mountConnect(root, user, profile) {
     } finally {
       if (active && version===threadVersion) {
         sentBusy = false;
-        input.readOnly = false;
         button.disabled = false;
-        input.focus();
+        if(document.activeElement===input)input.focus({preventScroll:true});
       }
     }
   }
