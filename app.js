@@ -1,4 +1,4 @@
-import {mountServingRoles} from "./serving-roles.js?v=258";
+import {mountServingRoles} from "./serving-roles.js?v=260";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=251";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=238";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
