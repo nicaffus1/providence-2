@@ -1,4 +1,4 @@
-import {monthlySlots} from "../automation-config.js";
+import {monthlySlots,plus,activeRoles} from "../automation-config.js";
 import {full,permittedScopes,canAccessGroup,canChangeGroup,legacyId} from "../group-access.js";
 import {scopes,allowed,scopedRecipientIds} from "../ministry-permissions.js";
 import {noticeRoute,rosterRoute,nurseryRoute,validDate,weekday,roleId} from "../church-workflows.js";
@@ -618,6 +618,13 @@ async function provQueue(access,id,notice,writes=[]){
  }
  return {saved:true,queued:!!notice.recipientIds.length,noticeId:notice.recipientIds.length?id:null};
 }
+async function recruitmentOverview(access,profile){
+ const result=[],today=central().date;
+ if(workerAllowed(profile,"needs")){const rows=await provQuery(access,"helpRequests",provFilter("status","open"));for(const n of rows){const eventId=field(n,"eventId"),event=eventId?await optionalDoc(access,"events/"+encode(eventId)):null;if(eventId&&(!event||field(event,"active")!==true)||!eventId&&(field(n,"expiresOn")||field(n,"needDate")||today)<today)continue;const limit=Number(n.fields?.volunteerLimit?.integerValue||0),count=Number(n.fields?.volunteerCount?.integerValue||0);if(limit&&count>=limit)continue;result.push({kind:"need",id:provUid(n),title:field(n,"title")||"Church need",detail:field(n,"category")||"",route:"serve?section=needs&need="+provUid(n)});}}
+ if(workerAllowed(profile,"nursery")||workerAllowed(profile,"cc")){const m=new Date(today.slice(0,7)+"-01T12:00:00Z");for(let i=0;i<2;i++){const month=m.toISOString().slice(0,7);m.setUTCMonth(m.getUTCMonth()+1);const n=await optionalDoc(access,"nurseryMonths/"+month);if(field(n,"published")!==true)continue;const slots=monthlySlots(month).filter(slot=>slot.slice(0,10)>=today&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));if(slots.length)result.push({kind:"nursery",month,title:"Nursery & Children’s Church",detail:month+" · "+slots.length+" open",route:nurseryRoute(month)});}}
+ if(workerAllowed(profile,"worship")){const [templates,regular]=await Promise.all([provQuery(access,"sundayTemplate"),provQuery(access,"sundayRoles")]);const t=new Map(templates.map(d=>[provUid(d),Object.fromEntries(["label","group","start","end"].map(k=>[k,field(d,k)]))])),r=new Map(regular.map(d=>[provUid(d),d]));for(let offset=0;offset<15;offset++){const date=plus(today,offset),day=weekday(date);if(![0,3].includes(day))continue;const weeks=await provQuery(access,"sundayWeeks/"+date+"/roles"),v=new Map(weeks.map(d=>[provUid(d),d]));for(const p of activeRoles(t,date,day)){if(field(v.get(p.id),"substituteUid")||field(r.get(p.id),"uid")&&field(v.get(p.id),"unavailable")!==true)continue;result.push({kind:"worship",role:p.id,date,title:p.label,detail:date,route:rosterRoute(date,p.id)});}}}
+ return {items:result.slice(0,100)};
+}
 async function inviteInterested(access,uid,profile,input){
  const {kind,id,date,role,month}=input;let title,body,route,interestKeys=[],roleKey="";
  if(kind==="need"){
@@ -867,7 +874,7 @@ async function provHealth(access,uid,profile,env){
  const enabled=new Map();for(const d of tokens){const match=d.name.match(/\/users\/([^/]+)\/pushTokens\/[^/]+$/);if(match&&field(d,"enabled")===true&&String(field(d,"token")||"").length>30)enabled.set(match[1],(enabled.get(match[1])||0)+1);}
  const number=(d,k)=>Number(d.fields?.[k]?.integerValue||0),time=d=>d.fields?.createdAt?.timestampValue||field(d,"created")||"";
  const recent=[...dispatch.map(d=>({kind:"Manual",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)})),...outbox.map(d=>({kind:field(d,"type")||"Automatic",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,15);
- return {backend:"notification-safeguards-242",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
+ return {backend:"recruitment-251",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
 }
 async function provTest(access,uid,profile){
  if(field(profile,"role")!=="admin")throw deny("Administrator access required.");
@@ -895,7 +902,7 @@ export default{
    return videosResponse(request,origin);
   if(request.method==="GET"&&new URL(request.url).pathname==="/facebook-posts")
    return facebookPostsResponse(env,origin);
-  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action","/need-offer","/assignment-change","/need-review","/invite-interested"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
+  if(request.method!=="POST"||!["/send","/assignment-alert","/roster-alert","/substitute-request","/membership-request","/ministry-members","/ministry-message","/groups-list","/my-groups","/connect-roster","/connect-message","/groups-save","/groups-import","/need-change","/event-delete","/offline-member","/registered-member","/workflow-notice","/nursery-requests","/admin-overview","/admin-health","/test-notification","/coverage-action","/need-offer","/assignment-change","/need-review","/invite-interested","/recruitment-overview"].includes(new URL(request.url).pathname))return cors(fail(404,"Not found."),origin);
   try{
    const uid=await verifiedUser(request);
    const input=await request.json(),offset=input.offset??0;
@@ -906,6 +913,7 @@ export default{
    if(membershipRequest?(field(profile,"status")!=="pending"||field(profile,"role")!=="member"):field(profile,"status")!=="approved")return cors(fail(403,"Membership status does not permit this action."),origin);
    const path=new URL(request.url).pathname;
    if(path==="/need-offer"||path==="/assignment-change"||path==="/need-review"||path==="/invite-interested"){const result=path==="/invite-interested"?await inviteInterested(access,uid,profile,input):path==="/need-review"?await needReviewAction(access,uid,profile,input):path==="/need-offer"?await needOfferAction(access,uid,profile,input):await assignmentChangeAction(access,uid,profile,input);if(result.noticeId&&!result.duplicate)context.waitUntil(optionalDoc(access,"automationOutbox/"+result.noticeId).then(job=>dispatchQueuedNotice(access,job,{},{DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne})).catch(()=>{}));return cors(json(result),origin);}
+   if(path==="/recruitment-overview")return cors(json(await recruitmentOverview(access,profile)),origin);
    if(path==="/admin-overview")return cors(json(await provOverview(access,profile)),origin);
    if(path==="/admin-health")return cors(json(await provHealth(access,uid,profile,env)),origin);
    if(path==="/test-notification")return cors(json(await provTest(access,uid,profile)),origin);

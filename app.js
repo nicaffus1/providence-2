@@ -1,5 +1,5 @@
-import {mountServingRoles} from "./serving-roles.js?v=247";
-import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice} from "./workflow-client.js?v=239";
+import {mountServingRoles} from "./serving-roles.js?v=251";
+import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=251";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=238";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
 import {mountCalendarAdmin} from "./calendar-admin.js?v=249";
@@ -21,7 +21,7 @@ import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=243";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=250";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=250";
+import { mountServe, unmountServe } from "./serve.js?v=251";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=249";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
@@ -203,7 +203,7 @@ function hymns(){return '<div id="resource-root"></div>';}
 function business(){return '<div id="business-root"></div>';}
 function help(){return '<div id="help-root"></div>';}
 function care(){return '<div id="care-root"></div>';}
-function adminHub(){return hubMarkup(profile,managed(profile).length?managementWorkflowMarkup():"")+(isAdmin()?healthMarkup():"");}
+function adminHub(){return hubMarkup(profile,managed(profile).length?managementWorkflowMarkup():"")+(isAdmin()?healthMarkup():"")+(isAdmin()||profile?.pagePermissions?.some(p=>["worship","nursery","cc","needs"].includes(p))?recruitmentMarkup():"");}
 function visitor(){return `<section class="visitor-intro"><span class="eyebrow">Welcome to Providence</span><h1>Plan Your Visit</h1><p>We would be glad to worship with you at Providence Missionary Baptist Church in Center, Texas.</p></section>
  <article class="card"><h2>Come Visit</h2><p><strong>Providence Missionary Baptist Church</strong></p>
  <p>1129 CR 1265, Center, TX</p>
@@ -314,23 +314,27 @@ function installedApp(){return window.matchMedia("(display-mode: standalone)").m
 function rememberAlertPrompt(uid){onboardingSeen.add(uid);try{localStorage.setItem("pmbc-alert-intro-"+uid,"1");}catch{}}
 function closeAlertIntro(){if(onboardingDialog){const d=onboardingDialog;onboardingDialog=null;d.remove();}}
 async function maybeOfferAlerts(){
- if(onboardingChecking||onboardingDialog||!user||!isApproved()||!installedApp()||!("Notification" in window)||Notification.permission==="denied")return;
- const uid=user.uid;if(onboardingSeen.has(uid))return;
- try{if(localStorage.getItem("pmbc-alert-intro-"+uid))return;}catch{}
- onboardingChecking=true;
+ if(onboardingChecking||onboardingDialog||!user||!isApproved()||onboardingSeen.has(user.uid))return;
+ const uid=user.uid;onboardingChecking=true;
  try{
-  const supported=await pushSupport();if(!supported.ready||await devicePushEnabled(uid))return;
-  if(auth.currentUser?.uid!==uid||!isApproved()||onboardingDialog)return;
-  // Avoid covering a settings dialog or the member approval review.
-  if(document.querySelector("dialog[open]")||review)return;
-  const d=document.createElement("dialog");d.className="account-alert-intro";d.setAttribute("aria-labelledby","alertIntroTitle");
-  d.innerHTML='<div class="alert-intro-symbol"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div><h2 id="alertIntroTitle">Stay Connected</h2><p>Choose the church updates and serving opportunities you want to receive. You can customize each group in Notification preferences.</p><button type="button" class="button" data-enable-intro>Enable Notifications</button><button type="button" class="button outline" data-choose-intro>Choose notification preferences</button><button type="button" class="button outline" data-dismiss-intro>Maybe later</button><p class="section-note" role="status"></p>';
+  const saved=await getDoc(doc(db,"notificationPreferences",uid));
+  if(auth.currentUser?.uid!==uid||!isApproved()||onboardingDialog||document.querySelector("dialog[open]")||review)return;
+  if(saved.exists()){onboardingSeen.add(uid);return;}
+  const d=document.createElement("dialog");d.className="account-alert-intro notification-onboarding";d.setAttribute("aria-labelledby","alertIntroTitle");
+  d.innerHTML='<h2 id="alertIntroTitle">Notification Preferences</h2><p>Choose the groups you want to hear from. You can change these anytime.</p><div data-intro-preferences></div>';
   document.body.append(d);onboardingDialog=d;
-  const enable=d.querySelector("[data-enable-intro]"),dismiss=d.querySelector("[data-dismiss-intro]"),status=d.querySelector("[role=status]");
-  dismiss.onclick=()=>{rememberAlertPrompt(uid);closeAlertIntro();};
-  d.querySelector("[data-choose-intro]").onclick=()=>{rememberAlertPrompt(uid);closeAlertIntro();location.hash="account?focus=preferences";};
-  d.addEventListener("cancel",e=>{e.preventDefault();if(!enable.disabled){rememberAlertPrompt(uid);closeAlertIntro();}});
-  enable.onclick=async()=>{enable.disabled=dismiss.disabled=true;try{await enablePush(uid);rememberAlertPrompt(uid);closeAlertIntro();if(auth.currentUser?.uid===uid&&section==="account")render();}catch(e){if(d.isConnected){status.textContent=e.message||"Unable to enable alerts. You can try again in Account Settings.";enable.disabled=dismiss.disabled=false;}}};
+  let dispose=()=>{};
+  const finish=()=>{dispose();rememberAlertPrompt(uid);closeAlertIntro();if(auth.currentUser?.uid===uid&&section==="account")render();};
+  d.addEventListener("cancel",e=>e.preventDefault());
+  dispose=mountSubstitutePreferences(d.querySelector("[data-intro-preferences]"),user,profile,{onboarding:true,onSaved:async()=>{
+   dispose();
+   const support=await pushSupport().catch(()=>({ready:false}));
+   if(auth.currentUser?.uid!==uid||!d.isConnected)return;
+   if(!support.ready||await devicePushEnabled(uid).catch(()=>false)){finish();return;}
+   d.innerHTML='<h2 id="alertIntroTitle">Phone Alerts</h2><p>Your preferences are saved. Enable phone alerts on this device to receive them outside the app.</p><button type="button" class="button" data-enable-intro>Enable Phone Alerts</button><button type="button" class="button outline" data-dismiss-intro>Not now</button><p class="section-note" role="status"></p>';
+   d.querySelector("[data-dismiss-intro]").onclick=finish;
+   d.querySelector("[data-enable-intro]").onclick=async e=>{e.currentTarget.disabled=true;try{await enablePush(uid);finish();}catch(err){if(d.isConnected){d.querySelector("[role=status]").textContent=err.message||"Unable to enable phone alerts.";d.querySelector("[data-enable-intro]").disabled=false;}}};
+  }});
   d.showModal();
  }catch{}finally{onboardingChecking=false;}
 }
@@ -439,7 +443,7 @@ function render(){
  if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true,nonWorship:true});stopMyRoles=mountServingRoles(screen.querySelector("#my-serving-roles"),user,profile,"mine");mountPersonalDetails(screen,user,["groups","prayers","help","requests"].includes(view)?view:"");}}
  if(section==="admin-groups"||section==="admin-communications")mountUnifiedAdmin(screen.querySelector("#unified-admin-root"),user,profile,section==="admin-groups"?"groups":"communications");
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
- if(section==="admin"&&managed(profile).length)mountManagementWorkflows(screen,user,profile);
+ if(section==="admin"&&managed(profile).length){mountManagementWorkflows(screen,user,profile);mountRecruitment(screen);}
  if(section==="members" && isAdmin()) mountMembers(screen.querySelector("#members-admin"));
  if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts(); }
  if(section==="bulletin") mountBulletin(screen.querySelector("#bulletin-root"),canEditPage("bulletin"),isApproved());
