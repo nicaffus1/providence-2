@@ -5,7 +5,7 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=249";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=252";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=253";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
@@ -21,7 +21,7 @@ import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=243";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=250";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=252";
+import { mountServe, unmountServe } from "./serve.js?v=253";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=249";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
