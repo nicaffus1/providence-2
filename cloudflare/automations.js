@@ -25,8 +25,17 @@ export async function commitFirestore(DATABASE,access,writes){
  if([409,412].includes(response.status)||["ALREADY_EXISTS","ABORTED","FAILED_PRECONDITION"].includes(failure?.error?.status))return false;
  throw Error("Notification database commit failed ("+response.status+")");
 }
+// Queue priority ages out after 15 minutes so routine notices cannot starve.
+export function queueOrder(a,b,now=Date.now()){
+ const score=j=>now-Date.parse(j.created)>=900000?0:["connectMessage","workflowNotice","needChange","lastMinuteVacancies"].includes(j.type)?1:2;
+ return score(a)-score(b)||String(a.created).localeCompare(String(b.created));
+}
+export function queueBatch(tokens,job,limit=10){
+ const retry=new Set(job.retryTokens||[]);
+ return [...tokens.filter(t=>retry.has(t)),...tokens.filter(t=>t>String(job.cursor||"")&&!retry.has(t))].slice(0,limit);
+}
 export async function dispatchQueuedNotice(access,q,cfg,api){
- if(!q||data(q).state!=="pending")return;
+ if(!q||data(q).state!=="pending"||Date.parse(data(q).retryAfter||"")>Date.now())return;
  const {DATABASE,optionalDoc,queryDocs,eligibleTokens,sendOne}=api;
  const get=path=>optionalDoc(access,path);
  const query=(collectionId,where)=>queryDocs(access,{from:[{collectionId}],where});
@@ -44,14 +53,14 @@ export async function dispatchQueuedNotice(access,q,cfg,api){
   if(job.type==="connectMessage"&&n.groupId){const group=data(await get("contactGroups/"+n.groupId));recipients=recipients.filter(uid=>group.memberIds?.includes(uid));}
   if(n.audience==="prayer-review"){const users=map(await query("users",filter("status","approved")));const eligible=prayerRecipients(users);recipients=recipients.filter(id=>eligible.includes(id));}
   const tokens=await eligibleTokens(access,n.audience==="members"?"members":"targeted",new Set(recipients),notice,job.type);
-  const remaining=tokens.filter(t=>t>job.cursor),batch=remaining.slice(0,20);
-  // Claim batch before sending; crash may lose a batch, but never deliberately resend it.
-  // A claimed job is visible in logs and can be investigated without exposing tokens.
+  const batch=queueBatch(tokens,job),retrySet=new Set(job.retryTokens||[]),cursor=batch.reduce((max,t)=>t>max?t:max,job.cursor||"");
   const path="automationOutbox/"+id;
-  if(!await commit([patch(path,{state:"sending",cursor:batch.at(-1)||job.cursor},q)]))return;
-  let sent=0,failed=0;for(let i=0;i<batch.length;i+=5){const result=await Promise.all(batch.slice(i,i+5).map(t=>sendOne(access,t,notice,id)));sent+=result.filter(Boolean).length;failed+=result.filter(v=>!v).length;}
-  const claimed=await get(path);await commit([patch(path,{state:remaining.length>batch.length?"pending":"done",sent:(job.sent||0)+sent,failed:(job.failed||0)+failed},claimed)]);
-  console.log("PMBC automation dispatch",id,sent,failed);
+  if(!await commit([patch(path,{state:"sending",cursor,attemptedAt:new Date().toISOString()},q)]))return;
+  let sent=0,failed=0;const retryTokens=tokens.filter(t=>retrySet.has(t)&&!batch.includes(t)),attempts=job.retryAttempts||0;
+  for(let i=0;i<batch.length;i+=5){const slice=batch.slice(i,i+5);const result=await Promise.all(slice.map(t=>sendOne(access,t,notice,id,true)));result.forEach((v,j)=>{if(v===true||v==="accepted")sent++;else if(v==="retry"&&attempts<3)retryTokens.push(slice[j]);else failed++;});}
+  const more=tokens.some(t=>t>cursor),pending=more||retryTokens.length>0,claimed=await get(path);
+  await commit([patch(path,{state:pending?"pending":"done",sent:(job.sent||0)+sent,failed:(job.failed||0)+failed,retryTokens,retryAttempts:retryTokens.length?attempts+1:0,retryAfter:retryTokens.length&&!more?new Date(Date.now()+60000).toISOString():"",lastAttemptAt:new Date().toISOString(),...(pending?{}:{completedAt:new Date().toISOString()})},claimed)]);
+  console.log("PMBC automation dispatch",id,sent,failed,retryTokens.length);
 }
 export async function scheduledAutomations(controller,env,api){
  const {serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE}=api;
@@ -73,8 +82,8 @@ export async function scheduledAutomations(controller,env,api){
   const write=newDoc("notifications/"+id,notice);write.update.fields.createdAt={timestampValue:now.toISOString()};
   await commit([write,newDoc("automationOutbox/"+id,{state:"pending",type,cursor:"",created:now.toISOString(),sent:0,failed:0})]);
  }
- // Process at most one queue item per invocation and 20 pushes, under the Free subrequest cap.
- async function dispatch(){const pending=await query("automationOutbox",filter("state","pending"));const q=pending.sort((a,b)=>String(data(a).created).localeCompare(String(data(b).created)))[0];await dispatchQueuedNotice(access,q,cfg,api);}
+ // Two bounded batches per minute; each makes at most ten FCM calls.
+ async function dispatch(){const pending=await query("automationOutbox",filter("state","pending"));const ready=pending.filter(d=>!(Date.parse(data(d).retryAfter||"")>Date.now())).sort((a,b)=>queueOrder(data(a),data(b)));for(const q of ready.slice(0,2)){try{await dispatchQueuedNotice(access,q,cfg,api);}catch(e){console.warn("Queue item deferred",idOf(q));}}}
  // Plan at 9am Central; other quarter-hours deliver the saved queue.
  const early=cfg.lastMinuteVacancies&&now.getUTCMinutes()===0&&((clock.day==="Sunday"&&clock.hour===7)||(clock.day==="Wednesday"&&clock.hour===8));
  if(!early&&(clock.hour!==9||now.getUTCMinutes()!==0)){await dispatch();return;}

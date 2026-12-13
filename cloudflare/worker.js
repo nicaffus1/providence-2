@@ -267,7 +267,7 @@ async function eligibleTokens(access,audience,recipients,notice=null,jobType="")
  if(unique.size>MAX_DEVICES)throw Error("Too many registered devices for the free-plan sender. Contact the administrator.");
  return [...unique].sort();
 }
-async function sendOne(access,token,notice,id){
+async function sendOne(access,token,notice,id,detailed=false){
  const tab=noticeRoute({kind:field(notice,"kind"),audience:field(notice,"audience"),title:field(notice,"title"),linkTab:field(notice,"linkTab"),linkRoute:field(notice,"linkRoute"),body:field(notice,"body")})||"notifications";
  const body={
   message:{
@@ -285,7 +285,8 @@ async function sendOne(access,token,notice,id){
    method:"POST",headers:{"Authorization":"Bearer "+access,"content-type":"application/json"},
    body:JSON.stringify(body),signal:AbortSignal.timeout(BATCH_TIMEOUT)
   });
-  if(response.ok)return true;
+  if(response.ok)return detailed?"accepted":true;
+  if(detailed&&[429,500,503].includes(response.status))return "retry";
   return false;
  }catch{return false;}
 }
@@ -878,8 +879,8 @@ async function provHealth(access,uid,profile,env){
  ]);
  const enabled=new Map();for(const d of tokens){const match=d.name.match(/\/users\/([^/]+)\/pushTokens\/[^/]+$/);if(match&&field(d,"enabled")===true&&String(field(d,"token")||"").length>30)enabled.set(match[1],(enabled.get(match[1])||0)+1);}
  const number=(d,k)=>Number(d.fields?.[k]?.integerValue||0),time=d=>d.fields?.createdAt?.timestampValue||field(d,"created")||"";
- const recent=[...dispatch.map(d=>({kind:"Manual",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)})),...outbox.map(d=>({kind:field(d,"type")||"Automatic",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,15);
- return {backend:"recruitment-251",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
+ const recent=[...dispatch.map(d=>({kind:"Manual",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d)})),...outbox.map(d=>({kind:field(d,"type")||"Automatic",state:field(d,"state"),sent:number(d,"sent"),failed:number(d,"failed"),time:time(d),lastAttempt:field(d,"lastAttemptAt"),completed:field(d,"completedAt")}))].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,15);
+ return {backend:"queue-264",approved:people.length,membersWithAlerts:people.filter(d=>enabled.has(provUid(d))).length,admins:people.filter(d=>field(d,"role")==="admin").map(d=>({name:field(d,"displayName")||"Admin",devices:enabled.get(provUid(d))||0})),ownDevices:enabled.get(uid)||0,facebookConfigured:!!(env.FACEBOOK_PAGE_ID&&env.FACEBOOK_PAGE_ACCESS_TOKEN),recent};
 }
 async function provTest(access,uid,profile){
  if(field(profile,"role")!=="admin")throw deny("Administrator access required.");
@@ -892,7 +893,7 @@ async function provTest(access,uid,profile){
 }
 
 export default{
- async scheduled(controller,env){try{await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
+ async scheduled(controller,env){try{if(new Date(controller.scheduledTime).getUTCMinutes()%15===0)await pollFacebookNotifications(controller,env);}catch(e){console.warn("Facebook notification poll failed");}await scheduledAutomations(controller,env,{serviceAccess,firestore,optionalDoc,queryDocs,eligibleTokens,sendOne,DATABASE});},
  async fetch(request,env,context){
   const origin=request.headers.get("Origin")||"";
   if(request.method==="OPTIONS"){
