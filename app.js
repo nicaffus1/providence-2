@@ -561,4 +561,4 @@ const launchUrl=new URL(location.href),launchRoute=launchUrl.searchParams.get("n
 if(launchRoute&&launchRoute.length<=300&&Object.hasOwn(views,launchRoute.split("?")[0])){launchUrl.searchParams.delete("notificationRoute");launchUrl.hash=launchRoute;history.replaceState(history.state,"",launchUrl.href);}
 navigate(location.hash.slice(1));
 onAuthStateChanged(auth,async u=>{accountError="";review=null;await refreshProfile(u);if(section==="account"&&isAdmin()&&new URLSearchParams(location.hash.split("?")[1]).get("review")==="membership")await loadReview();});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
+
