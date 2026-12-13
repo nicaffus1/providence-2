@@ -5,7 +5,7 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=245";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=245";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=246";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
@@ -25,7 +25,7 @@ import { mountServe, unmountServe } from "./serve.js?v=244";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=244";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
-import {mountSubstitutePreferences} from "./sunday-roster.js?v=244";
+import {mountSubstitutePreferences} from "./sunday-roster.js?v=246";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
 import { mountFacebookPosts, unmountFacebookPosts } from "./facebook-posts.js?v=200";
 import {

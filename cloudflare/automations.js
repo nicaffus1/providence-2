@@ -1,5 +1,5 @@
 import {rosterRoute,nurseryRoute} from "../church-workflows.js";
-import {central,plus,next,nextMonth,monthlySlots,activeRoles,isOpen,unanswered,prayerRecipients,stalePrayer,settings,nurseryAlertRecipients,needsAlertRecipients,needStatus} from "../automation-config.js";
+import {central,plus,next,nextMonth,monthlySlots,activeRoles,isOpen,scheduledRegular,prayerRecipients,stalePrayer,settings,nurseryAlertRecipients,needsAlertRecipients,needStatus} from "../automation-config.js";
 const BASE="https://nicaffus1.github.io/providence-2/";
 const idOf=d=>d.name.split("/").at(-1);
 function decode(v){if(!v)return null;if("stringValue" in v)return v.stringValue;if("booleanValue" in v)return v.booleanValue;if("integerValue" in v)return Number(v.integerValue);if("timestampValue" in v)return v.timestampValue;if("arrayValue" in v)return (v.arrayValue.values||[]).map(decode);if("mapValue" in v)return data(v.mapValue);return null;}
@@ -104,7 +104,7 @@ export async function scheduledAutomations(controller,env,api){
   for(const [weekday,day,label] of [[0,cfg.sundayReminder,"Sunday"],[3,cfg.wednesdayReminder,"Wednesday"]]){
    if(!cfg.availability||clock.day!==day)continue;
    const serviceDate=next(date,weekday),week=map(await query("sundayWeeks/"+serviceDate+"/roles"));
-   const recipients=activeRoles(template,serviceDate,weekday).filter(p=>unanswered(regular.get(p.id),week.get(p.id))).map(p=>regular.get(p.id).uid).filter(isApproved);
+   const recipients=activeRoles(template,serviceDate,weekday).filter(p=>scheduledRegular(regular.get(p.id),week.get(p.id))).map(p=>regular.get(p.id).uid).filter(isApproved);
    await publish("availability",serviceDate,label+" role reminder","Your regular role is scheduled for "+label+" "+serviceDate+". No confirmation is needed. If you cannot serve, report the absence in My Providence.","serve","account",recipients,"targeted","account");
   }
   if(digestDay){

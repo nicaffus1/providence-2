@@ -19,7 +19,7 @@ export function monthlySlots(month){const d=next(month+"-01",0),slots=[];for(let
 const builtin=[["adult","Adult","school"],["young-adult","Young Adult","school"],["teen","Teen","school"],["primary","Primary","school"],["tiny-tots","Tiny Tots","school"],["superintendent","Devotion / Superintendent","worship"],["piano","Piano Player","worship"],["song","Song Leader","worship"],["sound","Sound Tech","worship"],["special","Special Music","worship"],["scripture","Closing Scripture","worship"],["wed-teacher","Teacher","teachers"],["wed-meal","Meal Provider","meals"]];
 export function activeRoles(template,date,weekday){const roles=new Map(builtin.map(([id,label,group])=>[id,{id,label,group}]));for(const [id,data] of template)roles.set(id,{id,...data});return [...roles.values()].filter(p=>(weekday===3?["teachers","meals"]:["school","worship"]).includes(p.group)&&(!p.start||p.start<=date)&&(!p.end||date<p.end));}
 export function isOpen(r={},w={}){return !w.substituteUid&&(!r.uid||w.unavailable===true);}
-export function unanswered(r={},w){return !!r.uid&&!r.uid.startsWith("roster:")&&!w;}
+export function scheduledRegular(r={},w={}){return !!r.uid&&!r.uid.startsWith("roster:")&&!w.unavailable&&!w.substituteUid;}
 export function prayerRecipients(users){return [...users].filter(([,u])=>u.status==="approved"&&Array.isArray(u.pagePermissions)&&u.pagePermissions.includes("prayer")).map(([id])=>id);}
 export function stalePrayer(p,now,days){const stamp=Date.parse(p.updatedAt||p.createdAt||"");return p.status==="active"&&p.visibility==="members"&&Number.isFinite(stamp)&&stamp<=now-days*86400000;}
 
