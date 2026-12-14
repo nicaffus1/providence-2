@@ -931,3 +931,6 @@
 #screen .connect-sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #screen .connect-sheet-body input,#screen .connect-sheet-body textarea,#screen .connect-sheet-body select{font-size:16px}
 #screen .connect-sheet.keyboard-visible .connect-sheet-body{padding-bottom:12px}
+
+/* Programmatic focus on Connect dialog headings should not draw a box. */
+#screen .connect-sheet-heading h2:focus,#screen .connect-sheet-heading h2:focus-visible{outline:none;box-shadow:none}
