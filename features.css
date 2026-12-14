@@ -934,3 +934,7 @@
 
 /* Programmatic focus on Connect dialog headings should not draw a box. */
 #screen .connect-sheet-heading h2:focus,#screen .connect-sheet-heading h2:focus-visible{outline:none;box-shadow:none}
+
+/* Prevent accidental pinch/double-tap zoom and iOS input-focus zoom in normal mode. */
+html:not(.accessible-mode),html:not(.accessible-mode) body{touch-action:pan-x pan-y}
+html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select){font-size:max(16px,1em)!important}
