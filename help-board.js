@@ -137,6 +137,7 @@ async function saveEdit(e){e.preventDefault();const r=requests.get(editing);if(!
 
 export function mountHelpBoard(target,currentUser,currentProfile,options={}){
  unmountHelpBoard();root=target;user=currentUser;profile=currentProfile;embedded=!!options.embedded;boardFilter="all";draw();
+ if(approved()&&new URLSearchParams(location.hash.split("?")[1]||"").get("create")==="1"){const panel=root?.querySelector(".help-create");if(panel){panel.open=true;requestAnimationFrame(()=>{if(panel.isConnected)panel.scrollIntoView({block:"start"});});}}
  if(!approved())return;
  stops.push(watchCategories(rows=>{needCategories=rows;draw();},()=>{}));
  timer=setInterval(()=>{if(!root?.contains(document.activeElement)||!document.activeElement?.matches("input,textarea,select"))draw();},60000);

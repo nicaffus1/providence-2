@@ -1,9 +1,9 @@
 import {mountStaff} from "./staff.js?v=278";
 import {mountServingRoles} from "./serving-roles.js?v=263";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=264";
-import {mountConnect,watchConnectUnread} from "./connect.js?v=279";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=282";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
-import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=282";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=276";
@@ -20,9 +20,9 @@ import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=270";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=275";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=282";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=275";
+import { mountServe, unmountServe } from "./serve.js?v=282";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
@@ -459,6 +459,7 @@ function render(){
  if(section==="answered") mountAnsweredPrayers(screen.querySelector("#answered-root"),user,profile);
  if(section==="serve") mountServe(screen.querySelector("#serve-root"),user,profile);
  const parentTab = {"admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"home",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
+ const quick=document.querySelector("#quickAdd");if(quick){quick.hidden=!isApproved();quick.closest(".bottom").classList.toggle("has-quick-add",isApproved());}
  navTabs.forEach(button=>{
    const active = button.dataset.tab === parentTab;
    button.classList.toggle("active",active);
@@ -556,6 +557,18 @@ async function decide(uid,status) {
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
 window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preventDefault();e.returnValue="";}});
 navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
+document.querySelector("#quickAdd")?.addEventListener("click",()=>{
+ if(!isApproved()||document.querySelector("#quickActions"))return;
+ const trigger=document.querySelector("#quickAdd"),d=document.createElement("dialog");d.id="quickActions";d.className="quick-actions-sheet";d.setAttribute("aria-labelledby","quickActionsTitle");
+ const actions=[
+ ["M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z","Add a prayer request","Ask the church to pray","prayer?request=1"],
+ ["M3 12h4l3-3 3 3h4l4-4M3 12v7h5l4 2 9-7v-6","Share a church need","Request help or volunteers","serve?section=needs&create=1"],
+ ...(canEditPage("calendar")?[["M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5","Create an event","Add to the church calendar","calendar?create=1"]]:[]),
+ ["M20 11a8 7 0 0 1-8 7H8l-4 3v-6a7 7 0 0 1 0-8 8 7 0 0 1 16 4Z","Send a message","Contact a member or group","connect?compose=1"],
+ ["M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20v-2a6 6 0 0 1 12 0v2M17 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2","Contact a deacon","Request private assistance","connect?deacon=1"]];
+ d.innerHTML='<header><h2 id="quickActionsTitle" tabindex="-1">Quick actions</h2><button type="button" data-quick-close aria-label="Close">×</button></header><div class="quick-actions-list">'+actions.map(([path,title,sub,route])=>'<button type="button" data-quick-route="'+route+'"><span class="quick-action-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg></span><span class="quick-action-copy"><strong>'+title+'</strong><small>'+sub+'</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>').join("")+'</div>';
+ document.body.append(d);trigger.setAttribute("aria-expanded","true");d.addEventListener("close",()=>{d.remove();trigger.setAttribute("aria-expanded","false");});d.addEventListener("click",e=>{const b=e.target.closest("button");if(b?.hasAttribute("data-quick-close")||e.target===d){d.close();return;}if(b?.dataset.quickRoute){const route=b.dataset.quickRoute;d.close();if(location.hash.slice(1)===route)navigate(route);else location.hash=route;}});d.showModal();d.querySelector("h2").focus({preventScroll:true});
+});
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
 function openNotificationRoute(route){if(typeof route!=="string"||route.length>300||!Object.hasOwn(views,route.split("?")[0]))return;if(location.hash.slice(1)===route)navigate(route);else location.hash=route;}
