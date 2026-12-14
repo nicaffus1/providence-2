@@ -113,6 +113,31 @@ export function mountConnect(root, user, profile) {
   const dialog = root.querySelector("dialog");
   const sheetTitle = dialog.querySelector("#connect-sheet-title");
   const sheetBody = dialog.querySelector("[data-connect-sheet-body]");
+  // iOS standalone PWAs keep the layout viewport tall when the keyboard opens.
+  // Position the sheet inside the visual viewport instead of behind the keyboard.
+  const viewport=window.visualViewport;
+  let sheetFrame=0;
+  function fitSheet(){
+    cancelAnimationFrame(sheetFrame);
+    sheetFrame=requestAnimationFrame(()=>{
+      if(!dialog.open)return;
+      const height=viewport?.height||window.innerHeight, top=viewport?.offsetTop||0;
+      const width=viewport?.width||window.innerWidth,left=viewport?.offsetLeft||0;
+      dialog.style.setProperty("--sheet-top",top+"px");
+      dialog.style.setProperty("--sheet-height",height+"px");
+      dialog.style.setProperty("--sheet-width",width+"px");
+      dialog.style.setProperty("--sheet-left",left+"px");
+      dialog.classList.toggle("keyboard-visible",height<window.innerHeight-100);
+    });
+  }
+  const sheetObserver=new MutationObserver(fitSheet);
+  sheetObserver.observe(dialog,{attributes:true,attributeFilter:["open"]});
+  viewport?.addEventListener("resize",fitSheet);
+  viewport?.addEventListener("scroll",fitSheet);
+  window.addEventListener("resize",fitSheet);
+  dialog.addEventListener("focusin",fitSheet);
+  dialog.addEventListener("focusout",fitSheet);
+
   const directQuery = query(collection(db,"connectDirect"),where("members","array-contains",uid));
   const readsCollection = collection(db,"users",uid,"connectReads");
 
@@ -257,7 +282,8 @@ export function mountConnect(root, user, profile) {
       <div class="connect-recipient-list" data-connect-recipients></div>
       ${mode==="announcement"?'<div class="connect-picker-footer"><span data-connect-selected role="status"></span><button type="button" class="button" data-connect-next disabled>Next</button></div>':""}`;
     renderRecipients();
-    sheetBody.querySelector("input").focus();
+    sheetTitle.focus({preventScroll:true});
+    fitSheet();
   }
 
   function renderRecipients() {
@@ -682,6 +708,7 @@ export function mountConnect(root, user, profile) {
   return () => {
     active = false;
     request.abort();stopRequests();
+    cancelAnimationFrame(sheetFrame);sheetObserver.disconnect();viewport?.removeEventListener("resize",fitSheet);viewport?.removeEventListener("scroll",fitSheet);window.removeEventListener("resize",fitSheet);dialog.removeEventListener("focusin",fitSheet);dialog.removeEventListener("focusout",fitSheet);
     stopMessages?.();
     for (const stop of listeners) stop();
     root.removeEventListener("click",click);

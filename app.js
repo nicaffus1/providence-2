@@ -1,7 +1,7 @@
 import {mountStaff} from "./staff.js?v=278";
 import {mountServingRoles} from "./serving-roles.js?v=263";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=264";
-import {mountConnect,watchConnectUnread} from "./connect.js?v=277";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=279";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
 import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
 import {managed} from "./ministry-permissions.js";
