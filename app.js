@@ -167,12 +167,9 @@ function home() {
  </section>
 
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
- <section class="card home-quick-menu" aria-label="Quick actions">
- <a href="#bulletin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>This Week’s Bulletin</strong><span aria-hidden="true">›</span></a>
- <a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong><span aria-hidden="true">↗</span></a>
- ${isApproved()?'<a href="#connect?deacon=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 7 0 0 1-8 7H8l-4 3v-6a7 7 0 0 1 0-8 8 7 0 0 1 16 4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></svg><strong>Contact a Deacon</strong><span aria-hidden="true">›</span></a>':""}
- <a href="#visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6m-3-3h6M3 21v-9l9-6 9 6v9H3Zm6 0v-6h6v6"/></svg><strong>Plan Your Visit</strong><span aria-hidden="true">›</span></a>
- <a href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><path d="M16 4v4m-2-2h4M2 13h4l4-2h4a2 2 0 0 1 0 4h-3m-9-2v7h4l5 1 10-5a2 2 0 0 0-2-3l-3 1M6 13v7"/></svg><strong>Giving</strong><span aria-hidden="true">↗</span></a>
+ <section class="home-primary-links" aria-label="Church participation">
+ <a href="#serve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 14.4C21 12.8 22 11.5 22 9.5a5.5 5.5 0 0 0-10-3.2A5.5 5.5 0 0 0 2 9.5c0 2 1.3 3.3 2.6 4.9L12 22l7.4-7.6Z"/><path d="m12 6.3-3.5 3.8a2 2 0 0 0 3 2.8l2-2 4 4"/></svg><span><strong>Serve</strong><small>Find ways to help</small></span></a>
+ <a href="#calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span><strong>Calendar</strong><small>See what’s happening</small></span></a>
  </section>
  <div id="updates-notice" class="notice" hidden></div>
  <section class="card home-updates home-upcoming-events" aria-label="Upcoming events">
@@ -361,6 +358,9 @@ const beliefEntries=[["The Great Commandment","Christlike mutual love demonstrat
 function beliefs(){return '<a class="my-back" href="#more">‹ More</a><h1>What We Believe</h1><p class="section-note">A concise guide to Providence’s published beliefs and Scripture references.</p><section class="card more-menu-group">'+beliefEntries.map(([title,body,refs])=>'<details class="visitor-details"><summary>'+escapeHTML(title)+'</summary><p>'+escapeHTML(body)+'</p><p class="section-note">'+escapeHTML(refs)+'</p></details>').join("")+'</section><p class="section-note"><a href="https://www.providence.center/about-us-alternate" target="_blank" rel="noopener noreferrer">Read the full official statement ↗</a></p>';}
 function more() {
  const paths={
+ bulletin:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ sermon:'<path d="M7 4.5 20 12 7 19.5z"/>',
+ serve:'<path d="M3 12h4l3-3 3 3h4l4-4M3 12v7h5l4 2 9-7v-6"/>',
  staff:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2"/>',
  library:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3-1 4 15-3 1z"/>',
  beliefs:'<path d="M12 5v16M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3zM7 7v8m-2-5h4"/>',
@@ -378,8 +378,8 @@ function more() {
  const row=(name,label,href,external=false)=>'<a class="more-menu-row" href="'+href+'" '+(external?'target="_blank" rel="noopener noreferrer"':'')+'>'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">'+(external?'↗':'›')+'</span></a>';
  const expand=(name,label,body)=>'<details class="more-menu-expand"><summary class="more-menu-row">'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">›</span></summary><div class="more-menu-content">'+body+'</div></details>';
  return '<div class="compact-more"><h1>More</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
- '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("staff","Staff &amp; Leaders","#staff")+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
- '<section class="card more-menu-group"><h2>Information</h2>'+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
+ '<section class="card more-menu-group"><h2>Church Life</h2>'+row("serve","Serve","#serve")+row("calendar","Calendar","#calendar")+row("bulletin","This Week’s Bulletin","#bulletin")+row("sermon","Sermons","https://www.youtube.com/@providencembc4487",true)+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("staff","Staff &amp; Leaders","#staff")+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
+ '<section class="card more-menu-group"><h2>Information</h2>'+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("church","Plan Your Visit","#visitor")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
  (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
 }
 async function sharePmbcApp(){
@@ -458,7 +458,7 @@ function render(){
  if(section==="prayer") mountPrayer(screen.querySelector("#prayer-root"),user,profile);
  if(section==="answered") mountAnsweredPrayers(screen.querySelector("#answered-root"),user,profile);
  if(section==="serve") mountServe(screen.querySelector("#serve-root"),user,profile);
- const parentTab = {"admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"home",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
+ const parentTab = {"admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"more",serve:"home",calendar:"home",help:"home",groups:"connect",business:"more",answered:"prayer",bulletin:"more",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
  const quick=document.querySelector("#quickAdd");if(quick){quick.hidden=!isApproved();quick.closest(".bottom").classList.toggle("has-quick-add",isApproved());}
  navTabs.forEach(button=>{
    const active = button.dataset.tab === parentTab;
