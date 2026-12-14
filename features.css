@@ -934,38 +934,3 @@
 
 /* Programmatic focus on Connect dialog headings should not draw a box. */
 #screen .connect-sheet-heading h2:focus,#screen .connect-sheet-heading h2:focus-visible{outline:none;box-shadow:none}
-
-/* Prevent accidental pinch/double-tap zoom and iOS input-focus zoom in normal mode. */
-html:not(.accessible-mode),html:not(.accessible-mode) body{touch-action:pan-x pan-y}
-html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select){font-size:max(16px,1em)!important}
-
-/* Experimental global quick-add: all original destinations remain available. */
-.bottom.has-quick-add{grid-template-columns:repeat(3,minmax(0,1fr)) 46px repeat(3,minmax(0,1fr))}
-.bottom #quickAdd[hidden]{display:none}
-.bottom #quickAdd{color:inherit;position:relative;grid-template-rows:28px 15px}
-.bottom #quickAdd .quick-add-circle{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#246d7c;color:white;transform:translateY(-5px);box-shadow:0 2px 5px #07172630}
-.bottom #quickAdd>span:last-child{font-size:10px}
-.quick-actions-sheet{box-sizing:border-box;width:min(calc(100% - 24px),536px);max-height:calc(100dvh - 36px);margin:auto auto max(12px,env(safe-area-inset-bottom));padding:0;border:1px solid #8799ad55;border-radius:20px;background:#fff;color:#19364d;overflow:auto}
-.dark-mode .quick-actions-sheet{background:#192b3b;color:#edf5fb}
-.quick-actions-sheet::backdrop{background:#07172699}
-.quick-actions-sheet header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px;gap:12px}
-.quick-actions-sheet h2{font-size:1.15rem;margin:0;outline:none;box-shadow:none}
-.quick-actions-sheet [data-quick-close]{border:0;background:none;color:inherit;font-size:26px;min-width:44px;min-height:44px}
-.quick-actions-list{padding:0 16px 12px}
-.quick-actions-list>button{display:flex;align-items:center;text-align:left;gap:12px;min-height:66px;padding:10px 0;width:100%;border:0;border-bottom:1px solid #8799ad33;background:transparent;color:inherit;font:inherit}
-.quick-actions-list>button:last-child{border-bottom:0}
-.quick-action-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#8799ad20;color:#246d7c}
-.dark-mode .quick-action-icon{color:#a1dce5;background:#253f4d}
-.quick-action-copy{display:grid;flex:1;min-width:0;gap:4px}.quick-action-copy strong{font-size:.94rem}.quick-action-copy small{font-size:.78rem;opacity:.8}
-@media(max-width:350px){.bottom.has-quick-add{grid-template-columns:repeat(3,minmax(0,1fr)) 38px repeat(3,minmax(0,1fr))}.bottom.has-quick-add button{font-size:9px}.bottom #quickAdd .quick-add-circle{width:34px;height:34px}}
-
-/* Five-item navigation and simplified member home (checkpoint v282 retained). */
-.bottom{grid-template-columns:repeat(4,minmax(0,1fr))}
-.bottom.has-quick-add{grid-template-columns:repeat(5,minmax(0,1fr))}
-.bottom.has-quick-add button{font-size:11px}
-.bottom #quickAdd .quick-add-circle{width:42px;height:42px}
-#screen .home-primary-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
-#screen .home-primary-links>a{display:flex;align-items:center;gap:10px;min-height:68px;padding:12px 10px;background:#8799ad10;border:1px solid #8799ad40;border-radius:12px;text-decoration:none;color:inherit;min-width:0}
-#screen .home-primary-links svg{width:25px;height:25px;flex:none;color:#28798a}.dark-mode #screen .home-primary-links svg{color:#a1e4ed}
-#screen .home-primary-links span{display:grid;gap:3px;min-width:0}#screen .home-primary-links strong{font-size:.95rem}#screen .home-primary-links small{font-size:.75rem;line-height:1.3;opacity:.85}
-@media(max-width:350px){.bottom.has-quick-add button{font-size:10px}#screen .home-primary-links>a{gap:6px;padding:10px 8px}}

@@ -63,7 +63,6 @@ export function mountConnect(root, user, profile) {
   const request = new AbortController();
   const pendingSends = new Map();
   let linkedThread = new URLSearchParams(location.hash.split("?")[1]).get("thread");
-  let linkedCompose = new URLSearchParams(location.hash.split("?")[1]||"").get("compose")==="1";
   let linkedDeacon = new URLSearchParams(location.hash.split("?")[1]||"").get("deacon")==="1";
   let linkedPeer = new URLSearchParams(location.hash.split("?")[1]).get("peer");
   const listeners = [];
@@ -702,7 +701,7 @@ export function mountConnect(root, user, profile) {
   }).catch(()=>{
     rosterFailed=true;
   }).finally(()=>{
-    if (active) {loading=false;renderList();renderRecipients();openLinkedThread();if(linkedDeacon){linkedDeacon=false;showDeacons();}else if(linkedCompose){linkedCompose=false;showCompose();}}
+    if (active) {loading=false;renderList();renderRecipients();openLinkedThread();if(linkedDeacon){linkedDeacon=false;showDeacons();}}
   });
   renderList();
 
