@@ -945,14 +945,14 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 /* V283: consistent, compact vertical rhythm. Keep accessibility mode and chat layout intact. */
 html:not(.accessible-mode) .top{padding-block:9px}
 html:not(.accessible-mode) .bottom{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
-html:not(.accessible-mode) main#screen:not(.connect-thread-screen){padding:14px 14px 16px}
-html:not(.accessible-mode) #screen :where(h2){margin-block:18px 8px}
-html:not(.accessible-mode) #screen :where(.card,.feature-link){margin-block:8px;padding:12px}
-html:not(.accessible-mode) #screen :where(.card)>:first-child:not(dialog){margin-top:0}
-html:not(.accessible-mode) #screen :where(.card)>:last-child:not(dialog){margin-bottom:0}
-html:not(.accessible-mode) #screen :where(.card)>h2:first-child{margin:0 0 8px}
-html:not(.accessible-mode) #screen :where(.stack)>*+*{margin-top:8px}
-html:not(.accessible-mode) #screen :where(.section-note){margin-block:7px 8px}
+html:not(.accessible-mode) main#screen:not(:has([data-connect-thread]:not([hidden]))){padding:14px 14px 16px}
+:where(html:not(.accessible-mode) #screen) h2{margin-block:18px 8px}
+:where(html:not(.accessible-mode) #screen) :is(.card,.feature-link){margin-block:8px;padding:12px}
+:where(html:not(.accessible-mode) #screen) .card>:where(:first-child:not(dialog)){margin-top:0}
+:where(html:not(.accessible-mode) #screen) .card>:where(:last-child:not(dialog)){margin-bottom:0}
+:where(html:not(.accessible-mode) #screen) .card>h2:where(:first-child){margin:0 0 8px}
+:where(html:not(.accessible-mode) #screen) .stack>*+*{margin-top:8px}
+:where(html:not(.accessible-mode) #screen) .section-note{margin-block:7px 8px}
 html:not(.accessible-mode) #screen :where(.card,.stack,.compact-home)>:where(.section-note,[role="status"]):empty{display:none}
 html:not(.accessible-mode) #screen .p2-today-tabs{margin:8px 0 10px}
 html:not(.accessible-mode) #screen .p2-today-tabs a{min-height:44px;display:grid;place-items:center;padding:8px}
