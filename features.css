@@ -941,3 +941,42 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 
 /* V282 Today and universal actions */
 .bottom{grid-template-columns:repeat(5,minmax(0,1fr))}.bottom #quickActionButton .quick-action-glyph{background:#24778a;color:#fff;border-radius:50%;width:36px;height:36px}.bottom #quickActionButton{grid-template-rows:36px 15px;gap:1px}.p2-today-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.p2-today-heading h1{margin:0}.p2-today-heading span{font-size:.82rem;opacity:.8}.p2-today-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #8296a55c;border-radius:12px;margin:12px 0 16px}.p2-today-tabs a{padding:10px;text-align:center;border-radius:8px;text-decoration:none;color:inherit;font-weight:600}.p2-today-tabs a[aria-current=page]{background:#24778a;color:white}.p2-next-service p{margin:8px 0}.p2-quick-dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;box-sizing:border-box;border:1px solid #8296a55c;border-radius:18px 18px 0 0;background:#fff;color:#193548;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:85dvh;overflow:auto}.dark-mode .p2-quick-dialog{background:#142336;color:#e4f4fa}.p2-quick-dialog::backdrop{background:#0007}.p2-quick-dialog h2{margin:0 0 12px;font-size:1.2rem}.p2-quick-list{display:grid}.p2-quick-list button,.p2-quick-cancel{font:inherit;color:inherit;background:transparent;border:0;min-height:48px;padding:12px;text-align:left}.p2-quick-list button{display:flex;justify-content:space-between;border-bottom:1px solid #8296a55c}.p2-quick-cancel{width:100%;text-align:center;margin-top:8px}.p2-quick-list button:focus-visible,.p2-quick-cancel:focus-visible{outline:2px solid #24778a}.header-actions #moreButton.active{color:#24778a}.dark-mode .header-actions #moreButton.active{color:#79dce3}
+
+/* V283: consistent, compact vertical rhythm. Keep accessibility mode and chat layout intact. */
+html:not(.accessible-mode) .top{padding-block:9px}
+html:not(.accessible-mode) .bottom{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+html:not(.accessible-mode) main#screen:not(.connect-thread-screen){padding:14px 14px 16px}
+html:not(.accessible-mode) #screen :where(h2){margin-block:18px 8px}
+html:not(.accessible-mode) #screen :where(.card,.feature-link){margin-block:8px;padding:12px}
+html:not(.accessible-mode) #screen :where(.card)>:first-child:not(dialog){margin-top:0}
+html:not(.accessible-mode) #screen :where(.card)>:last-child:not(dialog){margin-bottom:0}
+html:not(.accessible-mode) #screen :where(.card)>h2:first-child{margin:0 0 8px}
+html:not(.accessible-mode) #screen :where(.stack)>*+*{margin-top:8px}
+html:not(.accessible-mode) #screen :where(.section-note){margin-block:7px 8px}
+html:not(.accessible-mode) #screen :where(.card,.stack,.compact-home)>:where(.section-note,[role="status"]):empty{display:none}
+html:not(.accessible-mode) #screen .p2-today-tabs{margin:8px 0 10px}
+html:not(.accessible-mode) #screen .p2-today-tabs a{min-height:44px;display:grid;place-items:center;padding:8px}
+html:not(.accessible-mode) #screen .compact-home>.card{margin:0 0 8px}
+html:not(.accessible-mode) #screen .compact-home>.card:not(.hero)>h2:first-child{margin:0 0 6px}
+html:not(.accessible-mode) #screen .p2-next-service p{margin:5px 0}
+html:not(.accessible-mode) #screen .compact-home .home-facebook-section{padding:10px 12px;margin-bottom:8px}
+html:not(.accessible-mode) #screen .prayer-page-heading{margin:0 0 8px}
+html:not(.accessible-mode) #screen .prayer-page-heading h1:first-of-type{margin:0 0 8px}
+html:not(.accessible-mode) #screen .prayer-tabs{margin:0 0 10px}
+html:not(.accessible-mode) #prayer-root .prayer-list-guidance{margin-bottom:7px}
+html:not(.accessible-mode) #prayer-root .prayer-list-row{margin-bottom:6px}
+html:not(.accessible-mode) #screen :is(.connect-heading,.activity-heading) h1:first-of-type{margin:0 0 8px}
+html:not(.accessible-mode) #screen .connect-empty{padding:24px 12px}
+html:not(.accessible-mode) #screen .activity-empty{padding:24px 12px}
+html:not(.accessible-mode) #screen .connect-row{padding-block:8px;min-height:60px}
+html:not(.accessible-mode) #screen .connect-action-bar{padding-top:8px}
+html:not(.accessible-mode) #screen .connect-group-request{margin-bottom:8px}
+html:not(.accessible-mode) #screen .serve-section-tabs{margin:8px 0 10px}
+html:not(.accessible-mode) #screen #serveSection .serve-common-heading{margin-bottom:8px}
+html:not(.accessible-mode) #screen #serveSection :is(.coverage-subsection,.nursery-date){margin-top:8px}
+html:not(.accessible-mode) #screen .help-board-card .needs-filter{margin-bottom:8px}
+html:not(.accessible-mode) #screen .needs-group{margin-bottom:8px}
+html:not(.accessible-mode) #screen .p2-calendar-filter{margin-bottom:8px}
+html:not(.accessible-mode) #screen .p2-calendar-tabs{margin-bottom:8px}
+html:not(.accessible-mode) #screen .staff-entry>summary{min-height:62px;padding-block:7px}
+html:not(.accessible-mode) .p2-quick-dialog{padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
