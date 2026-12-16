@@ -555,12 +555,12 @@ function openQuickAdd(){
  const previous=document.activeElement;
  const actions=isApproved()?[
  ["Request Prayer","Share a prayer request","prayer?request=1","♡"],
- ["Send a Message","Contact a member or group","connect?compose=message","✉"],
+ ["Send a Message","Contact a member or group","connect?compose=message","<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.5 8.5 0 0 1-8.5 8.5H9l-6 2 1.8-5.2A8.5 8.5 0 1 1 21 11.5Z\"/><path d=\"M8 10h9M8 14h6\"/></svg>"],
  ["Share a Need","Ask the church for practical help","serve?section=needs&create=1","+"],
  ["Report an Absence","Choose your serving role and date","account?focus=absence","◷"],
- isAdmin()?["Manage Groups","Create or import a group","admin-groups","♧"]:["Request a Group","Propose a new church group","connect?filter=group&requestGroup=1","♧"],
+ ["Volunteer to Serve","Find open serving positions and church needs","serve?section=worship","<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19.4 14.4 21 12.8a5.5 5.5 0 0 0-9-6.5 5.5 5.5 0 0 0-9 6.5L12 22l2.2-2.2\"/><path d=\"m12 6.3-3 3a2.1 2.1 0 0 0 3 3l1.2-1.2 6.3 6.3a2.1 2.1 0 0 1-3 3L14 18\"/></svg>"],
  ...(canEditPage("calendar")?[["Create Event","Add to the church calendar","calendar?create=1","▦"]]:[]),
- ...(isAdmin()?[["Publish Announcement","Send a church message","connect?compose=announcement","✉"]]:[]),
+ ...(isAdmin()?[["Publish Announcement","Send a church message","connect?compose=announcement","<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.5 8.5 0 0 1-8.5 8.5H9l-6 2 1.8-5.2A8.5 8.5 0 1 1 21 11.5Z\"/><path d=\"M8 10h9M8 14h6\"/></svg>"]]:[]),
  ...(canEditPage("prayer")?[["Import Prayer List","Add several prayer requests","prayer?request=1&import=1","≡"]]:[])
  ]:[["Sign In / Join","Access member actions","account","+"],["Plan Your Visit","Service times and directions","visitor","⌂"],["Contact Providence","Church contact information","more?contact=1","✉"]];
  const dialog=document.createElement("dialog");dialog.className="p285-quick-sheet";dialog.setAttribute("aria-labelledby","p285-quick-title");dialog.innerHTML='<div class="p285-grab" aria-hidden="true"></div><header><h2 id="p285-quick-title">What would you like to do?</h2><button type="button" data-quick-close aria-label="Close">×</button></header><div class="p285-quick-items">'+actions.map(([title,detail,route,icon])=>'<button type="button" data-quick-route="'+route+'"><span class="p285-action-icon" aria-hidden="true">'+icon+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">›</span></button>').join("")+'</div>';
