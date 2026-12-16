@@ -86,7 +86,7 @@ export function mountConnect(root, user, profile) {
         <button type="button" class="connect-icon" data-connect-search aria-label="Search conversations" aria-controls="connect-inbox-search" aria-expanded="false">${icon("search")}</button>
       </div>
       <button type="button" class="deacon-contact-row" data-contact-deacon><span>Contact a Deacon</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-      <div class="connect-filters" role="group" aria-label="Filter conversations">
+      <div class="p285-connect-links"><a href="#directory">Member directory</a><a href="#staff">Staff &amp; leaders</a></div><div class="connect-filters" role="group" aria-label="Filter conversations">
         <button type="button" data-connect-filter="all" aria-pressed="true">Inbox</button>
         <button type="button" data-connect-filter="unread" aria-pressed="false">Unread</button>
         <button type="button" data-connect-filter="group" aria-pressed="false">Groups</button>
@@ -704,6 +704,10 @@ export function mountConnect(root, user, profile) {
     if (active) {loading=false;renderList();renderRecipients();openLinkedThread();if(linkedDeacon){linkedDeacon=false;showDeacons();}}
   });
   renderList();
+  const quickParams=new URLSearchParams(location.hash.split("?")[1]||"");
+  if(quickParams.get("compose")==="message"){showCompose();chooseRecipients("conversation");}
+  if(quickParams.get("compose")==="announcement"&&canBroadcastAll){showCompose();chooseRecipients("announcement");}
+  if(quickParams.get("requestGroup")==="1"&&filter==="group"){const d=requestBox.querySelector("details");if(d){d.open=true;d.scrollIntoView({block:"start"});}}
 
   return () => {
     active = false;

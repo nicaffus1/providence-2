@@ -1,13 +1,13 @@
 import {mountStaff} from "./staff.js?v=278";
-import {mountServingRoles} from "./serving-roles.js?v=263";
+import {mountServingRoles} from "./serving-roles.js?v=285";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=264";
-import {mountConnect,watchConnectUnread} from "./connect.js?v=279";
+import {mountConnect,watchConnectUnread} from "./connect.js?v=285";
 let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopProfileWatch=()=>{},profileGeneration=0;
-import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
+import {mountCalendarAdmin} from "./calendar-admin.js?v=285";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=276";
-import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=285";
+import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=285";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
@@ -20,9 +20,9 @@ import { mountBulletin, unmountBulletin } from "./bulletin.js?v=243";
 import { mountResourceHub, unmountResourceHub } from "./resource-hub.js?v=170";
 import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers.js?v=150";
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=270";
-import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=275";
+import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=285";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=275";
+import { mountServe, unmountServe } from "./serve.js?v=285";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
@@ -167,16 +167,11 @@ function home() {
  </section>
 
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
- <section class="card home-quick-menu" aria-label="Quick actions">
- <a href="#bulletin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>This Week’s Bulletin</strong><span aria-hidden="true">›</span></a>
- <a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong><span aria-hidden="true">↗</span></a>
- ${isApproved()?'<a href="#connect?deacon=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 7 0 0 1-8 7H8l-4 3v-6a7 7 0 0 1 0-8 8 7 0 0 1 16 4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></svg><strong>Contact a Deacon</strong><span aria-hidden="true">›</span></a>':""}
- <a href="#visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6m-3-3h6M3 21v-9l9-6 9 6v9H3Zm6 0v-6h6v6"/></svg><strong>Plan Your Visit</strong><span aria-hidden="true">›</span></a>
- <a href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><path d="M16 4v4m-2-2h4M2 13h4l4-2h4a2 2 0 0 1 0 4h-3m-9-2v7h4l5 1 10-5a2 2 0 0 0-2-3l-3 1M6 13v7"/></svg><strong>Giving</strong><span aria-hidden="true">↗</span></a>
- </section>
+ <section class="p285-shortcuts" aria-label="Quick shortcuts"><a href="#calendar" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><strong>Calendar</strong></a><a href="#serve" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M8 12h8m-4-4v8"/></svg><strong>Serve</strong></a><a href="#bulletin" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>Bulletin</strong></a><a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong></a></section>
+ ${isApproved()?'<div id="home-responsibilities"></div>':'<a class="workflow-row p285-visit" href="#visitor">Plan your visit <span>›</span></a>'}
  <div id="updates-notice" class="notice" hidden></div>
  <section class="card home-updates home-upcoming-events" aria-label="Upcoming events">
-   <div class="home-heading"><h2>Upcoming Events</h2>
+   <div class="home-heading"><h2>Upcoming Events</h2><a class="p285-view-all" href="#calendar">View all ›</a>
      ${isAdmin()?`<details class="home-create" data-panel="create-event">
       <summary>+ Add</summary>
       <form class="stack update-editor" data-update-form="event">
@@ -358,7 +353,7 @@ function connect(){
 }
 
 const beliefEntries=[["The Great Commandment","Christlike mutual love demonstrates discipleship, devotion to God and church authority; it underlies every command.","Matthew 22:35-40; John 13:34-35; John 15:12; 1 John 4:7-21; 1 John 5:1-3; Revelation 2:4-5"],["The Bible","All Scripture is verbally inspired, infallible and sufficient for belief and conduct.","Psalm 119:160; 2 Timothy 3:16-17"],["The Trinity","Father, Son and Spirit share equal divine perfection.","Matthew 28:19"],["Creation","Genesis faithfully recounts creation.","Genesis 1-2"],["Satan","A fallen angel opposing humanity and God, destined for eternal fire.","Isaiah 14:12-15; Ezekiel 28:11-19; Matthew 25:41; 2 Corinthians 4:4; Ephesians 6:10-17; Revelation 20:10"],["Virgin Birth","Jesus was virgin-born and sinless.","Matthew 1:18-20; 2 Corinthians 5:21; 1 Peter 2:22"],["Deity of Christ","Jesus Christ is divine.","John 10:30; John 1:1, 14; 2 Corinthians 5:19"],["Holy Spirit","The Spirit administers Christ’s churches.","Luke 24:49; John 14:16-17; Acts 1:4-5, 8; Acts 2:1-4"],["Spiritual Gifts","Miraculous gifts ceased with completed Scripture; faith, hope and love remain.","1 Corinthians 12-14"],["Man","Humanity bears God's image but became sinful through voluntary disobedience.","Genesis 1:26; Genesis 3:6-24; Romans 5:12,19"],["Suffering of Jesus","Christ died substitutionally for everyone, effectively for believers.","Isaiah 53:6; Hebrews 2:9; 1 Peter 2:24; 1 Peter 3:18; 2 Peter 3:9; 1 John 2:2"],["Resurrection","Christ rose bodily and ascended; believers will rise bodily.","Matthew 28:1-7; Acts 1:9-11; 1 Corinthians 15:42-58; 1 Thessalonians 4:13-18"],["Return of Christ","Christ returns personally and bodily before the millennium; righteous resurrection precedes it, unrighteous resurrection and eternal punishment follow.","John 14:1-6; 1 Thessalonians 4:13-18; 2 Thessalonians 2:8; Revelation 19; Revelation 20:4-6; Revelation 20:11-15; Revelation 21:8"],["Salvation","Grace saves through repentance and faith; the Spirit convicts, regenerates, indwells, seals and secures believers.","Luke 13:3-5; John 3:6; John 3:16-18; John 16:8,9; Acts 20:21; Romans 6:23; Romans 8:9-11; 1 Corinthians 6:19-20; Ephesians 2:8,9; Ephesians 4:30; Titus 3:5"],["Eternal Security","Believers remain eternally secure in Christ.","John 3:36; John 5:24; John 10:27-30; Romans 8:35-39; Hebrews 10:39; 1 Peter 1:5"],["God’s Children","God disciplines disobedient believers and rewards obedience.","Matthew 16:27; Matthew 25:14-23; John 1:12; Hebrews 12:5-11; 2 John 8; Revelation 22:12"],["The Church","Christ founded enduring, autonomous local covenant assemblies of baptized believers, entrusted exclusively with the Great Commission.","Matthew 4:18-22; Matthew 16:18; Matthew 28:19-20; Mark 1:14-20; John 1:35-51; Ephesians 3:21"],["Church Ordinances","Church-authorized Trinitarian immersion of repentant believers; memorial communion restricted to the observing church’s members.","Matthew 28:19-20; Acts 8:12, 38; Romans 6:4; 1 Corinthians 5:11-13; 1 Corinthians 11:1-2, 17-20, 26"],["Church Offices","Pastors and deacons are biblically qualified men.","Titus; 1 Timothy"],["Associations","Associations serve under church authority.","Matthew 20:25-28"],["Freedom of Worship","Religious liberty; civil obedience unless contrary to Scripture.","Romans 13:1-7; 1 Peter 2:13-15"],["Marriage","Marriage unites a man and woman.","Genesis 2:21-24; Matthew 19:4-6; Mark 10:6-9; 1 Corinthians 7:2-4; Ephesians 5:22-31"],["Gender","The church teaches that God assigns male or female sex and regards changing one's gender as sinful.","Genesis 1:27; 5:2; Matthew 19:4 and Mark 10:6; Job 40:8; Jeremiah 13:23"]];
-function beliefs(){return '<a class="my-back" href="#more">‹ More</a><h1>What We Believe</h1><p class="section-note">A concise guide to Providence’s published beliefs and Scripture references.</p><section class="card more-menu-group">'+beliefEntries.map(([title,body,refs])=>'<details class="visitor-details"><summary>'+escapeHTML(title)+'</summary><p>'+escapeHTML(body)+'</p><p class="section-note">'+escapeHTML(refs)+'</p></details>').join("")+'</section><p class="section-note"><a href="https://www.providence.center/about-us-alternate" target="_blank" rel="noopener noreferrer">Read the full official statement ↗</a></p>';}
+function beliefs(){return '<a class="my-back" href="#more">‹ Church</a><h1>What We Believe</h1><p class="section-note">A concise guide to Providence’s published beliefs and Scripture references.</p><section class="card more-menu-group">'+beliefEntries.map(([title,body,refs])=>'<details class="visitor-details"><summary>'+escapeHTML(title)+'</summary><p>'+escapeHTML(body)+'</p><p class="section-note">'+escapeHTML(refs)+'</p></details>').join("")+'</section><p class="section-note"><a href="https://www.providence.center/about-us-alternate" target="_blank" rel="noopener noreferrer">Read the full official statement ↗</a></p>';}
 function more() {
  const paths={
  staff:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2"/>',
@@ -377,9 +372,9 @@ function more() {
  const icon=name=>'<svg class="more-menu-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
  const row=(name,label,href,external=false)=>'<a class="more-menu-row" href="'+href+'" '+(external?'target="_blank" rel="noopener noreferrer"':'')+'>'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">'+(external?'↗':'›')+'</span></a>';
  const expand=(name,label,body)=>'<details class="more-menu-expand"><summary class="more-menu-row">'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">›</span></summary><div class="more-menu-content">'+body+'</div></details>';
- return '<div class="compact-more"><h1>More</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
- '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("staff","Staff &amp; Leaders","#staff")+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
- '<section class="card more-menu-group"><h2>Information</h2>'+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
+ return '<div class="compact-more"><h1>Church</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
+ '<section class="card more-menu-group"><h2>Church Life</h2>'+row("calendar","Calendar &amp; Events","#calendar")+row("giving","Serving &amp; Church Needs","#serve")+row("library","Weekly Bulletin","#bulletin")+(isApproved()?row("calendar","Business Meetings","#business"):"")+'</section><section class="card more-menu-group"><h2>Resources</h2>'+row("music","Sermons","https://www.youtube.com/@providencembc4487",true)+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+'</section>'+
+ '<section class="card more-menu-group"><h2>About Providence</h2>'+row("staff","Staff &amp; Leaders","#staff")+(isApproved()?row("contact","Member Directory","#directory"):"")+row("church","Plan Your Visit","#visitor")+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
  (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
 }
 async function sharePmbcApp(){
@@ -418,7 +413,7 @@ function navigate(next) {
  acceptedRoute=next;
  const params=new URLSearchParams(next.split("?")[1]||"");
  if(next.split("?")[0]==="notifications"&&["serve","alerts"].includes(params.get("panel"))){location.hash="account?view=settings&focus=volunteer";return;}
- const route = next.split("?")[0];
+ const route = next.split("?")[0]==="church"?"more":next.split("?")[0];
  section = Object.hasOwn(views,route)?route:"home";if(section==="account"&&new URLSearchParams(next.split("?")[1]||"").get("review")!=="membership")review=null;render();
  if(section==="account"&&new URLSearchParams(next.split("?")[1]).get("review")==="membership"&&isAdmin())loadReview();
 }
@@ -448,17 +443,17 @@ function render(){
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
  if(section==="admin"&&managed(profile).length){mountManagementWorkflows(screen,user,profile);mountRecruitment(screen);}
  if(section==="members" && isAdmin()) mountMembers(screen.querySelector("#members-admin"));
- if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts(); }
+ if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts();if(isApproved())stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#home-responsibilities"),user,profile,{compact:true,dashboard:true}); }
  if(section==="bulletin") mountBulletin(screen.querySelector("#bulletin-root"),canEditPage("bulletin"),isApproved());
  if(["missions","studies","groups"].includes(section)) mountResourceHub(screen.querySelector("#resource-root"),section,canEditPage(section),isApproved());
  if(section==="business") mountBusinessMeetings(screen.querySelector("#business-root"),user,profile);
  if(section==="help") mountHelpBoard(screen.querySelector("#help-root"),user,profile);
  if(section==="care") mountCareBoard(screen.querySelector("#care-root"),isAdmin());
  if(section==="notifications") mountNotifications(screen.querySelector("#notifications-root"),user,profile);
- if(section==="prayer") mountPrayer(screen.querySelector("#prayer-root"),user,profile);
+ if(section==="prayer"){mountPrayer(screen.querySelector("#prayer-root"),user,profile);if(new URLSearchParams(location.hash.split("?")[1]||"").get("import")==="1")screen.querySelector("#importPrayerList")?.click();}
  if(section==="answered") mountAnsweredPrayers(screen.querySelector("#answered-root"),user,profile);
  if(section==="serve") mountServe(screen.querySelector("#serve-root"),user,profile);
- const parentTab = {"admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"home",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
+ const parentTab = {"admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"connect",directory:"connect",members:"more",visitor:"home",help:"more",groups:"connect",business:"more",answered:"prayer",bulletin:"more",calendar:"more",serve:"more",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
  navTabs.forEach(button=>{
    const active = button.dataset.tab === parentTab;
    button.classList.toggle("active",active);
@@ -468,9 +463,10 @@ function render(){
  if(bell)bell.classList.toggle("active",section==="notifications");
  const accountButton=document.getElementById("accountButton");
  if(accountButton){accountButton.classList.toggle("active",section==="account");accountButton.setAttribute("aria-current",section==="account"?"page":"false");}
- document.title="PMBC — "+section[0].toUpperCase()+section.slice(1);
+ document.title="PMBC — "+(section==="more"?"Church":section[0].toUpperCase()+section.slice(1));
  screen.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.go;}));
  screen.querySelectorAll("[data-authmode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authmode;accountError="";render()}));
+ if(section==="more"&&new URLSearchParams(location.hash.split("?")[1]||"").get("contact")==="1"){const contact=[...screen.querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent.includes("Contact Us"));if(contact){contact.open=true;contact.scrollIntoView({block:"start"});}}if(section==="account"&&new URLSearchParams(location.hash.split("?")[1]||"").get("focus")==="absence")screen.querySelector("#my-serving-roles")?.scrollIntoView({block:"start"});
  screen.querySelector("#sharePmbcApp")?.addEventListener("click",sharePmbcApp);
  screen.querySelector("#darkModeToggle")?.addEventListener("change",e=>setTheme(e.target.checked?"dark":"light"));
  screen.querySelector("#accessibilityToggle")?.addEventListener("change",e=>setAccessibility(e.target.checked));
@@ -553,6 +549,28 @@ async function decide(uid,status) {
  try {await updateDoc(doc(db,"users",uid),{status});reviewFeedback=status==="approved"?"Membership approved. "+await workflowNotice("membership-decision",uid):"Membership declined. The member can see their status when signing in.";await loadReview();}
  catch(err){accountError=humanError(err);render()}
 }
+
+const quickButton=document.querySelector("#quickAdd");
+function openQuickAdd(){
+ const previous=document.activeElement;
+ const actions=isApproved()?[
+ ["Request Prayer","Share a prayer request","prayer?request=1","♡"],
+ ["Send a Message","Contact a member or group","connect?compose=message","✉"],
+ ["Share a Need","Ask the church for practical help","serve?section=needs&create=1","+"],
+ ["Report an Absence","Choose your serving role and date","account?focus=absence","◷"],
+ isAdmin()?["Manage Groups","Create or import a group","admin-groups","♧"]:["Request a Group","Propose a new church group","connect?filter=group&requestGroup=1","♧"],
+ ...(canEditPage("calendar")?[["Create Event","Add to the church calendar","calendar?create=1","▦"]]:[]),
+ ...(isAdmin()?[["Publish Announcement","Send a church message","connect?compose=announcement","✉"]]:[]),
+ ...(canEditPage("prayer")?[["Import Prayer List","Add several prayer requests","prayer?request=1&import=1","≡"]]:[])
+ ]:[["Sign In / Join","Access member actions","account","+"],["Plan Your Visit","Service times and directions","visitor","⌂"],["Contact Providence","Church contact information","more?contact=1","✉"]];
+ const dialog=document.createElement("dialog");dialog.className="p285-quick-sheet";dialog.setAttribute("aria-labelledby","p285-quick-title");dialog.innerHTML='<div class="p285-grab" aria-hidden="true"></div><header><h2 id="p285-quick-title">What would you like to do?</h2><button type="button" data-quick-close aria-label="Close">×</button></header><div class="p285-quick-items">'+actions.map(([title,detail,route,icon])=>'<button type="button" data-quick-route="'+route+'"><span class="p285-action-icon" aria-hidden="true">'+icon+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">›</span></button>').join("")+'</div>';
+ document.body.append(dialog);quickButton?.setAttribute("aria-expanded","true");
+ dialog.addEventListener("close",()=>{dialog.remove();quickButton?.setAttribute("aria-expanded","false");if(previous?.isConnected&&previous===quickButton)previous.focus({preventScroll:true});},{once:true});
+ dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();return;}if(e.target.closest("[data-quick-close]")){dialog.close();return;}const b=e.target.closest("[data-quick-route]");if(!b)return;const route=b.dataset.quickRoute;dialog.close();if(location.hash.slice(1)===route)navigate(route);else location.hash=route;});
+ dialog.showModal();
+}
+quickButton?.addEventListener("click",openQuickAdd);
+
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
 window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preventDefault();e.returnValue="";}});
 navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
