@@ -6,7 +6,7 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=268";
 import {managed,allowed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=276";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=284";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=239";
 import {mountDirectory,unmountDirectory} from "./member-directory.js?v=188";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
@@ -160,17 +160,17 @@ function facebookUpdates(){
   <div id="facebook-post-list" aria-live="polite"><p class="muted">Loading church updates…</p></div>
  </section>`;
 }
-function todayTabs(calendar=false){return `<div class="p2-today-heading"><h1>Today</h1><span>${new Intl.DateTimeFormat("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"America/Chicago"}).format(new Date())}</span></div><div class="p2-today-tabs" role="group" aria-label="Today view"><a href="#home" ${calendar?"":"aria-current=\"page\""}>Overview</a><a href="#calendar" ${calendar?"aria-current=\"page\"":""}>Calendar</a></div>`;}
 function home() {
- return todayTabs()+`<div class="compact-home"><section class="card hero home-welcome">
+ return `<div class="compact-home"><section class="card hero home-welcome">
    <h1>Welcome to Providence</h1>
    <p>Glorifying God and making His wonder known.</p>
  </section>
 
  <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
  <section class="card p2-next-service"><h2>Next at Providence</h2><p id="p2-next-service"></p><a href="#calendar">View calendar ›</a></section>
- ${isApproved()?'<section class="card"><h2>Your upcoming roles</h2><div id="today-responsibilities"></div><a href="#account">My Providence ›</a></section>':""}
+ ${isApproved()?'<section class="card home-role-preview"><div class="home-role-heading"><h2>Upcoming responsibilities</h2><a href="#account">View all ›</a></div><div id="today-responsibilities" aria-live="polite"></div></section>':""}
  <section class="card home-quick-menu" aria-label="Quick actions">
+ <button id="quickActionButton" class="home-quick-action" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><strong>Quick actions</strong><span aria-hidden="true">›</span></button>
  <a href="#bulletin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>This Week’s Bulletin</strong><span aria-hidden="true">›</span></a>
  <a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong><span aria-hidden="true">↗</span></a>
  ${isApproved()?'<a href="#connect?deacon=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 7 0 0 1-8 7H8l-4 3v-6a7 7 0 0 1 0-8 8 7 0 0 1 16 4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></svg><strong>Contact a Deacon</strong><span aria-hidden="true">›</span></a>':""}
@@ -364,6 +364,7 @@ const beliefEntries=[["The Great Commandment","Christlike mutual love demonstrat
 function beliefs(){return '<a class="my-back" href="#more">‹ More</a><h1>What We Believe</h1><p class="section-note">A concise guide to Providence’s published beliefs and Scripture references.</p><section class="card more-menu-group">'+beliefEntries.map(([title,body,refs])=>'<details class="visitor-details"><summary>'+escapeHTML(title)+'</summary><p>'+escapeHTML(body)+'</p><p class="section-note">'+escapeHTML(refs)+'</p></details>').join("")+'</section><p class="section-note"><a href="https://www.providence.center/about-us-alternate" target="_blank" rel="noopener noreferrer">Read the full official statement ↗</a></p>';}
 function more() {
  const paths={
+ account:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/>',
  staff:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2"/>',
  library:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3-1 4 15-3 1z"/>',
  beliefs:'<path d="M12 5v16M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3zM7 7v8m-2-5h4"/>',
@@ -381,6 +382,7 @@ function more() {
  const row=(name,label,href,external=false)=>'<a class="more-menu-row" href="'+href+'" '+(external?'target="_blank" rel="noopener noreferrer"':'')+'>'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">'+(external?'↗':'›')+'</span></a>';
  const expand=(name,label,body)=>'<details class="more-menu-expand"><summary class="more-menu-row">'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">›</span></summary><div class="more-menu-content">'+body+'</div></details>';
  return '<div class="compact-more"><h1>More</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
+ '<section class="card more-menu-group"><h2>Personal</h2>'+row("account",isApproved()?"My Providence":"My Account","#account")+row("settings","Settings","#account?view=settings")+'</section>'+
  '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("calendar","Business Meetings","#business"):"")+row("staff","Staff &amp; Leaders","#staff")+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+(isApproved()?row("contact","Member Directory","#directory"):"")+'</section>'+
  '<section class="card more-menu-group"><h2>Information</h2>'+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
  (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
@@ -412,7 +414,7 @@ function adminView() {
  <a class="workflow-row" href="#admin">‹ Management Hub</a><p role="status">${escapeHTML(reviewFeedback)}</p>
  ${list || '<p class="muted">No pending membership requests.</p>'}`;
 }
-const views = {staff:()=>'<div id="staff-root"></div>',beliefs,members:()=>isAdmin()?membersPage():"<p>Administrator access required.</p>",connect, home, prayer, serve, more, notifications, bulletin, visitor, missions, studies, groups, business, help, care, admin:adminHub,"ministry-admin":()=>'<a href="#admin-groups">Open Groups</a>',"admin-groups":()=>'<div id="unified-admin-root"></div>',"admin-communications":()=>'<div id="unified-admin-root"></div>',"admin-scheduling":()=>categoryMarkup(profile,"scheduling"),"admin-content":()=>categoryMarkup(profile,"content"),"admin-automations":()=>isAdmin()?'<a href="#admin">‹ Management Hub</a><h1>Automations</h1><div id="automation-page">'+automationHubMarkup()+'</div>':"<p>Administrator access required.</p>", answered, calendar:()=>todayTabs(true)+'<div id="church-calendar"></div><div id="calendar-admin"></div>',directory:()=>'<div id="member-directory"></div>', account:accountPage};
+const views = {staff:()=>'<div id="staff-root"></div>',beliefs,members:()=>isAdmin()?membersPage():"<p>Administrator access required.</p>",connect, home, prayer, serve, more, notifications, bulletin, visitor, missions, studies, groups, business, help, care, admin:adminHub,"ministry-admin":()=>'<a href="#admin-groups">Open Groups</a>',"admin-groups":()=>'<div id="unified-admin-root"></div>',"admin-communications":()=>'<div id="unified-admin-root"></div>',"admin-scheduling":()=>categoryMarkup(profile,"scheduling"),"admin-content":()=>categoryMarkup(profile,"content"),"admin-automations":()=>isAdmin()?'<a href="#admin">‹ Management Hub</a><h1>Automations</h1><div id="automation-page">'+automationHubMarkup()+'</div>':"<p>Administrator access required.</p>", answered, calendar:()=>'<div id="church-calendar"></div><div id="calendar-admin"></div>',directory:()=>'<div id="member-directory"></div>', account:accountPage};
 let acceptedRoute=location.hash.slice(1), restoringRoute=false;
 function hasUnsavedEventChanges(){return [...screen.querySelectorAll("form")].some(f=>typeof f.hasUnsavedEventChanges==="function"&&f.hasUnsavedEventChanges());}
 function navigate(next) {
@@ -451,7 +453,7 @@ function render(){
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
  if(section==="admin"&&managed(profile).length){mountManagementWorkflows(screen,user,profile);mountRecruitment(screen);}
  if(section==="members" && isAdmin()) mountMembers(screen.querySelector("#members-admin"));
- if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts();const roles=screen.querySelector("#today-responsibilities");if(roles)stopHomeResponsibilities=mountResponsibilities(roles,user,profile,{dashboard:true});const now=new Date(),fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}),parts=Object.fromEntries(fmt.formatToParts(now).map(p=>[p.type,p.value])),days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],day=days.indexOf(parts.weekday),minutes=Number(parts.hour)*60+Number(parts.minute);const choices=[[0,600,"Sunday School · 10:00 AM"],[0,660,"Sunday Worship · 11:00 AM"],[3,1110,"Wednesday Service · 6:30 PM"]].map(([d,m,label])=>({label,offset:((d-day+7)%7)*1440+m-minutes})).map(x=>({...x,offset:x.offset<0?x.offset+10080:x.offset})).sort((x,y)=>x.offset-y.offset);screen.querySelector("#p2-next-service").textContent=choices[0].label;}
+ if(section==="home"){mountHomeUpdates(screen,user,profile);mountDailyVerse();mountFacebookPosts();const roles=screen.querySelector("#today-responsibilities");if(roles)stopHomeResponsibilities=mountResponsibilities(roles,user,profile,{dashboard:true,homePreview:true});const now=new Date(),fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}),parts=Object.fromEntries(fmt.formatToParts(now).map(p=>[p.type,p.value])),days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],day=days.indexOf(parts.weekday),minutes=Number(parts.hour)*60+Number(parts.minute);const choices=[[0,600,"Sunday School · 10:00 AM"],[0,660,"Sunday Worship · 11:00 AM"],[3,1110,"Wednesday Service · 6:30 PM"]].map(([d,m,label])=>({label,offset:((d-day+7)%7)*1440+m-minutes})).map(x=>({...x,offset:x.offset<0?x.offset+10080:x.offset})).sort((x,y)=>x.offset-y.offset);screen.querySelector("#p2-next-service").textContent=choices[0].label;}
  if(section==="bulletin") mountBulletin(screen.querySelector("#bulletin-root"),canEditPage("bulletin"),isApproved());
  if(["missions","studies","groups"].includes(section)) mountResourceHub(screen.querySelector("#resource-root"),section,canEditPage(section),isApproved());
  if(section==="business") mountBusinessMeetings(screen.querySelector("#business-root"),user,profile);
@@ -461,13 +463,13 @@ function render(){
  if(section==="prayer") mountPrayer(screen.querySelector("#prayer-root"),user,profile);
  if(section==="answered") mountAnsweredPrayers(screen.querySelector("#answered-root"),user,profile);
  if(section==="serve"){mountServe(screen.querySelector("#serve-root"),user,profile);if(new URLSearchParams(location.hash.split("?")[1]||"").get("create")==="1"){const panel=screen.querySelector(".help-create");if(panel)panel.open=true;}}
- const parentTab = {calendar:"home","admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"home",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
+ const parentTab = {account:"more",notifications:"more","admin-groups":"more","admin-communications":"connect","admin-scheduling":"more","admin-content":"more","admin-automations":"more","ministry-admin":"more",videos:"home",staff:"more",directory:"more",members:"more",visitor:"home",help:"serve",groups:"connect",business:"more",answered:"prayer",bulletin:"home",studies:"more",missions:"more",admin:"more",care:"more"}[section] || section;
  navTabs.forEach(button=>{
    const active = button.dataset.tab === parentTab;
    button.classList.toggle("active",active);
    button.setAttribute("aria-current",active ? "page" : "false");
  });
- document.getElementById("moreButton")?.classList.toggle("active",parentTab==="more");
+ document.getElementById("moreButton")?.classList.toggle("active",parentTab==="more"&&section!=="notifications");
  const bell=document.getElementById("notificationBell");
  if(bell)bell.classList.toggle("active",section==="notifications");
  const accountButton=document.getElementById("accountButton");
@@ -562,7 +564,7 @@ window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preven
 navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
 document.querySelector("#moreButton")?.addEventListener("click",()=>{location.hash="more";});
 const quickDialog=document.getElementById("quickActions");
-document.getElementById("quickActionButton")?.addEventListener("click",()=>{if(!quickDialog)return;const items=isApproved()?[["Request prayer","prayer?request=1"],...(allowed(profile,"calendar")?[["Create an event","calendar?create=1"]]:[]),["Share a church need","serve?section=needs&create=1"],["Contact someone","connect?compose=1"]]:[["Sign in to participate","account"]];quickDialog.innerHTML='<h2 id="quickActionsTitle">What would you like to do?</h2><div class="p2-quick-list">'+items.map(([label,route])=>'<button type="button" data-quick-route="'+route+'">'+label+'<span aria-hidden="true">›</span></button>').join("")+'</div><button type="button" class="p2-quick-cancel">Cancel</button>';quickDialog.showModal();});
+screen.addEventListener("click",event=>{if(!event.target.closest("#quickActionButton")||!quickDialog)return;const items=isApproved()?[["Request prayer","prayer?request=1"],...(allowed(profile,"calendar")?[["Create an event","calendar?create=1"]]:[]),["Share a church need","serve?section=needs&create=1"],["Contact someone","connect?compose=1"]]:[["Sign in to participate","account"]];quickDialog.innerHTML='<h2 id="quickActionsTitle">What would you like to do?</h2><div class="p2-quick-list">'+items.map(([label,route])=>'<button type="button" data-quick-route="'+route+'">'+label+'<span aria-hidden="true">›</span></button>').join("")+'</div><button type="button" class="p2-quick-cancel">Cancel</button>';quickDialog.showModal();});
 quickDialog?.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===quickDialog||b?.matches(".p2-quick-cancel")){quickDialog.close();return;}if(b?.dataset.quickRoute){quickDialog.close();if(location.hash.slice(1)===b.dataset.quickRoute)navigate(b.dataset.quickRoute);else location.hash=b.dataset.quickRoute;}});
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
