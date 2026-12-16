@@ -980,3 +980,30 @@ html:not(.accessible-mode) #screen .p2-calendar-filter{margin-bottom:8px}
 html:not(.accessible-mode) #screen .p2-calendar-tabs{margin-bottom:8px}
 html:not(.accessible-mode) #screen .staff-entry>summary{min-height:62px;padding-block:7px}
 html:not(.accessible-mode) .p2-quick-dialog{padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
+
+/* V284: one clear primary navigation, compact utility header and flat home preview. */
+.top .header-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.top .header-actions :is(.notification-bell,.account-header-button){width:44px;height:44px;flex:0 0 44px;background:transparent;border:0;border-radius:10px;box-shadow:none}
+.top .header-actions :is(.notification-bell,.account-header-button).active{background:#8799ad24;color:#176b7a}
+.dark-mode .top .header-actions :is(.notification-bell,.account-header-button).active{color:#a1e4ed}
+.bottom{grid-template-columns:repeat(5,minmax(0,1fr))}
+#screen .home-role-preview{padding:10px 13px}
+#screen .home-role-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#screen .home-role-heading h2{margin:0;font-size:16px;line-height:1.3}
+#screen .home-role-heading>a{flex:none;display:flex;align-items:center;min-height:44px;font-size:12px;text-decoration:none;font-weight:650;color:#176b7a}
+.dark-mode #screen .home-role-heading>a{color:#a1e4ed}
+#screen .home-role-preview .home-role-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:7px 0;margin:0;border:0;border-top:1px solid #8799ad40;border-radius:0;background:transparent;text-decoration:none}
+#screen .home-role-row>span:first-child{display:grid;gap:2px;min-width:0}
+#screen .home-role-row strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+#screen .home-role-row small{font-size:12px;line-height:1.35}
+#screen .home-role-row>span:last-child{font-size:20px;flex:none}
+#screen .home-role-preview .section-note{margin:5px 0}
+#screen .home-quick-menu .home-quick-action{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;border:0;border-bottom:1px solid #8799ad40;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+#screen .home-quick-action strong{flex:1;font-size:14px}
+#screen .home-quick-action>span{font-size:20px;line-height:1;color:#397c8c}
+.dark-mode #screen .home-quick-action>span{color:#a1e4ed}
+.accessible-mode #screen .home-role-heading{flex-wrap:wrap}
+.accessible-mode #screen .home-role-heading h2{font-size:23px}
+.accessible-mode #screen .home-role-row strong,.accessible-mode #screen .home-quick-action strong{font-size:18px}
+.accessible-mode #screen .home-role-row small,.accessible-mode #screen .home-role-heading>a{font-size:16px}
+.accessible-mode #screen .home-role-row,.accessible-mode #screen .home-quick-action{min-height:48px}
