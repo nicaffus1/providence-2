@@ -1,4 +1,5 @@
 import {PUSH_SENDER_URL} from "./push-sender-config.js";
+import {workflowCall} from "./workflow-client.js?v=264";
 import { auth, db } from "./firebase.js";
 import { rosterDefinitions, preferenceGroups, nextService } from "./sunday-roster.js?v=239";
 import { sendPhonePush } from "./notifications.js?v=235";
@@ -15,6 +16,7 @@ export async function mountMembers(root) {
  const controls = root.querySelector("fieldset");
  const member = root.querySelector("#member-choice");
  let members,deacons=new Set();
+ mountMemberAlertReport(root);
  const pendingFor=()=>[];
  const directory=root.querySelector("#member-directory-list"),search=root.querySelector("#member-directory-search"),permissionBox=root.querySelector("#page-permission-options"),filter=root.querySelector("#member-directory-filter"),pager=root.querySelector("#member-directory-pager"),editor=root.querySelector("#member-profile-editor");
  let page=0,expanded="",pageSize=15;
@@ -122,9 +124,36 @@ export async function mountMembers(root) {
  try{await refresh();controls.disabled=false;}catch(e){feedback.textContent="Unable to load member management: "+e.message;}
 }
 
+function mountMemberAlertReport(root){
+ const panel=root.querySelector("#member-alert-report");if(!panel)return;
+ const summary=panel.querySelector("[data-alert-summary]"),status=panel.querySelector("[data-alert-status]"),list=panel.querySelector("[data-alert-list]"),filter=panel.querySelector("[data-alert-filter]"),search=panel.querySelector("[data-alert-search]"),refresh=panel.querySelector("[data-alert-refresh]");
+ let records=null,busy=false;
+ function draw(){
+  if(!records)return;
+  const mode=filter.value,q=search.value.trim().toLocaleLowerCase(),rows=records.filter(r=>r.name.toLocaleLowerCase().includes(q)&&(mode==="all"||(mode==="enabled"&&r.devices>0)||(mode==="unregistered"&&r.devices===0)||(mode==="unknown"&&r.devices===null)));
+  list.replaceChildren();
+  for(const r of rows){const row=document.createElement("div"),name=document.createElement("span"),state=document.createElement("span");row.className="member-alert-row";name.textContent=r.name;state.className="member-alert-state "+(r.devices>0?"registered":r.devices===0?"unregistered":"unknown");state.textContent=r.devices>0?"Enabled · "+r.devices+" device"+(r.devices===1?"":"s"):r.devices===0?"Not registered":"Unknown";row.append(name,state);list.append(row);}
+  if(!rows.length){const empty=document.createElement("p");empty.className="section-note";empty.textContent="No matching members.";list.append(empty);}
+ }
+ async function load(){
+  if(busy)return;busy=true;refresh.disabled=true;status.textContent="Checking registrations…";try{
+   const data=await workflowCall("/admin-health");
+   if(!Array.isArray(data.memberAlertRegistrations))throw Error("Member registration report requires the updated notification service.");
+   if(!panel.isConnected)return;
+   records=data.memberAlertRegistrations.filter(r=>typeof r.name==="string"&&(r.devices===null||(Number.isInteger(r.devices)&&r.devices>=0))).sort((a,b)=>a.name.localeCompare(b.name));
+   const enabled=records.filter(r=>r.devices>0).length,off=records.filter(r=>r.devices===0).length,unknown=records.filter(r=>r.devices===null).length;
+   summary.textContent=enabled+" enabled · "+off+" not registered"+(unknown?" · "+unknown+" unknown":"");
+   status.textContent=data.registrationReportComplete===false?"Registration scan reached its limit. Unconfirmed members are marked Unknown.":"Checked "+new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+".";
+   draw();
+  }catch(e){if(panel.isConnected){records=null;list.replaceChildren();summary.textContent="";status.textContent=e.message||"Unable to check registrations.";}}
+  finally{busy=false;refresh.disabled=false;}
+ }
+ panel.addEventListener("toggle",()=>{if(panel.open&&!records)void load();});refresh.onclick=load;filter.onchange=draw;search.oninput=draw;
+}
 export function membersPage(){
  return `<a class="workflow-row" href="#admin">‹ Management Hub</a><h1>Members</h1><a class="button outline" href="#account?review=membership">Review membership requests</a><div id="members-admin"><p role="status" aria-live="polite"></p><fieldset disabled>
  <section class="card compact-directory"><h2>Member Directory</h2><div class="member-directory-counts"><small id="roster-count"></small></div><input class="field" id="member-directory-search" type="search" placeholder="Search name, email or admin title" aria-label="Search member directory"><select class="field" id="member-directory-filter" aria-label="Filter members"><option value="all">All members</option><option value="admin">Administrators</option></select><div id="member-directory-list"></div><div id="member-directory-pager"></div><select id="member-choice" hidden aria-label="Selected member"></select><div id="member-editor-parking"><div id="member-profile-editor" hidden><section id="deacon-settings" class="page-permission-editor" hidden><h3>Church role</h3><label class="deacon-designation"><input type="checkbox" id="set-deacon"> Deacon</label><p class="section-note">Allows members to find this person through Contact a Deacon. Does not grant administrative access.</p></section><section class="page-permission-editor"><h3>Account access</h3><p id="member-role-status" class="section-note"></p><button type="button" class="button outline" id="change-admin-role">Make full administrator</button><p class="section-note">Full administrators can manage all pages and members. For limited access, use page permissions below.</p></section> <details class="page-permission-editor"><summary>Assign page permissions</summary><p class="section-note">Editors can manage only their assigned pages. Prayer editors cannot access other members’ leadership-only requests.</p><div id="page-permission-options"></div><button type="button" class="button" id="save-page-permissions">Save permissions</button></details><a class="workflow-row" href="#serve?section=worship&manage=roles">Manage regular church roles ›</a><button type="button" class="button outline" id="remove-member">Remove member access</button></div></div></section>
+ <details class="card member-collapsible" id="member-alert-report"><summary><span>Phone Alerts</span><small data-alert-summary></small></summary><div class="member-alert-report-body"><p class="section-note">Approved members with registered alert devices. Registration does not guarantee a phone displays every notification.</p><div class="member-alert-tools"><select class="field" data-alert-filter aria-label="Filter phone alert status"><option value="all">All members</option><option value="enabled">Enabled</option><option value="unregistered">Not registered</option><option value="unknown">Unknown</option></select><button type="button" class="button outline" data-alert-refresh>Refresh</button></div><input type="search" class="field" data-alert-search placeholder="Search members" aria-label="Search phone alert report"><p class="section-note" role="status" data-alert-status></p><div data-alert-list></div></div></details>
  <details class="card member-collapsible full-member-roster"><summary><span class="offline-roster-title">Offline Members</span><span id="offline-roster-count" class="offline-roster-count" aria-label="Offline member count"></span><svg class="roster-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><div class="roster-body"><p class="muted roster-description">Add church members who do not use the app. They can be assigned to serving positions, but cannot receive app messages. Registered members are already listed in the Member Directory above.</p><details class="roster-list-disclosure"><summary><span>View offline members</span><span id="all-roster-count" class="muted"></span></summary><div id="all-roster-members"></div></details><div class="roster-add"><h3>Add an offline member</h3><label for="new-roster-name">Full name</label><div class="roster-add-controls"><input class="field" id="new-roster-name" maxlength="80" placeholder="Enter full name"><button type="button" class="button" id="add-roster-member">Add member</button></div></div></div></details>
 <details class="card member-collapsible"><summary>Removed Members <span id="removed-members-count" class="muted"></span></summary><div id="removed-members-list"></div></details>
 </fieldset></div>`;
