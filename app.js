@@ -1,4 +1,4 @@
-import {mountStaff} from "./staff.js?v=288";
+import {mountStaff} from "./staff.js?v=289";
 import {mountServingRoles} from "./serving-roles.js?v=285";
 import {managementWorkflowMarkup,healthMarkup,mountManagementWorkflows,workflowNotice,recruitmentMarkup,mountRecruitment} from "./workflow-client.js?v=264";
 import {mountConnect,watchConnectUnread} from "./connect.js?v=287";

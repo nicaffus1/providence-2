@@ -12,7 +12,7 @@ const entries=[
   },
   {
     "name": "Nic & Shelby Wheeler",
-    "role": "Deacon (Nic) / Youth Directors",
+    "role": "Deacon / Youth Directors",
     "aliases": [
       "Nic Wheeler",
       "Shelby Wheeler",
