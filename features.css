@@ -1006,3 +1006,77 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 .accessible-mode #member-directory .md-copy strong{font-size:18px}
 .accessible-mode #member-directory .md-copy>span{font-size:16px}
 .accessible-mode #member-directory .md-actions a{width:46px;height:46px}
+
+/* V291: low-glare light theme. All overrides are light-only; dark theme is unchanged. */
+:root:not(.dark-mode){
+ --light-canvas:#e3e9ec;
+ --light-surface:#f1f4f5;
+ --light-raised:#eaf0f2;
+ --light-chrome:#d6e1e6;
+ --light-line:#a9bac4;
+ --light-line-strong:#899eaa;
+ --light-ink:#193548;
+ --light-muted:#4b6272;
+ --light-accent:#216775;
+ background:#d6e0e5;color:var(--light-ink);
+}
+:root:not(.dark-mode) .app{background:var(--light-canvas)}
+:root:not(.dark-mode) #screen{background:var(--light-canvas)}
+:root:not(.dark-mode) .top{background:var(--light-chrome);border-bottom:1px solid var(--light-line-strong);box-shadow:0 2px 5px #203c5010}
+:root:not(.dark-mode) .bottom{background:var(--light-chrome);border-top:1px solid var(--light-line-strong);box-shadow:0 -2px 7px #203c5015}
+:root:not(.dark-mode) .bottom button{color:#405968}
+:root:not(.dark-mode) .bottom button.active{color:#155f6b}
+:root:not(.dark-mode) .bottom button[data-tab].active .glyph{background:#bcd5db;border-radius:9px;box-shadow:0 0 0 3px #bcd5db}
+:root:not(.dark-mode) .bottom .quick-add-button .glyph{color:#fff;background:#286779}
+:root:not(.dark-mode) :is(.account-header-button,.notification-bell){background:var(--light-surface);border-color:var(--light-line-strong);color:#225e70}
+:root:not(.dark-mode) :is(.account-header-button,.notification-bell).active{background:#bcd5db;border-color:#608d99}
+:root:not(.dark-mode) .brand span{color:#445d6e}
+:root:not(.dark-mode) #screen :is(small,.muted,.section-note){color:var(--light-muted)}
+:root:not(.dark-mode) #screen :is(.card,.tile,.feature-link,.listlink){border-color:var(--light-line)}
+:root:not(.dark-mode) #screen :is(.card,.tile,.feature-link,.listlink){background:var(--light-surface)}
+:root:not(.dark-mode) #screen .card{box-shadow:0 2px 4px #203c500c}
+:root:not(.dark-mode) #screen :is(.hero,.home-welcome){background:#d5e6e9;border:1px solid #9db8c0}
+:root:not(.dark-mode) #screen .daily-verse{background:#e3ecee;border:1px solid #a0b6bf}
+:root:not(.dark-mode) #screen .compact-home .home-facebook-section{background:var(--light-surface);border-color:var(--light-line)}
+:root:not(.dark-mode) #screen :is(.p285-shortcuts a,.p285-connect-links a,.compact-more .more-quick-action){background:var(--light-surface);border-color:var(--light-line-strong)}
+:root:not(.dark-mode) #screen :is(.field,select.field,textarea.field){background:#e8eef1;color:var(--light-ink);border-color:var(--light-line-strong)}
+:root:not(.dark-mode) #screen .field::placeholder{color:#5e7483;opacity:1}
+:root:not(.dark-mode) #screen .field:focus{outline:2px solid #397b88;outline-offset:1px}
+:root:not(.dark-mode) #screen .field:disabled{background:#dce4e8}
+:root:not(.dark-mode) #screen .button.outline:not(.home-remove){background:var(--light-raised);border-color:#779ca6;color:#215d6b}
+:root:not(.dark-mode) #screen .notice:not(.error){background:#dbe7ec;color:#365366}
+:root:not(.dark-mode) #screen :is(.compact-home .home-update-entry,.home-updates .home-event-entry,.compact-more .more-menu-content>.card){background:transparent;box-shadow:none}
+:root:not(.dark-mode) #screen :is(.home-upcoming-events .home-heading,.compact-home .home-facebook-section .home-heading,.home-updates .home-history,.home-manage,.home-history,.bulletin-part,.resource-details,.help-volunteers,.workflow-row:not(:last-child),.approval-item:not(:last-child),.approval-group,.staff-entry:not(:last-child),.my-assignment-row:not(:last-child),.compact-more .more-menu-group>a:not(:last-child),.compact-more .more-menu-expand:not(:last-child),.compact-home .home-update-entry:not(:last-child),.home-updates .home-event-entry:not(:last-child),.health-line,.health-delivery){border-color:var(--light-line)}
+:root:not(.dark-mode) #screen :is(.home-create>summary,.home-create .update-editor,.home-manage .update-editor){background:var(--light-raised);border-color:var(--light-line)}
+:root:not(.dark-mode) #prayer-root :is(.prayer-composer,.prayer-answered-link){background:var(--light-raised);border-color:var(--light-line)}
+:root:not(.dark-mode) #screen .prayer-tab{background:var(--light-surface);border-color:var(--light-line-strong);color:#3c5668}
+:root:not(.dark-mode) #screen .prayer-tab.selected{background:#cee2e5;border-color:#719ca7;color:#185c69}
+:root:not(.dark-mode) #prayer-root .prayer-list-row{background:var(--light-surface);border-color:var(--light-line)}
+:root:not(.dark-mode) #prayer-root .prayer-list-row.selected{background:#dcebed;border-color:#739da7}
+:root:not(.dark-mode) #prayer-root .prayer-check{border-color:#7c9da8}
+:root:not(.dark-mode) #prayer-root .prayer-check.prayed{border-color:#589681}
+:root:not(.dark-mode) #screen .prayer-composer .prayer-import-toolbar button{background:var(--light-surface);border-color:var(--light-line)}
+:root:not(.dark-mode) .connect-messaging{--connect-border:#a9bac4;--connect-muted:#4b6272;--connect-accent:#216775;--connect-surface:#f1f4f5;--connect-tint:#d3e6e6;--connect-avatar:#c7dfe2;--connect-panel:#f1f4f5}
+:root:not(.dark-mode) #screen :is(.connect-filters,.connect-row,.activity-entry){border-bottom-color:var(--light-line)}
+:root:not(.dark-mode) #screen .connect-filters button[aria-pressed=true]{border-bottom-color:#216775}
+:root:not(.dark-mode) #screen .activity-avatar{background:#cce1e4;color:#216775}
+:root:not(.dark-mode) #screen .activity-alert-card{background:var(--light-surface);border-color:var(--light-line)}
+:root:not(.dark-mode) #member-directory :is(.md-search,.md-actions a){background:var(--light-surface);border-color:var(--light-line-strong)}
+:root:not(.dark-mode) #member-directory .md-person{border-bottom-color:var(--light-line)}
+:root:not(.dark-mode) #member-directory .md-avatar{background:#c8dfe2;color:#216775}
+:root:not(.dark-mode) #screen #serveSection.serve-unified{--serve-line:#a9bac4;--serve-soft:#dce6ea;--serve-action-border:#799ea9;--serve-action-bg:#e0ebed;--serve-muted:#4b6272}
+:root:not(.dark-mode) #screen :is(.serve-section-tabs,.coverage-service-tabs,.roster-service-tabs,.help-board-card .needs-filter,.p2-calendar-tabs,.meeting-tabs){background:#d4dfe4;border:1px solid var(--light-line-strong)}
+:root:not(.dark-mode) #screen #serveSection :is(.coverage-personal-row button:not(.home-remove),.nursery-slot-actions button[data-action=cancel],.nursery-slot-actions button[data-action=withdraw],.coverage-date-nav button,.nursery-month-nav button,.roster-week button){border-color:var(--light-line-strong)}
+:root:not(.dark-mode) #screen :is(.help-board-card .help-create,.help-board-card .help-list-heading,.needs-advanced){background:var(--light-raised);border-color:var(--light-line)}
+:root:not(.dark-mode) #screen :is(.help-row:not(:last-child),.coverage-personal-row:not(:last-child),.coverage-subsection,.help-completed,.needs-admin-toolbar,.p2-agenda-item:not(:last-child),.meeting-quick,.meeting-fund-row){border-color:var(--light-line)}
+:root:not(.dark-mode) #screen :is(.p2-agenda-actions button,.meeting-motion,.meeting-nav button,.help-board-card .help-action){border-color:var(--light-line-strong)}
+:root:not(.dark-mode) #screen .p2-calendar .p2-cal-day{background:#e8eef0;border-color:#b4c3ca}
+:root:not(.dark-mode) #screen .p2-calendar .p2-cal-day.has-events{background:#d6e5ea;border-color:#9eB5c0}
+:root:not(.dark-mode) #screen .p2-calendar .p2-cal-day.is-today{border-color:#477c9c}
+:root:not(.dark-mode) #screen .p2-calendar .p2-cal-day.is-selected{background:#315b83;border-color:#315b83;color:#fff}
+:root:not(.dark-mode) #screen .p2-calendar .p2-cal-day.is-selected small{color:#fff}
+:root:not(.dark-mode) .meeting-compact{--meeting-rule:#a9bac4;--meeting-section-bg:#d9e5e9;--meeting-motion-bg:#edf2f4;--meeting-motion-header:#d9e5e9;--meeting-editor-bg:#e4ebee;--meeting-muted:#4b6272}
+:root:not(.dark-mode) :is(.p285-quick-sheet,.meeting-item-dialog,.prayer-import-dialog,.account-alert-intro,#screen .activity-volunteer-dialog){background:var(--light-surface);border-color:var(--light-line-strong)}
+:root:not(.dark-mode) :is(.p285-quick-items button,.prayer-import-dialog header,.prayer-import-dialog footer,.prayer-import-dialog .pi-row,#screen .activity-dialog-heading){border-color:var(--light-line)}
+:root:not(.dark-mode) .p285-action-icon{background:#d1e3e7;color:#216775}
+:root:not(.dark-mode) .need-category-dialog{--nc-bg:#f1f4f5;--nc-inset:#e1eaee;--nc-line:#a9bac4}
