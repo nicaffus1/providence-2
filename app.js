@@ -8,7 +8,7 @@ import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
 import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=285";
 import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=285";
-import {mountDirectory,unmountDirectory} from "./member-directory.js?v=290";
+import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=293";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
 import { membersPage, mountMembers } from "./member-admin.js?v=277";
@@ -256,7 +256,7 @@ async function encodeAvatar(file){
   throw Error("This image could not be compressed. Choose a different picture.");
  }finally{URL.revokeObjectURL(url);}
 }
-function accountAvatarMarkup(){return '<section class="card account-avatar-editor"><div class="account-avatar-heading"><span class="my-initial account-avatar-preview" data-personal-avatar aria-hidden="true">'+escapeHTML(Array.from(profile?.displayName||"Member")[0].toUpperCase())+'</span><div><h2>Profile picture</h2><p class="section-note">Personal picture for your My Providence account.</p></div></div><div class="account-avatar-actions"><label class="button outline account-avatar-choose" for="accountAvatarFile">Choose photo</label><input id="accountAvatarFile" type="file" accept="image/*" aria-label="Choose profile picture"><button type="button" class="button outline" id="accountAvatarRemove" hidden>Remove photo</button></div><p class="section-note" data-avatar-status role="status"></p></section>';}
+function accountAvatarMarkup(){return '<section class="card account-avatar-editor"><div class="account-avatar-heading"><span class="my-initial account-avatar-preview" data-personal-avatar aria-hidden="true">'+escapeHTML(Array.from(profile?.displayName||"Member")[0].toUpperCase())+'</span><div><h2>Profile picture</h2><p class="section-note">Your picture for My Providence and the member directory when you choose to share it.</p></div></div><div class="account-avatar-actions"><label class="button outline account-avatar-choose" for="accountAvatarFile">Choose photo</label><input id="accountAvatarFile" type="file" accept="image/*" aria-label="Choose profile picture"><button type="button" class="button outline" id="accountAvatarRemove" hidden>Remove photo</button></div><p class="section-note" data-avatar-status role="status"></p></section>';}
 function mountAccountAvatar(){
  const avatar=screen.querySelector("[data-personal-avatar]");if(!avatar||!user||!isApproved())return;
  const uid=user.uid,ref=avatarRef(uid),file=screen.querySelector("#accountAvatarFile"),remove=screen.querySelector("#accountAvatarRemove"),status=screen.querySelector("[data-avatar-status]");
@@ -266,8 +266,8 @@ function mountAccountAvatar(){
  const tell=message=>{if(active()&&status)status.textContent=message;};
  const toggle=on=>{busy=on;if(file)file.disabled=on;if(remove)remove.disabled=on;};
  getDoc(ref).then(s=>{if(!revision)show(s.data()?.image);}).catch(()=>{if(!revision&&file)tell("Profile picture is unavailable. Check that the latest Firebase rules are published.");});
- if(file)file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen||busy||!active())return;revision++;toggle(true);tell("Saving picture…");try{const image=await encodeAvatar(chosen);if(!active())return;await setDoc(ref,{image,updatedAt:serverTimestamp()});show(image);tell("Profile picture saved.");}catch(err){tell(err?.code==="permission-denied"?"Picture could not be saved. Updated Firebase rules must be published.":err?.message||"Unable to save picture.");}finally{toggle(false);file.value="";}};
- if(remove)remove.onclick=async()=>{if(busy||!active()||!confirm("Remove your profile picture?"))return;revision++;toggle(true);try{await deleteDoc(ref);show(null);tell("Profile picture removed.");}catch{tell("Unable to remove picture.");}finally{toggle(false);}};
+ if(file)file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen||busy||!active())return;revision++;toggle(true);tell("Saving picture…");try{const image=await encodeAvatar(chosen);if(!active())return;await saveAccountPhoto(uid,image);show(image);tell("Profile picture saved.");}catch(err){tell(err?.code==="permission-denied"?"Picture could not be saved. Updated Firebase rules must be published.":err?.message||"Unable to save picture.");}finally{toggle(false);file.value="";}};
+ if(remove)remove.onclick=async()=>{if(busy||!active()||!confirm("Remove your profile picture?"))return;revision++;toggle(true);try{await saveAccountPhoto(uid,null);show(null);tell("Profile picture removed.");}catch{tell("Unable to remove picture.");}finally{toggle(false);}};
 }
 function account() {
  return `<span class="eyebrow">Your account</span><h1>${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</h1>
