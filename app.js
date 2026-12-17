@@ -6,10 +6,10 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=285";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=285";
-import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=285";
-import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=293";
-let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{};
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=294";
+import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=294";
+import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=294";
+let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{},stopComingUp=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
 import { membersPage, mountMembers } from "./member-admin.js?v=277";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
@@ -24,7 +24,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=285";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=285";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
-import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=237";
+import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=294";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=275";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
@@ -270,13 +270,14 @@ function mountAccountAvatar(){
  if(remove)remove.onclick=async()=>{if(busy||!active()||!confirm("Remove your profile picture?"))return;revision++;toggle(true);try{await saveAccountPhoto(uid,null);show(null);tell("Profile picture removed.");}catch{tell("Unable to remove picture.");}finally{toggle(false);}};
 }
 function account() {
- return `<span class="eyebrow">Your account</span><h1>${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</h1>
- ${isApproved()?accountAvatarMarkup():""}
- <div class="card stack"><div><span class="muted">Email</span><p>${escapeHTML(user?.email)}</p></div>
- <div><span class="muted">Membership Status</span><p>${badge(isApproved()?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</p></div>
- ${!isApproved()?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':''}
- ${isAdmin()?'<button class="button" id="reviewBtn">Review Member Requests</button>':''}
- <button class="button outline" id="signOut">Sign Out</button></div>`;
+ const approved=isApproved();
+ return `<div class="settings-heading"><h1>Settings</h1></div>
+ <section class="card settings-profile-info"><h2>Profile</h2><strong class="settings-member-name">${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</strong><div class="settings-info-row"><span>Email</span><strong>${escapeHTML(user?.email)}</strong></div><div class="settings-info-row"><span>Membership</span>${badge(approved?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</div>${!approved?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':""}</section>
+ ${approved?accountAvatarMarkup():""}
+ ${approved?'<section class="card settings-privacy" id="settings-privacy" tabindex="-1"><h2>Privacy &amp; Directory</h2><p class="section-note">Choose what other approved members can see.</p><div id="member-directory"></div></section>':""}
+ ${approved?alertSettingsMarkup():""}
+ ${appearanceCard()}
+ <section class="card settings-account"><h2>Account</h2><button class="settings-action" type="button" id="resetAccountPassword"><span><strong>Reset password</strong><small>Send a password reset link to your email</small></span><span aria-hidden="true">›</span></button><p role="status" class="section-note" id="resetAccountStatus"></p><button class="button outline" id="signOut">Sign Out</button></section>`;
 }
 function appearanceCard(){
  return ` <section class="card appearance-card" aria-label="Appearance settings">
@@ -342,8 +343,7 @@ function accountPage() {
  ${accountError ? `<p role="alert" class="error">${escapeHTML(accountError)}</p>` : ""}
  ${isApproved()&&!review?'<a class="my-back" href="#account">‹ My Providence</a>':""}
  ${user ? (review && isAdmin()? adminView() : account()) : form()}
- ${isApproved()&&!review?alertSettingsMarkup():""}
- ${appearanceCard()}
+ ${!user?appearanceCard():""}
 
  </div>`;
 }
@@ -419,7 +419,7 @@ function navigate(next) {
 }
 function render(){
  stopAlertSettings();stopAlertSettings=()=>{};
- const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities,stopRoles=stopMyRoles;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};stopMyRoles=()=>{};for(const stop of [stopCalendar,stopResponsibilities,stopRoles]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
+ const stopCalendar=stopChurchCalendar,stopResponsibilities=stopHomeResponsibilities,stopRoles=stopMyRoles,stopUpcoming=stopComingUp;stopChurchCalendar=()=>{};stopHomeResponsibilities=()=>{};stopMyRoles=()=>{};stopComingUp=()=>{};for(const stop of [stopCalendar,stopResponsibilities,stopRoles,stopUpcoming]){try{stop();}catch(err){console.error('Page cleanup failed',err);}}unmountDirectory();
  unmountPrayer();
  unmountBulletin();
  unmountResourceHub();
@@ -438,7 +438,7 @@ function render(){
  if(section==="calendar"){stopChurchCalendar=mountChurchCalendar(screen.querySelector("#church-calendar"),user,profile);mountCalendarAdmin(screen.querySelector("#calendar-admin"),user,profile);}
  if(section==="staff")mountStaff(screen.querySelector("#staff-root"),user,profile);
  if(section==="directory")mountDirectory(screen.querySelector("#member-directory"),user,profile);
- if(section==="account"&&isApproved()){const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");if(!review&&view!=="settings"){stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true,nonWorship:true});stopMyRoles=mountServingRoles(screen.querySelector("#my-serving-roles"),user,profile,"mine");mountPersonalDetails(screen,user,["groups","prayers","help","requests"].includes(view)?view:"");}}
+ if(section==="account"&&isApproved()){const params=new URLSearchParams(location.hash.split("?")[1]||""),view=params.get("view");if(!review&&view==="settings"){mountDirectory(screen.querySelector("#member-directory"),user,profile,{settingsOnly:true});if(params.get("focus")==="directory")requestAnimationFrame(()=>screen.querySelector("#settings-privacy")?.scrollIntoView({block:"start"}));}else if(!review){stopComingUp=mountResponsibilities(screen.querySelector("#my-coming-up"),user,profile,{compact:true,dashboard:true,personalPreview:true});stopHomeResponsibilities=mountResponsibilities(screen.querySelector("#my-schedule"),user,profile,{dashboard:true,nonWorship:true});stopMyRoles=mountServingRoles(screen.querySelector("#my-serving-roles"),user,profile,"mine");mountPersonalDetails(screen,user,["groups","prayers","help","requests"].includes(view)?view:"");}}
  if(section==="admin-groups"||section==="admin-communications")mountUnifiedAdmin(screen.querySelector("#unified-admin-root"),user,profile,section==="admin-groups"?"groups":"communications");
  if(section==="admin-automations"&&isAdmin())mountAutomationHub(screen.querySelector("#automation-page"));
  if(section==="admin"&&managed(profile).length){mountManagementWorkflows(screen,user,profile);mountRecruitment(screen);}
@@ -463,7 +463,7 @@ function render(){
  if(bell)bell.classList.toggle("active",section==="notifications");
  const accountButton=document.getElementById("accountButton");
  if(accountButton){accountButton.classList.toggle("active",section==="account");accountButton.setAttribute("aria-current",section==="account"?"page":"false");}
- document.title="PMBC — "+(section==="more"?"Church":section[0].toUpperCase()+section.slice(1));
+ document.title="PMBC — "+(section==="more"?"Church":section==="account"?(review?"Membership Requests":new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="settings"?"Settings":"My Providence"):section==="notifications"?"Notifications":section[0].toUpperCase()+section.slice(1));
  screen.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.go;}));
  screen.querySelectorAll("[data-authmode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authmode;accountError="";render()}));
  if(section==="more"&&new URLSearchParams(location.hash.split("?")[1]||"").get("contact")==="1"){const contact=[...screen.querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent.includes("Contact Us"));if(contact){contact.open=true;contact.scrollIntoView({block:"start"});}}if(section==="account"&&new URLSearchParams(location.hash.split("?")[1]||"").get("focus")==="absence")screen.querySelector("#my-serving-roles")?.scrollIntoView({block:"start"});
@@ -476,6 +476,7 @@ function render(){
  if(section==="account"){mountAccountAvatar();mountAccountAlerts();}
  if(isApproved())maybeOfferAlerts();else closeAlertIntro();
  screen.querySelector("#signOut")?.addEventListener("click",async()=>{await signOut(auth);review=null;accountError="";});
+ screen.querySelector("#resetAccountPassword")?.addEventListener("click",async e=>{const b=e.currentTarget,status=screen.querySelector("#resetAccountStatus"),email=auth.currentUser?.email;if(!email){status.textContent="No email address is available for this account.";return;}if(!confirm("Send a password reset link to your account email?"))return;b.disabled=true;try{await sendPasswordResetEmail(auth,email);if(status.isConnected)status.textContent="Reset link sent. Check your email.";}catch(err){if(status.isConnected)status.textContent=humanError(err);}finally{b.disabled=false;}});
  screen.querySelector("#reviewBtn")?.addEventListener("click",loadReview);
  screen.querySelector("#backToAccount")?.addEventListener("click",()=>{review=null;render()});
  screen.querySelectorAll("[data-approve]").forEach(b=>b.addEventListener("click",()=>decide(b.dataset.approve,"approved")));

@@ -1125,3 +1125,30 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 #member-directory .md-photo-editor>div:last-child{min-width:0;flex:1}
 #member-directory .md-photo-editor .section-note{margin:4px 0 8px}
 #member-directory .md-photo-editor a.button{font-size:12px;padding:7px 10px;margin:0}
+
+/* V294 personal dashboard, notification inbox and settings organization. */
+#screen .my-page-heading,#screen .settings-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+#screen .my-page-heading h1,#screen .settings-heading h1{margin:0}
+#screen .my-settings-gear{width:44px;height:44px;display:grid;place-items:center;border:1px solid #8799ad66;border-radius:12px;color:inherit;text-decoration:none}
+#screen .my-settings-gear svg{width:23px;height:23px}
+#screen .my-profile-card{margin:0 0 12px}
+#screen .my-coming-up{margin:12px 0}
+#screen .my-coming-up .section-note{margin:8px 0 0}
+#screen .my-coming-up .my-assignment-link{padding:9px 0;min-height:52px}
+#screen .my-coming-up .my-assignment-link:not(:last-child){border-bottom:1px solid #8799ad55}
+#screen .settings-profile-info h2,#screen .settings-privacy h2,#screen .settings-account h2{margin:0 0 10px}
+#screen .settings-member-name{display:block;font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}
+#screen .settings-info-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #8799ad55;font-size:14px}
+#screen .settings-info-row strong{font-weight:550;text-align:right;overflow-wrap:anywhere;min-width:0}
+#screen .settings-privacy>.section-note{margin:0 0 10px}
+#screen .settings-privacy #member-directory .md-settings-editor{padding:0;margin:0}
+#screen .settings-privacy #member-directory .directory-editor>summary{min-height:42px;border-top:1px solid #8799ad55}
+#screen .settings-privacy #member-directory .md-photo-editor .md-avatar{width:48px;height:48px}
+#screen .settings-privacy #member-directory .md-photo-editor .section-note{margin:3px 0 0}
+#screen .settings-action,#member-directory .md-directory-settings{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;text-align:left;background:transparent;color:inherit;border:0;border-bottom:1px solid #8799ad55;font:inherit;padding:8px 0;text-decoration:none;cursor:pointer}
+#screen .settings-action small{display:block;margin-top:3px}
+#screen #resetAccountStatus:empty{display:none}
+#screen .settings-account #signOut{margin-top:12px}
+#member-directory .md-directory-settings{padding:10px 12px;border:1px solid #8799ad66;border-radius:12px;margin:0 0 12px;font-weight:600}
+:root:not(.dark-mode) #screen .my-settings-gear,:root:not(.dark-mode) #member-directory .md-directory-settings{background:var(--light-surface);border-color:var(--light-line-strong);color:var(--light-accent)}
+:root:not(.dark-mode) #screen :is(.settings-info-row,.settings-action,.my-coming-up .my-assignment-link:not(:last-child)){border-color:var(--light-line)}

@@ -68,8 +68,8 @@ function render(){
  list.innerHTML=showing.length?showing.slice(0,visibleLimit).map(([id,n])=>{const read=reads.has(id),route=noticeRoute(n),date=n.createdAt?.toDate?.(),today=new Date(),day=date&&date.toDateString()===today.toDateString()?"Today":date?date.toLocaleDateString(undefined,{month:"long",day:"numeric",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"}):"Earlier";const heading=day!==previous?'<h3 class="activity-day">'+esc(day)+'</h3>':"";previous=day;
  const body=String(n.body||"").replace(/https:\/\/nicaffus1\.github\.io\/(?:pmbc|providence-2)\/#serve\?section=nursery&month=\d{4}-(?:0[1-9]|1[0-2])/g,"").trim();
  const content='<span class="activity-avatar activity-'+esc(n.kind||"general")+'">'+svg(shapes[n.kind]||shapes.general)+'</span><span class="activity-copy"><strong>'+esc(n.title)+'</strong><span>'+esc(body)+'</span><small>'+esc(date?date.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}):"")+'</small></span>'+(!read?'<span class="activity-unread" aria-label="Unread"></span>':'')+(route?'<span class="activity-chevron" aria-hidden="true">›</span>':'');
- return heading+'<article class="activity-entry '+(read?"read":"unread")+'">'+(route?'<a class="activity-row" href="#'+esc(route)+'" data-activity-open="'+esc(id)+'">'+content+'</a>':'<button class="activity-row" type="button" data-activity-open="'+esc(id)+'">'+content+'</button>')+(admin||!read?'<details class="activity-options"><summary aria-label="Activity options">⋯</summary>'+(!read?'<button type="button" data-mark-read="'+esc(id)+'">Mark as read</button>':'')+(admin?'<button type="button" data-notification-remove="'+esc(id)+'">Remove</button>':'')+'</details>':'')+'</article>';
- }).join("")+(showing.length>visibleLimit?'<button type="button" class="button outline" data-activity-more>Show more activity</button>':""):'<div class="activity-empty">'+svg(shapes.general)+'<strong>'+(inboxFilter==="unread"?"You’re caught up":"No activity yet")+'</strong><p>Church updates will appear here.</p></div>';
+ return heading+'<article class="activity-entry '+(read?"read":"unread")+'">'+(route?'<a class="activity-row" href="#'+esc(route)+'" data-activity-open="'+esc(id)+'">'+content+'</a>':'<button class="activity-row" type="button" data-activity-open="'+esc(id)+'">'+content+'</button>')+(admin||!read?'<details class="activity-options"><summary aria-label="Notification options">⋯</summary>'+(!read?'<button type="button" data-mark-read="'+esc(id)+'">Mark as read</button>':'')+(admin?'<button type="button" data-notification-remove="'+esc(id)+'">Remove</button>':'')+'</details>':'')+'</article>';
+ }).join("")+(showing.length>visibleLimit?'<button type="button" class="button outline" data-activity-more>Show more notifications</button>':""):'<div class="activity-empty">'+svg(shapes.general)+'<strong>'+(inboxFilter==="unread"?"You’re caught up":"No notifications yet")+'</strong><p>Church updates will appear here.</p></div>';
  const badge=document.querySelector("#notificationBell .notification-dot");
  if(badge)badge.hidden=unread===0;
  const box=root.querySelector("#notificationMessage");
@@ -205,19 +205,19 @@ export function mountNotifications(container,user,profile){
  admin=approved&&profile.role==="admin";
  if(!root)return;
  if(!approved){
-  root.innerHTML='<span class="eyebrow">PMBC Community</span><h1>Activity</h1>'+
-   '<p class="notice">Sign in with an approved church account to see church activity.</p>';
+  root.innerHTML='<span class="eyebrow">PMBC Community</span><h1>Notifications</h1>'+
+   '<p class="notice">Sign in with an approved church account to see church notifications.</p>';
   return;
  }
  root.classList.add("p2-activity");
- root.innerHTML='<div class="activity-heading"><h1>Activity</h1><a class="activity-settings-button" href="#account?view=settings&focus=notifications" aria-label="Notification settings" title="Notification settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4-3 1-1 3-3 3-4-1-1-3-3-1-3-3 1-4 3-1Z"/></svg></a></div>'+
+ root.innerHTML='<div class="activity-heading"><h1>Notifications</h1><a class="activity-settings-button" href="#account?view=settings&focus=notifications" aria-label="Notification settings" title="Notification settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4-3 1-1 3-3 3-4-1-1-3-3-1-3-3 1-4 3-1Z"/></svg></a></div>'+
   '<div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
-  '<div id="notification-items" aria-live="polite"><p class="muted">Loading activity…</p></div></section></div>';
+  '<div id="notification-items" aria-live="polite"><p class="muted">Loading notifications…</p></div></section></div>';
  root.addEventListener("click",click);
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;
