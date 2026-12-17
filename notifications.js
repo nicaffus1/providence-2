@@ -210,14 +210,14 @@ export function mountNotifications(container,user,profile){
   return;
  }
  root.classList.add("p2-activity");
- root.innerHTML='<div class="activity-heading"><h1>Notifications</h1><a class="activity-settings-button" href="#account?view=settings&focus=notifications" aria-label="Notification settings" title="Notification settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-1 4-3 1-1 3-3 3-4-1-1-3-3-1-3-3 1-4 3-1Z"/></svg></a></div>'+
+ root.innerHTML='<div class="activity-heading"><h1>Notifications</h1></div>'+
   '<div id="notification-inbox-panel">'+
   '<div id="notificationMessage" hidden></div>'+
   '<section class="notification-inbox-section"><div class="notification-inbox-heading"><div><p id="notificationCount" class="section-note">Loading…</p></div>'+
   '<div class="notification-filter" role="group" aria-label="Filter notifications">'+
   '<button type="button" class="selected" data-notification-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button></div></div>'+
-  '<div id="notification-items" aria-live="polite"><p class="muted">Loading notifications…</p></div></section></div>';
+  '<div id="notification-items" aria-live="polite"><p class="muted">Loading notifications…</p></div></section></div><a class="notification-preferences-link" href="#account?view=settings&focus=notifications">Manage notification preferences <span aria-hidden="true">›</span></a>';
  root.addEventListener("click",click);
  root.querySelector("#notificationForm")?.addEventListener("submit",submit);
  const token=seq;

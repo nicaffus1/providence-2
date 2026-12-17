@@ -1152,3 +1152,37 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 #member-directory .md-directory-settings{padding:10px 12px;border:1px solid #8799ad66;border-radius:12px;margin:0 0 12px;font-weight:600}
 :root:not(.dark-mode) #screen .my-settings-gear,:root:not(.dark-mode) #member-directory .md-directory-settings{background:var(--light-surface);border-color:var(--light-line-strong);color:var(--light-accent)}
 :root:not(.dark-mode) #screen :is(.settings-info-row,.settings-action,.my-coming-up .my-assignment-link:not(:last-child)){border-color:var(--light-line)}
+
+/* V295: two distinct sections in My Providence, no settings gears. */
+#screen .personal-page-title{margin:0 0 14px}
+#screen .personal-profile-summary{display:flex;align-items:center;gap:12px;padding:2px 4px 16px}
+#screen .personal-profile-summary .my-initial{width:52px;height:52px;flex:0 0 52px}
+#screen .personal-profile-summary>div{min-width:0;display:grid;gap:4px}
+#screen .personal-profile-summary strong{font-size:19px;overflow-wrap:anywhere}
+#screen .personal-profile-summary small{font-size:13px}
+#screen .personal-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #8799ad66;border-radius:12px;margin:0 0 16px;background:#8799ad18}
+#screen .personal-tabs a{display:grid;place-items:center;min-height:44px;padding:8px 4px;border-radius:8px;color:inherit;text-decoration:none;font-size:15px;font-weight:600;text-align:center}
+#screen .personal-tabs a[aria-current="page"]{background:#245f56;color:#fff;box-shadow:0 1px 4px #0002}
+.dark-mode #screen .personal-tabs a[aria-current="page"]{background:#315c72;color:#f0fbff}
+:root:not(.dark-mode) #screen .personal-tabs{background:#d9e3d9;border-color:var(--light-line-strong)}
+#screen .personal-life-list{padding:4px 14px}
+#screen .personal-life-list .workflow-row{min-height:63px;padding:11px 0}
+#screen .account-preferences-list{padding:0 14px;overflow:visible}
+#screen .account-pref-group{border-bottom:1px solid #8799ad55}
+#screen .account-pref-group:last-child{border-bottom:0}
+#screen .account-pref-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:11px 0;cursor:pointer}
+#screen .account-pref-group>summary::-webkit-details-marker{display:none}
+#screen .account-pref-group>summary>span{display:grid;gap:3px;min-width:0}
+#screen .account-pref-group>summary strong{font-size:16px}
+#screen .account-pref-group>summary small{font-size:13px}
+#screen .account-pref-group>summary svg{flex:0 0 18px;color:inherit}
+#screen .account-pref-group[open]>summary svg{transform:rotate(90deg)}
+#screen .account-pref-body{padding:4px 0 14px}
+#screen .account-pref-body>.card{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#screen .account-pref-body>.card>h2{display:none}
+#screen .account-pref-body .account-avatar-editor{border-top:1px solid #8799ad55;margin-top:10px;padding-top:14px}
+#screen .account-sign-out{width:100%;margin-top:12px}
+#screen .notification-preferences-link{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:12px 0;margin-top:16px;border-top:1px solid #8799ad55;text-decoration:none;color:inherit;font-weight:600}
+:root:not(.dark-mode) #screen :is(.account-pref-group,.notification-preferences-link){border-color:var(--light-line)}
+.accessible-mode #screen .personal-tabs a,.accessible-mode #screen .account-pref-group>summary strong{font-size:18px}
+.accessible-mode #screen .account-pref-group>summary small{font-size:16px}

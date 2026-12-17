@@ -6,8 +6,8 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=285";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=294";
-import {dashboardMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=294";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=295";
+import {dashboardMarkup,personalHeaderMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=295";
 import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=294";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{},stopComingUp=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
@@ -24,7 +24,7 @@ import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=285";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
 import { mountServe, unmountServe } from "./serve.js?v=285";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
-import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=294";
+import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=295";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";
 import {mountSubstitutePreferences} from "./sunday-roster.js?v=275";
 import { mountDailyVerse, unmountDailyVerse } from "./verse-of-day.js";
@@ -262,7 +262,7 @@ function mountAccountAvatar(){
  const uid=user.uid,ref=avatarRef(uid),file=screen.querySelector("#accountAvatarFile"),remove=screen.querySelector("#accountAvatarRemove"),status=screen.querySelector("[data-avatar-status]");
  const initial=avatar.textContent;let busy=false,revision=0;
  const active=()=>avatar.isConnected&&auth.currentUser?.uid===uid;
- const show=value=>{if(!active())return;avatar.replaceChildren();if(validAvatar(value)){const img=document.createElement("img");img.src=value;img.alt="";avatar.append(img);}else avatar.textContent=initial;if(remove)remove.hidden=!validAvatar(value);};
+ const show=value=>{if(!active())return;screen.querySelectorAll("[data-personal-avatar]").forEach(node=>{node.replaceChildren();if(validAvatar(value)){const img=document.createElement("img");img.src=value;img.alt="";node.append(img);}else node.textContent=initial;});if(remove)remove.hidden=!validAvatar(value);};
  const tell=message=>{if(active()&&status)status.textContent=message;};
  const toggle=on=>{busy=on;if(file)file.disabled=on;if(remove)remove.disabled=on;};
  getDoc(ref).then(s=>{if(!revision)show(s.data()?.image);}).catch(()=>{if(!revision&&file)tell("Profile picture is unavailable. Check that the latest Firebase rules are published.");});
@@ -270,14 +270,16 @@ function mountAccountAvatar(){
  if(remove)remove.onclick=async()=>{if(busy||!active()||!confirm("Remove your profile picture?"))return;revision++;toggle(true);try{await saveAccountPhoto(uid,null);show(null);tell("Profile picture removed.");}catch{tell("Unable to remove picture.");}finally{toggle(false);}};
 }
 function account() {
- const approved=isApproved();
- return `<div class="settings-heading"><h1>Settings</h1></div>
- <section class="card settings-profile-info"><h2>Profile</h2><strong class="settings-member-name">${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</strong><div class="settings-info-row"><span>Email</span><strong>${escapeHTML(user?.email)}</strong></div><div class="settings-info-row"><span>Membership</span>${badge(approved?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</div>${!approved?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':""}</section>
- ${approved?accountAvatarMarkup():""}
- ${approved?'<section class="card settings-privacy" id="settings-privacy" tabindex="-1"><h2>Privacy &amp; Directory</h2><p class="section-note">Choose what other approved members can see.</p><div id="member-directory"></div></section>':""}
- ${approved?alertSettingsMarkup():""}
- ${appearanceCard()}
- <section class="card settings-account"><h2>Account</h2><button class="settings-action" type="button" id="resetAccountPassword"><span><strong>Reset password</strong><small>Send a password reset link to your email</small></span><span aria-hidden="true">›</span></button><p role="status" class="section-note" id="resetAccountStatus"></p><button class="button outline" id="signOut">Sign Out</button></section>`;
+ const approved=isApproved(),focus=new URLSearchParams(location.hash.split("?")[1]||"").get("focus");
+ const group=(key,title,description,body,open=false)=>'<details class="account-pref-group" data-account-pref="'+key+'" '+(open?'open':'')+'><summary><span><strong>'+title+'</strong><small>'+description+'</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></summary><div class="account-pref-body">'+body+'</div></details>';
+ const info=`<div class="settings-profile-info"><strong class="settings-member-name">${escapeHTML(profile?.displayName || user?.email || "PMBC Member")}</strong><div class="settings-info-row"><span>Email</span><strong>${escapeHTML(user?.email)}</strong></div><div class="settings-info-row"><span>Membership</span>${badge(approved?"Approved":profile?.status==="rejected"?"Not Approved":"Pending Approval")}</div>${!approved?'<p class="muted">An administrator must approve your account before private church content becomes available.</p>':""}</div>${approved?accountAvatarMarkup():""}`;
+ return (!approved?'<h1>My Account</h1>':"")+'<section class="card account-preferences-list" aria-label="Account preferences">'+
+ group("profile","Personal Information","Profile picture, name & email",info,!approved||focus==="profile")+
+ (approved?group("directory","Directory &amp; Privacy","Choose what members can see",'<div class="settings-privacy" id="settings-privacy" tabindex="-1"><div id="member-directory"></div></div>',focus==="directory"):"")+
+ (approved?group("notifications","Notifications","Phone alerts & preferences",alertSettingsMarkup(),["notifications","volunteer","preferences"].includes(focus)):"")+
+ group("appearance","Appearance","Theme & accessibility",appearanceCard(),focus==="appearance")+
+ group("security","Password &amp; Security","Reset your password",'<div class="settings-account"><button class="settings-action" type="button" id="resetAccountPassword"><span><strong>Reset password</strong><small>Send a password reset link to your email</small></span><span aria-hidden="true">›</span></button><p role="status" class="section-note" id="resetAccountStatus"></p></div>',focus==="security")+
+ '</section><button class="button outline account-sign-out" id="signOut">Sign Out</button>';
 }
 function appearanceCard(){
  return ` <section class="card appearance-card" aria-label="Appearance settings">
@@ -337,15 +339,14 @@ async function maybeOfferAlerts(){
 }
 
 function accountPage() {
- const view=new URLSearchParams(location.hash.split("?")[1]||"").get("view");
- if(isApproved()&&!review&&view!=="settings"){if(["groups","prayers","help","requests"].includes(view))return '<div class="account-page my-providence">'+personalDetailMarkup(view)+'</div>';return '<div class="account-page my-providence">'+dashboardMarkup(profile)+'</div>';}
- return `<div class="account-page">
- ${accountError ? `<p role="alert" class="error">${escapeHTML(accountError)}</p>` : ""}
- ${isApproved()&&!review?'<a class="my-back" href="#account">‹ My Providence</a>':""}
- ${user ? (review && isAdmin()? adminView() : account()) : form()}
- ${!user?appearanceCard():""}
-
- </div>`;
+ const params=new URLSearchParams(location.hash.split("?")[1]||""),view=params.get("view");
+ const settings=view==="settings",responsibilities=view==="responsibilities"||params.get("focus")==="absence";
+ if(isApproved()&&!review){
+  if(responsibilities&&!settings)return '<div class="account-page my-providence"><a class="my-back" href="#account">‹ My Providence</a><h1>My Responsibilities</h1><section class="p285-responsibilities"><div id="my-serving-roles"></div><div id="my-schedule"></div></section></div>';
+  if(["groups","prayers","help","requests"].includes(view))return '<div class="account-page my-providence">'+personalDetailMarkup(view)+'</div>';
+  return '<div class="account-page my-providence personal-tab-page">'+personalHeaderMarkup(profile,settings)+(settings?account():dashboardMarkup(profile))+'</div>';
+ }
+ return '<div class="account-page">'+(accountError?'<p role="alert" class="error">'+escapeHTML(accountError)+'</p>':"")+(user?(review&&isAdmin()?adminView():account()):form()+appearanceCard())+'</div>';
 }
 function connect(){
  if(!isApproved())return '<h1>Connect</h1><p class="notice">Sign in with an approved church account to receive church messages.</p><a class="button" href="#account">Sign in / Membership status</a>';
@@ -463,7 +464,7 @@ function render(){
  if(bell)bell.classList.toggle("active",section==="notifications");
  const accountButton=document.getElementById("accountButton");
  if(accountButton){accountButton.classList.toggle("active",section==="account");accountButton.setAttribute("aria-current",section==="account"?"page":"false");}
- document.title="PMBC — "+(section==="more"?"Church":section==="account"?(review?"Membership Requests":new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="settings"?"Settings":"My Providence"):section==="notifications"?"Notifications":section[0].toUpperCase()+section.slice(1));
+ document.title="PMBC — "+(section==="more"?"Church":section==="account"?(review?"Membership Requests":new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="settings"?"My Providence — My Account":"My Providence"):section==="notifications"?"Notifications":section[0].toUpperCase()+section.slice(1));
  screen.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.go;}));
  screen.querySelectorAll("[data-authmode]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.authmode;accountError="";render()}));
  if(section==="more"&&new URLSearchParams(location.hash.split("?")[1]||"").get("contact")==="1"){const contact=[...screen.querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent.includes("Contact Us"));if(contact){contact.open=true;contact.scrollIntoView({block:"start"});}}if(section==="account"&&new URLSearchParams(location.hash.split("?")[1]||"").get("focus")==="absence")screen.querySelector("#my-serving-roles")?.scrollIntoView({block:"start"});
