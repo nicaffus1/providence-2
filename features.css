@@ -1210,3 +1210,41 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 .dark-mode #member-alert-report .member-alert-state{background:#304155;color:#d2dde9}
 .dark-mode #member-alert-report .member-alert-state.registered{background:#244b40;color:#a8e5c4}
 .accessible-mode #member-alert-report .member-alert-state{font-size:16px}
+
+/* V300: consistent member management row alignment and disclosure arrows. */
+#members-admin .compact-member-row{padding:0 0 0;margin:0}
+#members-admin .member-row-toggle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 20px;align-items:center;gap:10px;min-height:48px;padding:10px 0}
+#members-admin .member-row-name{line-height:1.35;text-align:left}
+#members-admin .member-row-meta{max-width:160px;line-height:1.35;text-align:right}
+#members-admin .member-row-chevron{width:20px;height:20px;display:grid;place-items:center;align-self:center;color:inherit;opacity:.8;line-height:1}
+#members-admin .member-row-chevron svg{display:block;width:18px;height:18px}
+#members-admin .member-row-toggle[aria-expanded="true"] .member-row-chevron svg{transform:rotate(180deg)}
+#members-admin .compact-member-row>.member-row-email{padding:0;margin:0 0 8px;line-height:1.4}
+#members-admin .compact-member-row>.directory-admin-actions{padding:0;margin:0 0 12px}
+#members-admin #member-profile-editor{padding:0 0 12px}
+#members-admin #member-profile-editor .page-permission-editor{padding:12px 0}
+#members-admin #member-profile-editor .page-permission-editor h3{margin:0 0 5px}
+#members-admin #member-profile-editor .section-note{margin:5px 0;line-height:1.5}
+#members-admin #member-profile-editor .page-permission-editor>.button{margin:8px 0}
+#members-admin #member-profile-editor details.page-permission-editor{padding:0}
+#members-admin #member-profile-editor details.page-permission-editor>summary,
+#members-admin .member-collapsible>summary,
+#members-admin .roster-list-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:44px;padding:10px 0;flex-wrap:nowrap}
+#members-admin :is(.page-permission-editor,.member-collapsible,.roster-list-disclosure)>summary::-webkit-details-marker{display:none}
+#members-admin :is(.page-permission-editor,.member-collapsible,.roster-list-disclosure)>summary::marker{content:""}
+#members-admin .roster-list-disclosure>summary::after{content:none}
+#members-admin :is(.page-permission-editor,.member-collapsible,.roster-list-disclosure)>summary>span:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+#members-admin :is(.page-permission-editor,.member-collapsible,.roster-list-disclosure)>summary>svg{display:block;width:18px;height:18px;flex:0 0 18px;opacity:.8}
+#members-admin :is(.page-permission-editor,.member-collapsible,.roster-list-disclosure)[open]>summary>svg{transform:rotate(180deg)}
+#members-admin .member-collapsible>summary>small{max-width:55%;text-align:right;line-height:1.35}
+#members-admin .member-collapsible>summary{margin:0}
+#members-admin .member-collapsible[open]>summary{margin-bottom:8px}
+#members-admin #member-profile-editor details.page-permission-editor[open]{padding-bottom:10px}
+#members-admin .member-role-link{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:10px;border-top:1px solid #8799ad40;padding:10px 0;text-decoration:none;font-size:14px}
+#members-admin .member-role-link svg{flex:0 0 18px;opacity:.8}
+#members-admin #remove-member{margin:10px 0 0}
+#members-admin .full-member-roster{padding:12px}
+#members-admin .full-member-roster>summary{font-size:15px}
+@media(max-width:380px){#members-admin .member-row-meta{max-width:95px}}
+.accessible-mode #members-admin .member-row-toggle{min-height:56px}
+.accessible-mode #members-admin .member-row-meta{max-width:110px}
