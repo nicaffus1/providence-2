@@ -13,7 +13,7 @@ service cloud.firestore {
         && get(userPath(request.auth.uid)).data.role == 'admin';
     }
     function canEditPage(page) {
-      return isAdmin() || (approvedMember() && page in get(userPath(request.auth.uid)).data.get('pagePermissions', []));
+      return isAdmin() || (approvedMember() && page != 'sermons' && page in get(userPath(request.auth.uid)).data.get('pagePermissions', []));
     }
     function allowedPrayerFields(data) {
       return data.keys().hasOnly([
@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.displayName.size() <= 80
         && request.resource.data.createdAt == request.time;
 
-      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 13 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','sermons','groups','hymns','worship','nursery','cc','needs','calendar','business']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && resource.data.status != 'removed' && request.resource.data.status != 'removed';
+      allow update: if isAdmin() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagePermissions']) || (request.resource.data.pagePermissions is list && request.resource.data.pagePermissions.size() <= 13 && request.resource.data.pagePermissions.hasOnly(['prayer','missions','studies','bulletin','groups','hymns','worship','nursery','cc','needs','calendar','business']) && resource.data.status == 'approved' && request.resource.data.status == 'approved' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pagePermissions']))) && resource.data.status != 'removed' && request.resource.data.status != 'removed';
       allow delete: if false;
     }
 

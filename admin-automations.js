@@ -1,13 +1,13 @@
 import {db} from "./firebase.js";
 import {collection,doc,getDocs,getDoc,query,where,setDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import {defaults,settings,days,central,next,activeRoles,isOpen,monthlySlots,prayerRecipients} from "./automation-config.js?v=262";
+import {defaults,settings,days,central,next,activeRoles,isOpen,monthlySlots,nurserySignupOpen,prayerRecipients} from "./automation-config.js?v=262";
 const getMap=async (...path)=>new Map((await getDocs(collection(db,...path))).docs.map(d=>[d.id,d.data()]));
 const counter=async (path,field,value)=>(await getDocs(query(collection(db,path),where(field,"==",value)))).size;
 export async function mountAutomationHub(root){
  if(!root)return;
  const summary=root.querySelector("#management-attention"),form=root.querySelector("#automation-settings"),status=root.querySelector("#automation-status");
  const day=central().date,sun=next(day,0),wed=next(day,3);
- const refs=[["Membership requests","#account?review=membership",counter("users","status","pending")],["Volunteer requests","#serve",counter("sundayRequests","status","pending")],["Unfilled worship roles","#serve",Promise.all([getMap("sundayTemplate"),getMap("sundayRoles"),getMap("sundayWeeks",sun,"roles"),getMap("sundayWeeks",wed,"roles")]).then(([t,r,s,w])=>activeRoles(t,sun,0).filter(p=>isOpen(r.get(p.id),s.get(p.id))).length+activeRoles(t,wed,3).filter(p=>isOpen(r.get(p.id),w.get(p.id))).length)],["Open nursery / CC","#serve?section=nursery",getDoc(doc(db,"nurseryMonths",sun.slice(0,7))).then(s=>{const v=s.data();return v?.published?monthlySlots(sun.slice(0,7)).filter(k=>k.slice(0,10)>=day&&!v.slots?.[k]?.uid).length:null;})]];
+ const refs=[["Membership requests","#account?review=membership",counter("users","status","pending")],["Volunteer requests","#serve",counter("sundayRequests","status","pending")],["Unfilled worship roles","#serve",Promise.all([getMap("sundayTemplate"),getMap("sundayRoles"),getMap("sundayWeeks",sun,"roles"),getMap("sundayWeeks",wed,"roles")]).then(([t,r,s,w])=>activeRoles(t,sun,0).filter(p=>isOpen(r.get(p.id),s.get(p.id))).length+activeRoles(t,wed,3).filter(p=>isOpen(r.get(p.id),w.get(p.id))).length)],["Open nursery / CC","#serve?section=nursery",getDoc(doc(db,"nurseryMonths",sun.slice(0,7))).then(s=>{const v=s.data();return v?monthlySlots(sun.slice(0,7)).filter(k=>nurserySignupOpen(v,k)&&k.slice(0,10)>=day&&!v.slots?.[k]?.uid).length:null;})]];
  if(summary)for(const [label,href,promise] of refs){const a=document.createElement("a");a.className="management-metric";a.href=href;const n=document.createElement("strong"),t=document.createElement("span");n.textContent="…";t.textContent=label;a.append(n,t);summary.append(a);promise.then(v=>n.textContent=v===null?"Draft":String(v)).catch(()=>n.textContent="—");}
  if(!form||!status)return;
  try{

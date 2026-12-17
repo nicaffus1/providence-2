@@ -3,7 +3,7 @@ import {db} from "./firebase.js";
 import {allowed} from "./ministry-permissions.js";
 import {collection,doc,getDocs,getDoc,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {central,centralMinute,plus,next} from "./automation-config.js";
-import {validMonth,validDate,weekday,rosterRows,responsibilityRows,calendarRows,monthMove} from "./church-workflows.js?v=246";
+import {validMonth,validDate,weekday,rosterRows,responsibilityRows,calendarRows,monthMove} from "./church-workflows.js?v=301";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dayLabel=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 const map=async (...path)=>new Map((await getDocs(collection(db,...path))).docs.map(d=>[d.id,d.data()]));

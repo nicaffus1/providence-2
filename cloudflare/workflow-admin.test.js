@@ -5,6 +5,7 @@ import vm from "node:vm";
 import {randomUUID} from "node:crypto";
 import {validDate,weekday,roleId,rosterRoute,nurseryRoute} from "../church-workflows.js";
 import {allowed} from "../ministry-permissions.js";
+import {monthlySlots} from "../automation-config.js";
 const source=readFileSync(new URL("./worker.js",import.meta.url),"utf8");
 const from=source.indexOf("/* Verified administrative workflows"),to=source.indexOf("export default{",from);
 assert.ok(from>=0&&to>from,"workflow helpers exist");
@@ -19,7 +20,7 @@ function harness(initial={}){
  const field=(d,k)=>d?.fields?.[k]?.stringValue??d?.fields?.[k]?.booleanValue??null;
  const strings=(d,k)=>(d?.fields?.[k]?.arrayValue?.values||[]).map(v=>v.stringValue);
  const workerAllowed=(p,k)=>allowed({role:field(p,"role"),status:field(p,"status"),pagePermissions:strings(p,"pagePermissions")},k);
- const context=vm.createContext({DATABASE:"https://firestore.googleapis.com/v1/"+prefix.slice(0,-1),field,strings,workerAllowed,validDate,weekday,roleId,rosterRoles:{adult:"Adult Sunday School",piano:"Piano Player","wed-teacher":"Wednesday Teacher"},rosterRoute,nurseryRoute,central:()=>({date:"2026-12-12"}),crypto:{randomUUID},deny:(m,status=403)=>Object.assign(Error(m),{status}),
+ const context=vm.createContext({DATABASE:"https://firestore.googleapis.com/v1/"+prefix.slice(0,-1),field,strings,workerAllowed,validDate,weekday,roleId,monthlySlots,rosterRoles:{adult:"Adult Sunday School",piano:"Piano Player","wed-teacher":"Wednesday Teacher"},rosterRoute,nurseryRoute,central:()=>({date:"2026-12-12"}),crypto:{randomUUID},deny:(m,status=403)=>Object.assign(Error(m),{status}),
  optionalDoc:async(_,p)=>store.get(p)||null,
  queryDocs:async(_,q)=>{const c=q.from[0].collectionId;const filter=q.where?.fieldFilter;return [...store.entries()].filter(([path,d])=>path.split("/").length===2&&path.startsWith(c+"/")&&(!filter||field(d,filter.field.fieldPath)===filter.value.stringValue)).map(([,d])=>d);},
  commitFirestore:async(_,__,writes)=>{commits.push(writes);return true;},
@@ -114,4 +115,27 @@ test("offer requires approval, and approval cannot be performed by volunteer",as
  await assert.rejects(k.api.coverageAction("access","volunteer",admins["users/volunteer"],{action:"approve",date,role,target:"volunteer"}),/administrator/);
  await k.api.coverageAction("access","admin",admins["users/admin"],{action:"approve",date,role,target:"volunteer"});
  assert.equal(k.commits[0][1].update.fields.substituteUid.stringValue,"volunteer");assert.equal(k.commits[0][2].update.fields.status.stringValue,"approved");
+});
+
+test("delegated CC administrator opens only CC, preserving other assignments",async()=>{
+ const existing=doc("nurseryMonths/2027-01",{published:bool(false),allowedSlots:arr([slot]),slots:{mapValue:{fields:{}}}});
+ const h=harness({...admins,"nurseryMonths/2027-01":existing});
+ await assert.rejects(h.api.provNurseryRequests("access","cc-admin",admins["users/cc-admin"],{action:"open-signups",month:"2027-01",scope:"nursery"}),/Ministry permission/);
+ await h.api.provNurseryRequests("access","cc-admin",admins["users/cc-admin"],{action:"open-signups",month:"2027-01",scope:"cc"});
+ const fields=h.commits[0][0].update.fields;
+ assert.equal(fields.published.booleanValue,false);
+ assert.deepEqual(Array.from(fields.publishedScopes.arrayValue.values,v=>v.stringValue),["cc"]);
+ const partial=doc("nurseryMonths/2027-01",fields);
+ const h2=harness({...admins,"nurseryMonths/2027-01":partial});
+ await assert.rejects(h2.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot:"2027-01-03_nursery"}),/not open/);
+ assert.equal((await h2.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"request",slot})).queued,true);
+ await h2.api.provNurseryRequests("access","admin",admins["users/admin"],{action:"open-signups",month:"2027-01",scope:"nursery"});
+ const both=h2.commits[1][0].update.fields;
+ assert.equal(both.published.booleanValue,true);assert.equal("publishedScopes" in both,false);
+});
+test("regular members cannot claim partial signup directly or cancel another member",async()=>{
+ const partial=doc("nurseryMonths/2027-01",{published:bool(false),publishedScopes:arr(["cc"]),allowedSlots:arr([slot]),slots:{mapValue:{fields:{}}}});
+ const h=harness({...admins,"nurseryMonths/2027-01":partial});
+ await assert.rejects(h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"claim",slot}),/approval/);
+ await assert.rejects(h.api.provNurseryRequests("access","volunteer",admins["users/volunteer"],{action:"cancel",slot}),/assigned member/);
 });

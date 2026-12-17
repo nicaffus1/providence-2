@@ -1,5 +1,5 @@
 import {rosterRoute,nurseryRoute} from "../church-workflows.js";
-import {central,plus,next,nextMonth,monthlySlots,activeRoles,isOpen,scheduledRegular,prayerRecipients,stalePrayer,settings,nurseryAlertRecipients,needsAlertRecipients,needStatus} from "../automation-config.js";
+import {central,plus,next,nextMonth,monthlySlots,nurserySignupOpen,activeRoles,isOpen,scheduledRegular,prayerRecipients,stalePrayer,settings,nurseryAlertRecipients,needsAlertRecipients,needStatus} from "../automation-config.js";
 const BASE="https://nicaffus1.github.io/providence-2/";
 const idOf=d=>d.name.split("/").at(-1);
 function decode(v){if(!v)return null;if("stringValue" in v)return v.stringValue;if("booleanValue" in v)return v.booleanValue;if("integerValue" in v)return Number(v.integerValue);if("timestampValue" in v)return v.timestampValue;if("arrayValue" in v)return (v.arrayValue.values||[]).map(decode);if("mapValue" in v)return data(v.mapValue);return null;}
@@ -120,7 +120,7 @@ export async function scheduledAutomations(controller,env,api){
    const end=plus(date,7),sun=next(date,0),wed=next(date,3);
    const [sw,ww,events,announcements,needs,bulletin,nursery]=await Promise.all([query("sundayWeeks/"+sun+"/roles").then(map),query("sundayWeeks/"+wed+"/roles").then(map),query("events",filter("active",true)),query("announcements",filter("active",true)),query("helpRequests",filter("status","open")),get("churchBulletins/current"),get("nurseryMonths/"+sun.slice(0,7))]);
    const openings=activeRoles(template,sun,0).filter(p=>isOpen(regular.get(p.id),sw.get(p.id))).length+activeRoles(template,wed,3).filter(p=>isOpen(regular.get(p.id),ww.get(p.id))).length;
-   const nd=data(nursery),nurseryOpen=nd.published?monthlySlots(sun.slice(0,7)).filter(k=>k.slice(0,10)>=date&&k.slice(0,10)<end&&!nd.slots?.[k]?.uid).length:0;
+   const nd=data(nursery),nurseryOpen=monthlySlots(sun.slice(0,7)).filter(k=>nurserySignupOpen(nd,k)&&k.slice(0,10)>=date&&k.slice(0,10)<end&&!nd.slots?.[k]?.uid).length;
    const e=events.map(data).filter(v=>v.startsAt>=date&&v.startsAt<end).sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
    const a=announcements.map(data).filter(v=>v.expiresOn>=date);
    const b=data(bulletin);
@@ -133,8 +133,8 @@ export async function scheduledAutomations(controller,env,api){
   let record=await get(path);
   // A missing next-month document is opened automatically. Existing drafts or closures are respected.
   if(!record){await commit([newDoc(path,{published:true,slots:{},allowedSlots:monthlySlots(month)})]);record=await get(path);}
-  if(data(record).published){const open=monthlySlots(month).filter(k=>!data(record).slots?.[k]?.uid);if(open.length)await publish("nursery",month,"Nursery & Children's Church signup","A signup you follow has open spots for "+month+". Choose an available Sunday.","serve","serve",nurseryAlertRecipients(users,prefs,open),"targeted",nurseryRoute(month));}
-  if(clock.day==="Thursday"){const cur=data(await get("nurseryMonths/"+current));const open=cur.published?monthlySlots(current).filter(k=>k.slice(0,10)>=date&&k.slice(0,10)<=plus(date,7)&&!cur.slots?.[k]?.uid):[];if(open.length)await publish("nursery",date,"Nursery / Children's Church volunteers needed","A signup you follow has an upcoming opening. Open Serve to choose a date.","serve","serve",nurseryAlertRecipients(users,prefs,open),"targeted",nurseryRoute(current));}
+  {const currentSchedule=data(record),open=monthlySlots(month).filter(k=>nurserySignupOpen(currentSchedule,k)&&!currentSchedule.slots?.[k]?.uid);if(open.length)await publish("nursery",month,"Nursery & Children's Church signup","A signup you follow has open spots for "+month+". Choose an available Sunday.","serve","serve",nurseryAlertRecipients(users,prefs,open),"targeted",nurseryRoute(month));}
+  if(clock.day==="Thursday"){const cur=data(await get("nurseryMonths/"+current));const open=monthlySlots(current).filter(k=>nurserySignupOpen(cur,k)&&k.slice(0,10)>=date&&k.slice(0,10)<=plus(date,7)&&!cur.slots?.[k]?.uid);if(open.length)await publish("nursery",date,"Nursery / Children's Church volunteers needed","A signup you follow has an upcoming opening. Open Serve to choose a date.","serve","serve",nurseryAlertRecipients(users,prefs,open),"targeted",nurseryRoute(current));}
  }
  if(cfg.churchNeeds){const eventMap=map(await query("events",filter("active",true)));const needs=(await query("helpRequests",filter("status","open"))).map(data).filter(n=>needStatus(n,eventMap.get(n.eventId),now)==="open");await publish("churchNeeds",date,"New Church Needs","New requests match your volunteer alert preferences. Open Church Needs to see how you can help.","serve","serve",needsAlertRecipients(users,prefs,needs,now.getTime()),"targeted","serve?section=needs");}
  // Only explicitly designated Prayer page administrators; no fallback to general admins.

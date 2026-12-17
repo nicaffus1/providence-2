@@ -6,12 +6,12 @@ let stopConnect=()=>{},stopConnectUnread=()=>{},stopActivityUnread=()=>{},stopPr
 import {mountCalendarAdmin} from "./calendar-admin.js?v=285";
 import {managed} from "./ministry-permissions.js";
 import {hubMarkup,categoryMarkup,mountUnifiedAdmin} from "./unified-admin.js?v=239";
-import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=295";
+import {mountChurchCalendar,mountResponsibilities} from "./church-schedule.js?v=301";
 import {dashboardMarkup,personalHeaderMarkup,personalDetailMarkup,mountPersonalDetails} from "./my-providence.js?v=295";
 import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=294";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{},stopComingUp=()=>{};
-import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
-import { membersPage, mountMembers } from "./member-admin.js?v=300";
+import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=301";
+import { membersPage, mountMembers } from "./member-admin.js?v=301";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
@@ -22,7 +22,7 @@ import { mountAnsweredPrayers, unmountAnsweredPrayers } from "./answered-prayers
 import { mountBusinessMeetings, unmountBusinessMeetings } from "./business-meetings.js?v=270";
 import { mountHelpBoard, unmountHelpBoard } from "./help-board.js?v=285";
 import { mountCareBoard, unmountCareBoard } from "./care-board.js";
-import { mountServe, unmountServe } from "./serve.js?v=285";
+import { mountServe, unmountServe } from "./serve.js?v=301";
 import { mountHomeUpdates, unmountHomeUpdates } from "./home-updates.js?v=268";
 import { mountNotifications, unmountNotifications,watchActivityUnread } from "./notifications.js?v=295";
 import {enablePush,pushSupport,devicePushEnabled,mountPushPreferences} from "./push-client.js?v=211";

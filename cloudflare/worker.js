@@ -622,7 +622,7 @@ async function provQueue(access,id,notice,writes=[]){
 async function recruitmentOverview(access,profile){
  const result=[],today=central().date;
  if(workerAllowed(profile,"needs")){const rows=await provQuery(access,"helpRequests",provFilter("status","open"));for(const n of rows){const eventId=field(n,"eventId"),event=eventId?await optionalDoc(access,"events/"+encode(eventId)):null;if(eventId&&(!event||field(event,"active")!==true)||!eventId&&(field(n,"expiresOn")||field(n,"needDate")||today)<today)continue;const limit=Number(n.fields?.volunteerLimit?.integerValue||0),count=Number(n.fields?.volunteerCount?.integerValue||0);if(limit&&count>=limit)continue;result.push({kind:"need",id:provUid(n),title:field(n,"title")||"Church need",detail:field(n,"category")||"",route:"serve?section=needs&need="+provUid(n)});}}
- if(workerAllowed(profile,"nursery")||workerAllowed(profile,"cc")){const m=new Date(today.slice(0,7)+"-01T12:00:00Z");for(let i=0;i<2;i++){const month=m.toISOString().slice(0,7);m.setUTCMonth(m.getUTCMonth()+1);const n=await optionalDoc(access,"nurseryMonths/"+month);if(field(n,"published")!==true)continue;const slots=monthlySlots(month).filter(slot=>slot.slice(0,10)>=today&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));if(slots.length)result.push({kind:"nursery",month,title:"Nursery & Children’s Church",detail:month+" · "+slots.length+" open",route:nurseryRoute(month)});}}
+ if(workerAllowed(profile,"nursery")||workerAllowed(profile,"cc")){const m=new Date(today.slice(0,7)+"-01T12:00:00Z");for(let i=0;i<2;i++){const month=m.toISOString().slice(0,7);m.setUTCMonth(m.getUTCMonth()+1);const n=await optionalDoc(access,"nurseryMonths/"+month);const slots=monthlySlots(month).filter(slot=>provNurseryOpen(n,slot)&&slot.slice(0,10)>=today&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));if(slots.length)result.push({kind:"nursery",month,title:"Nursery & Children’s Church",detail:month+" · "+slots.length+" open",route:nurseryRoute(month)});}}
  if(workerAllowed(profile,"worship")){const [templates,regular]=await Promise.all([provQuery(access,"sundayTemplate"),provQuery(access,"sundayRoles")]);const t=new Map(templates.map(d=>[provUid(d),Object.fromEntries(["label","group","start","end"].map(k=>[k,field(d,k)]))])),r=new Map(regular.map(d=>[provUid(d),d]));for(let offset=0;offset<15;offset++){const date=plus(today,offset),day=weekday(date);if(![0,3].includes(day))continue;const weeks=await provQuery(access,"sundayWeeks/"+date+"/roles"),v=new Map(weeks.map(d=>[provUid(d),d]));for(const p of activeRoles(t,date,day)){if(field(v.get(p.id),"substituteUid")||field(r.get(p.id),"uid")&&field(v.get(p.id),"unavailable")!==true)continue;result.push({kind:"worship",role:p.id,date,title:p.label,detail:date,route:rosterRoute(date,p.id)});}}}
  return {items:result.slice(0,100)};
 }
@@ -637,8 +637,8 @@ async function inviteInterested(access,uid,profile,input){
   interestKeys=["need:"+field(n,"category")];title="Volunteers needed";body=String(field(n,"title")||"A church need")+" needs help. Open Providence for details.";route="serve?section=needs&need="+id;
  }else if(kind==="nursery"){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!["nursery","cc"].some(k=>workerAllowed(profile,k)))throw deny("Nursery or Children’s Church permission required.");
-  const n=await optionalDoc(access,"nurseryMonths/"+month);if(field(n,"published")!==true)throw deny("Signups are not open.",409);
-  const slots=monthlySlots(month).filter(slot=>slot.slice(0,10)>=central().date&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));interestKeys=[...new Set(slots.map(slot=>slot.endsWith("_cc")?"cc":"nursery"))];if(!slots.length)throw deny("No open positions.",409);
+  const n=await optionalDoc(access,"nurseryMonths/"+month);
+  const slots=monthlySlots(month).filter(slot=>provNurseryOpen(n,slot)&&slot.slice(0,10)>=central().date&&workerAllowed(profile,provNurseryScope(slot))&&!provSlotOccupant(n,slot));interestKeys=[...new Set(slots.map(slot=>slot.endsWith("_cc")?"cc":"nursery"))];if(!slots.length)throw deny("No open positions.",409);
   title="Nursery / Children’s Church volunteers needed";body="An upcoming signup you follow has open spots. Open Providence to select a date.";route=nurseryRoute(month);
  }else if(kind==="worship"){
   if(!workerAllowed(profile,"worship")||!validDate(date)||![0,3].includes(weekday(date))||date<central().date||(!input.allOpen&&!roleId(role)))throw deny("Worship permission required.");
@@ -755,14 +755,50 @@ const provNurseryLabel=s=>s.endsWith("_cc")?"Children’s Church":"Nursery";
 // Published months define every normal Sunday slot. Older records can have a stale
 // allowedSlots array or an empty placeholder map; neither is an assignment.
 const provSlotOccupant=(schedule,slot)=>field(schedule?.fields?.slots?.mapValue?.fields?.[slot]?.mapValue,"uid");
+function provNurseryOpen(schedule,slot){return field(schedule,"published")===true||strings(schedule,"publishedScopes").includes(provNurseryScope(slot));}
+async function provOpenNursery(access,profile,input){
+ const {month,scope}=input;
+ if(!["nursery","cc"].includes(scope)||!workerAllowed(profile,scope))throw deny("Ministry permission required.");
+ if(typeof month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!monthlySlots(month).some(s=>provNurseryScope(s)===scope&&s.slice(0,10)>=central().date))throw deny("Choose a month with upcoming services.",400);
+ const path="nurseryMonths/"+month,record=await optionalDoc(access,path);
+ if(field(record,"published")===true||strings(record,"publishedScopes").includes(scope))return {saved:true,already:true};
+ const opened=[...new Set([...strings(record,"publishedScopes").filter(s=>["nursery","cc"].includes(s)),scope])],slots=record?.fields?.slots?.mapValue?.fields||{};
+ const ids=[...new Set([...monthlySlots(month),...strings(record,"allowedSlots"),...Object.keys(slots)])];
+ if(ids.length>10)throw deny("This schedule contains too many legacy positions. Ask a full administrator to review it.",409);
+ const fields={...(record?.fields||{}),published:{booleanValue:opened.length===2},slots:{mapValue:{fields:slots}},allowedSlots:{arrayValue:{values:ids.map(provStr)}}};
+ if(opened.length===2)delete fields.publishedScopes;else fields.publishedScopes={arrayValue:{values:opened.map(provStr)}};
+ if(!await commitFirestore(DATABASE,access,[{update:{name:provDocName(path),fields},currentDocument:record?{updateTime:record.updateTime}:{exists:false}}]))throw deny("Schedule changed. Refresh and try again.",409);
+ return {saved:true};
+}
+async function provOwnNurserySignup(access,uid,profile,input){
+ const {slot,action}=input;
+ if(!provSlot(slot)||slot.slice(0,10)<central().date)throw deny("Choose an upcoming slot.",400);
+ const record=await optionalDoc(access,"nurseryMonths/"+slot.slice(0,7));
+ if(!record||!provNurseryOpen(record,slot))throw deny("Signups are not open for this ministry.",409);
+ const occupant=provSlotOccupant(record,slot),slots={...(record.fields?.slots?.mapValue?.fields||{})};
+ if(action==="claim"){
+  if(!workerAllowed(profile,provNurseryScope(slot)))throw deny("Submit a serving request for approval.");
+  if(occupant)throw deny("This position has already been filled.",409);
+  slots[slot]={mapValue:{fields:{uid:provStr(uid),name:provStr(String(field(profile,"displayName")||"Member"))}}};
+ }else{
+  if(occupant!==uid)throw deny("Only the assigned member may cancel.");
+  delete slots[slot];
+ }
+ const ids=[...new Set([...strings(record,"allowedSlots"),...Object.keys(slots),slot])];
+ if(ids.length>10)throw deny("This schedule contains too many legacy positions.",409);
+ if(!await commitFirestore(DATABASE,access,[provPatch(record,{slots:{mapValue:{fields:slots}},allowedSlots:{arrayValue:{values:ids.map(provStr)}},lastChanged:provStr(slot)})]))throw deny("Schedule changed. Refresh and try again.",409);
+ return {saved:true};
+}
 function provNurseryAvailability(schedule,slot,day){
  if(!provSlot(slot)||slot.slice(0,10)<day)return "This service date has passed or is not a scheduled slot.";
- if(field(schedule,"published")!==true)return "Requests are not open for this month.";
+ if(!provNurseryOpen(schedule,slot))return "Requests are not open for this ministry.";
  if(provSlotOccupant(schedule,slot))return "This position has already been filled.";
  return "";
 }
 async function provNurseryRequests(access,uid,profile,input){
  const action=input.action;
+ if(action==="open-signups")return provOpenNursery(access,profile,input);
+ if(action==="claim"||action==="cancel")return provOwnNurserySignup(access,uid,profile,input);
  if(action==="list"){
   const rows=await provQuery(access,"nurseryRequests",provFilter("uid",uid));
   const history=rows.filter(d=>provSlot(field(d,"slot"))).map(d=>({id:provUid(d),slot:field(d,"slot"),status:field(d,"status")})).sort((a,b)=>b.slot.localeCompare(a.slot));
