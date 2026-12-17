@@ -11,7 +11,7 @@ import {dashboardMarkup,personalHeaderMarkup,personalDetailMarkup,mountPersonalD
 import {mountDirectory,unmountDirectory,saveAccountPhoto} from "./member-directory.js?v=294";
 let stopChurchCalendar=()=>{},stopHomeResponsibilities=()=>{},stopMyRoles=()=>{},stopComingUp=()=>{};
 import {automationHubMarkup,mountAutomationHub} from "./admin-automations.js?v=262";
-import { membersPage, mountMembers } from "./member-admin.js?v=298";
+import { membersPage, mountMembers } from "./member-admin.js?v=299";
 // PMBC live member access. Registration remains disabled until Firestore rules are published.
 import { auth, db } from "./firebase.js";
 import { PUSH_SENDER_URL } from "./push-sender-config.js";
