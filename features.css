@@ -1186,3 +1186,11 @@ html:not(.accessible-mode) :is(input:not([type="checkbox"]):not([type="radio"]):
 :root:not(.dark-mode) #screen :is(.account-pref-group,.notification-preferences-link){border-color:var(--light-line)}
 .accessible-mode #screen .personal-tabs a,.accessible-mode #screen .account-pref-group>summary strong{font-size:18px}
 .accessible-mode #screen .account-pref-group>summary small{font-size:16px}
+
+/* V296: distinguish active header destinations in dark mode. */
+:root.dark-mode .header-actions :is(.notification-bell,.account-header-button).active{
+ background:#315b6a;
+ border-color:#79dce3;
+ color:#d1faff;
+ box-shadow:inset 0 0 0 1px #79dce3;
+}

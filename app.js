@@ -461,7 +461,7 @@ function render(){
    button.setAttribute("aria-current",active ? "page" : "false");
  });
  const bell=document.getElementById("notificationBell");
- if(bell)bell.classList.toggle("active",section==="notifications");
+ if(bell){bell.classList.toggle("active",section==="notifications");bell.setAttribute("aria-current",section==="notifications"?"page":"false");}
  const accountButton=document.getElementById("accountButton");
  if(accountButton){accountButton.classList.toggle("active",section==="account");accountButton.setAttribute("aria-current",section==="account"?"page":"false");}
  document.title="PMBC — "+(section==="more"?"Church":section==="account"?(review?"Membership Requests":new URLSearchParams(location.hash.split("?")[1]||"").get("view")==="settings"?"My Providence — My Account":"My Providence"):section==="notifications"?"Notifications":section[0].toUpperCase()+section.slice(1));
