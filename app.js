@@ -401,7 +401,8 @@ function bindChurchSearch(){
   let count=0;
   for(const group of groups){
    const start=count;
-   for(const item of group.querySelectorAll(":scope > :is(a,button,details)")){
+   for(const item of group.children){
+    if(!item.matches("a,button,details"))continue;
     const label=item.querySelector("strong").textContent;
     const words=[label,group.querySelector("h2")?.textContent,aliases[item.getAttribute("href")||label],aliases[label]].join(" ").toLowerCase();
     item.hidden=!terms.every(term=>words.includes(term));
