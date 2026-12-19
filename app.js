@@ -162,13 +162,26 @@ function facebookUpdates(){
 }
 function home() {
  return `<div class="compact-home"><section class="card hero home-welcome">
+   <svg class="pine-hills" aria-hidden="true" viewBox="0 0 360 132" preserveAspectRatio="xMaxYMax slice">
+   <defs><path id="pine" d="M0 0l-6 15 3-1-6 12 5-2-8 13h10v5h4v-5h10L4 24l5 2-6-12 3 1Z"/></defs>
+   <circle cx="293" cy="61" r="27" fill="#f4d497"/>
+   <path fill="#769c95" d="M0 125Q92 88 190 104T360 64V132H0Z"/>
+   <path fill="#447677" d="M95 132Q223 68 360 99V132Z"/>
+   <g fill="#27565c"><use href="#pine" x="241" y="69"/><use href="#pine" x="256" y="61"/><use href="#pine" x="330" y="58"/><use href="#pine" x="345" y="47"/>
+   <path d="M0 108Q102 138 218 106T360 92V132H0Z"/></g>
+   <path fill="#f6e6c4" d="M270 106V80l15-13 15 13v26zM280 74V59h10v15Z"/>
+   <path fill="#c5b998" d="M300 80h24v26h-24z"/>
+   <path fill="#153e47" d="M265 81l20-17h23l19 17h-27l-15-12-15 12zM279 59l6-18 6 18zm2 47V94a4 4 0 0 1 8 0v12zm23-18h3v8h-3zm8 0h3v8h-3z"/>
+   <path stroke="#163f46" stroke-width="1.7" d="M285 34v12m-4-8h8"/>
+   <g fill="#123b43"><use href="#pine" x="353" y="70"/><use href="#pine" x="335" y="81"/>
+   <path d="M0 132Q105 110 180 120T360 98V132Z"/></g></svg>
    <h1>Welcome to Providence</h1>
    <p>Glorifying God and making His wonder known.</p>
  </section>
 
- <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
  <section class="p285-shortcuts" aria-label="Quick shortcuts"><a href="#calendar" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><strong>Calendar</strong></a><a href="#serve" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M8 12h8m-4-4v8"/></svg><strong>Serve</strong></a><a href="#bulletin" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>Bulletin</strong></a><a href="https://www.youtube.com/@providencembc4487" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5z"/></svg><strong>Sermons</strong></a></section>
- ${isApproved()?'<div id="home-responsibilities"></div>':'<a class="workflow-row p285-visit" href="#visitor">Plan your visit <span>›</span></a>'}
+ <section id="daily-verse" class="daily-verse card" aria-label="Verse of the Day"></section>
+ ${isApproved()?'<div id="home-responsibilities"></div>':'<a class="workflow-row p285-visit" href="#visitor"><strong>Plan your visit</strong><small>Times &amp; directions</small><span aria-hidden="true">›</span></a>'}
  <div id="updates-notice" class="notice" hidden></div>
  <section class="card home-updates home-upcoming-events" aria-label="Upcoming events">
    <div class="home-heading"><h2>Upcoming Events</h2><a class="p285-view-all" href="#calendar">View all ›</a>
@@ -373,10 +386,31 @@ function more() {
  const icon=name=>'<svg class="more-menu-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
  const row=(name,label,href,external=false)=>'<a class="more-menu-row" href="'+href+'" '+(external?'target="_blank" rel="noopener noreferrer"':'')+'>'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">'+(external?'↗':'›')+'</span></a>';
  const expand=(name,label,body)=>'<details class="more-menu-expand"><summary class="more-menu-row">'+icon(name)+'<strong>'+label+'</strong><span aria-hidden="true">›</span></summary><div class="more-menu-content">'+body+'</div></details>';
- return '<div class="compact-more"><h1>Church</h1><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
- '<section class="card more-menu-group"><h2>Church Life</h2>'+row("calendar","Calendar &amp; Events","#calendar")+row("giving","Serving &amp; Church Needs","#serve")+row("library","Weekly Bulletin","#bulletin")+(isApproved()?row("calendar","Business Meetings","#business"):"")+'</section><section class="card more-menu-group"><h2>Resources</h2>'+row("music","Sermons","https://www.youtube.com/@providencembc4487",true)+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+'</section>'+
- '<section class="card more-menu-group"><h2>About Providence</h2>'+row("staff","Staff &amp; Leaders","#staff")+(isApproved()?row("contact","Member Directory","#directory"):"")+row("church","Plan Your Visit","#visitor")+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
- (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
+ return '<div class="compact-more"><h1>Church</h1><label class="church-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="church-search" type="search" autocomplete="off" aria-label="Search church links" placeholder="Search church links"></label><p id="church-results" role="status"></p><div class="more-quick-actions"><button type="button" id="sharePmbcApp" class="more-quick-action">'+icon("share")+'<strong>Share App</strong></button><a class="more-quick-action" href="https://giv.li/amnptg" target="_blank" rel="noopener noreferrer" aria-label="Give securely through Givelify">'+icon("giving")+'<strong>Giving</strong></a></div><p class="section-note" id="sharePmbcStatus" role="status" aria-live="polite"></p>'+
+ (managed(profile).length?'<section class="card more-menu-group"><h2>Administration</h2>'+row("settings","Management Hub","#admin")+'</section>':"")+
+ '<section class="card more-menu-group"><h2>Church Life</h2>'+(isApproved()?row("contact","Member Directory","#directory"):"")+row("calendar","Calendar &amp; Events","#calendar")+row("giving","Serving &amp; Church Needs","#serve")+row("library","Weekly Bulletin","#bulletin")+(isApproved()?row("calendar","Business Meetings","#business"):"")+'</section><section class="card more-menu-group"><h2>Resources</h2>'+row("music","Sermons","https://www.youtube.com/@providencembc4487",true)+row("library","Church Library","#studies")+row("missions","Missions &amp; Missionaries","#missions")+'</section>'+
+ '<section class="card more-menu-group"><h2>About Providence</h2>'+row("staff","Staff &amp; Leaders","#staff")+row("church","Plan Your Visit","#visitor")+expand("contact","Contact Us",contactUs())+expand("church","Church Information",churchInfo())+row("beliefs","What We Believe","#beliefs")+row("globe","Church Website","https://www.providence.center/",true)+'</section>'+
+'<p class="more-menu-footer">Providence Missionary Baptist Church</p></div>';
+}
+function bindChurchSearch(){
+ const field=screen.querySelector("#church-search");
+ const aliases={"#visitor":"times directions address location services","#staff":"pastor deacons","#serve":"volunteer nursery worship help","#directory":"people phone members","#admin":"admin permissions","#calendar":"schedule dates","Contact Us":"phone email","Giving":"donate tithe","Sermons":"watch youtube"};
+ const groups=[...screen.querySelectorAll(".more-quick-actions,.more-menu-group")];
+ field.addEventListener("input",()=>{
+  const terms=field.value.trim().toLowerCase().split(/\s+/);
+  let count=0;
+  for(const group of groups){
+   const start=count;
+   for(const item of group.querySelectorAll(":scope > :is(a,button,details)")){
+    const label=item.querySelector("strong").textContent;
+    const words=[label,group.querySelector("h2")?.textContent,aliases[item.getAttribute("href")||label],aliases[label]].join(" ").toLowerCase();
+    item.hidden=!terms.every(term=>words.includes(term));
+    if(!item.hidden)count++;
+   }
+   group.hidden=start===count;
+  }
+  screen.querySelector("#church-results").textContent=!terms[0]?"":count?count+" "+(count===1?"match":"matches"):"No links found. Try another word.";
+ });
 }
 async function sharePmbcApp(){
  const url="https://nicaffus1.github.io/providence-2/#home";
@@ -435,6 +469,7 @@ function render(){
  unmountDailyVerse();
  unmountFacebookPosts();
  screen.innerHTML=views[section]();
+ if(section==="more")bindChurchSearch();
  if(section==="connect")stopConnect=mountConnect(screen.querySelector("#connect-root"),user,profile);
  if(section==="calendar"){stopChurchCalendar=mountChurchCalendar(screen.querySelector("#church-calendar"),user,profile);mountCalendarAdmin(screen.querySelector("#calendar-admin"),user,profile);}
  if(section==="staff")mountStaff(screen.querySelector("#staff-root"),user,profile);
@@ -575,7 +610,7 @@ quickButton?.addEventListener("click",openQuickAdd);
 
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
 window.addEventListener("beforeunload",e=>{if(hasUnsavedEventChanges()){e.preventDefault();e.returnValue="";}});
-navTabs.forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.tab;}));
+navTabs.forEach(b=>b.addEventListener("click",()=>{if(section===b.dataset.tab&&!location.hash.includes("?"))screen.scrollTop=0;else location.hash=b.dataset.tab;}));
 document.querySelector("#notificationBell")?.addEventListener("click",()=>{location.hash="notifications";});
 document.querySelector("#accountButton")?.addEventListener("click",()=>{location.hash="account";});
 function openNotificationRoute(route){if(typeof route!=="string"||route.length>300||!Object.hasOwn(views,route.split("?")[0]))return;if(location.hash.slice(1)===route)navigate(route);else location.hash=route;}
